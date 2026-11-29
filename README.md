@@ -2,7 +2,7 @@
 
 开源古籍团队的智能体插件仓：把 [guji-manager](https://github.com/open-guji/guji-manager) 五步流程整理成 Claude 的 skill、命令与 MCP 工具，供 A、B 等多个 Claude 账号共用。
 
-> 现在有一个测热更新的 `guji-hello`、一个路由占位 `guji-overview`、一个零依赖的 MCP 服务器：查文档，以及安装、检查锁定的 guji-manager 发行版。
+> 现在有一个测热更新的 `guji-hello`、一个路由占位 `guji-overview`、一个零依赖的 MCP 服务器：查文档，安装、检查锁定的 guji-manager 发行版，以及经它只读查库。
 
 ## 目录
 
@@ -16,8 +16,8 @@ guji-agent/
 │   ├── skills/<skill>/SKILL.md       skill
 │   ├── commands/*.md                 斜杠命令（/guji:version）
 │   ├── .mcp.json                     MCP 服务器登记
-│   └── mcp/                          MCP 服务器（server.py，stdio，只用标准库）、文档查询（docs.py）、锁定环境（runtime.py）
-├── tests/                            离线测试：安装、回退、哈希不符、断网、文档来源
+│   └── mcp/                          MCP 服务器（server.py，stdio，只用标准库）、文档查询（docs.py）、锁定环境（runtime.py）、只读接口（managerapi.py）
+├── tests/                            离线测试：安装、回退、哈希不符、断网、文档来源、只读接口（替身）
 └── scripts/
     ├── check.py                      提交前自检（JSON、锁文件、frontmatter、MCP 握手、戳一致）
     ├── update_lock.py                把锁文件换到某个正式版
@@ -68,7 +68,7 @@ python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 gu
 
 ### MCP 服务器
 
-工具（除 `guji_runtime_setup` 外全部只读，都不碰 D1、R2）：
+工具（除 `guji_runtime_setup` 外全部只读；只有 `guji_api_read` 读 D1、R2，经 manager 和只读凭据）：
 
 | 工具 | 做什么 | 需要 |
 |---|---|---|
@@ -80,6 +80,23 @@ python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 gu
 | `guji_runtime_setup` | 安装锁定的 guji-manager（写本机磁盘） | 能访问 GitHub、Python 3.10 以上 |
 | `guji_commands` | 跑 `guji <步> commands` | 锁定环境里装了 cv |
 | `guji_plugin_info` | 报版本戳（测热更新） | 无 |
+| `guji_api_read` | 只读查册状态、产物包、待审、任务 | 锁定版本带 `api` 子命令、只读令牌（见下） |
+
+#### 只读接口 `guji_api_read`
+
+跑的是锁定环境里的 `guji-manager api <op>`。参数、返回字段、错误码以 manager 仓 `doc/参考/api只读接口.md` 为准，也可以用 `op=describe` 查。
+
+```
+{"op": "volume_status", "params": {"book_id": "<书 ID>"}}
+```
+
+- **版本：** 锁定的版本没有 `api` 子命令时，工具直接说明，不跑别处的 manager。返回的 `api_version` 不是 1 时拒绝。
+- **操作：** `describe`、`volume_status`、`pack_list`、`pack_get`、`pending_stats`、`pending_list`、`job_list`、`job_get`。名单写在插件里，manager 加了新操作要改插件才开放。`pending_*` 另要 cv 装在锁定环境里。
+- **令牌：** 中心库和产物包用 `GUJI_DATA_TOKEN_READ`，任务库用 `JOBSDB_TOKEN_RO`，设在启动 Claude 的环境里。不回退到别的变量。
+- **子进程环境：** 只带系统、代理、证书变量，不含凭据的 `GUJI_*` 配置，和上面两个只读变量；其余令牌一律不带。
+- **返回：** manager 的 JSON 原样给出（中文不转义）；失败时另加 `exit_code`，部分错误码带 `hint`。
+- 超时 360 秒。MCP 服务器一次处理一个请求，慢查询期间别的工具要等。
+- 没有 MCP 时（云端）：`python3 plugins/guji/mcp/managerapi.py <op> [params.json 或 -]`。
 
 文档来源：缺省下载锁定版本那个提交的压缩包（约 29 MB），只在内存里保留 Markdown，每个 MCP 进程只下载一次。每条结果都写明版本和提交。
 `GUJI_DOCS_REF` 换分支（如 `dev`，缓存 10 分钟，结果里会注明没按锁定版本）；`GUJI_DOCS_DIR` 指向本地检出，文档查询就不联网。
