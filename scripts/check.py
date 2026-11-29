@@ -64,7 +64,7 @@ else:
     info = json.loads(replies[2]["result"]["content"][0]["text"])
     if info["stamp"] != stamp:
         errors.append(f"MCP 报的戳 {info['stamp']} ≠ STAMP {stamp}")
-    missing = {"guji_runtime_status", "guji_runtime_setup"} - set(names)
+    missing = {"guji_runtime_status", "guji_runtime_setup", "guji_api_read"} - set(names)
     if missing:
         errors.append(f"MCP 少了工具：{missing}")
     print(f"MCP 工具：{', '.join(names)}；戳 {info['stamp']}")
