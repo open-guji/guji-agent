@@ -6,7 +6,7 @@
 
 - **前提**：先行册已达到“前提完成的标志”（迭代流程第一节）。没达到回 guji-new-book。整本书走到哪一阶段也由 guji-new-book 管，本页只讲一轮怎么走。
 - **做什么**：确认这一批是哪几册（一般一批一批做，前一批稳了再开下一批）、上一轮的包和待审分布、这一轮要解决什么、目标人审率（用户定过的值；没定过就问）。
-- **核对**：`guji pipeline pending-stats --out <目录>`（`--prev <上一份 summary.json>` 看增减）；`guji pipeline job ls` 没有同书在跑的单。
+- **核对**：`guji pipeline pending-stats --ws <中心库工作区 id> --text <书 ID> --out <目录>`（`--prev <上一份 summary.json>` 看增减；前两个参数缺省是殿本）；`guji pipeline job ls --book-id <书 ID>` 没有同书在跑的单。
 - **停下问**：别人或别的会话正在冻结期或跑同一批；这批里有已出 v0.1 的册（它们不参加整册轮）。
 
 ## 层次和先后
@@ -28,13 +28,13 @@
 |---|---|---|---|
 | 1 收修复 | 列出本轮每项修复：改了什么、从哪步起跑、影响哪些册页；代码合进对应仓，书级开关缺省关且证明关时结果不变 | 清单齐；起跑步和 `guji pipeline status <册> --pages all` 的最早过期步一致 | 对不上；要新开放行类别（先给金标抽样页）；要改码位口径 |
 | 2 冻结发版 | 宣布冻结；cv 有改动就发正式版本，不在开发分支上跑（规矩在 cv 仓） | tag 存在 | 发版、打 tag 前 |
-| 3 钉版本 | 册配置钉 cv、书级代码、字形库、语料号；改配置推中心库 | `guji pipeline job precheck --books <册段> --cv … --code … --glyph-pin …` 退出 0 | 推库前；precheck 退出 1 时不交单 |
-| 4 交单 | `guji pipeline job submit …`，先 `--dry-run`；`why` 写清改了什么、要回答什么 | `guji pipeline job show <号>`；跑完不通知，要自己查 | 交单前；会覆盖正式产物时 |
-| 5 取包比对 | 取候选包，和现役 main 逐格比：`guji pipeline products pack fetch`、`guji pipeline products diff` | 放行字变化逐格看原图；人裁没丢；格数变化有交代 | 放行字变化里有改错；人裁丢失或绑定丢失 |
+| 3 钉版本 | 册配置钉 cv、书级代码、字形库、语料号；改配置推中心库 | 先 `db pull`、书仓 `git pull`；工作区指到本书（`GUJI_WORKSPACE`），`guji pipeline job precheck --books <册段> --cv … --code … --glyph-pin …` 退出 0 | 推库前；precheck 退出 1 时不交单 |
+| 4 交单 | `guji pipeline job submit --book <册> --book-id <书 ID> --cv <版本> …`（一册一单），先 `--dry-run`；`--why` 写清改了什么、要回答什么。书没登记书仓表时加 `--ws-repo` | `--dry-run` 里书 ID、书仓、页范围对；交完用 `guji pipeline job show <号>` 查；跑完不通知，要自己查 | 交单前；会覆盖正式产物时 |
+| 5 取包比对 | 取候选包，和现役 main 逐格比：`guji pipeline products pack fetch`、`guji pipeline products diff` | 放行字变化逐格看原图；人裁没丢；格数变化有交代；各步页数非 0、产物不是和 main 一字不差（v0.7.25 起程序判，更早手查） | 放行字变化里有改错；人裁丢失或绑定丢失 |
 | 6 收轮检查 | 交只读的收轮检查单（`job submit --kind roundcheck`），或本机 `guji pipeline round-check`；含切分不回退闸和标 main 前硬检查 | `wiki/自动化流程/收轮检查单.md` 的结论为通过 | 不通过。看图认为无害要放行，先给用户看列清单 |
-| 7 标 main | `guji pipeline products pack promote … --label <标签>`。条件见迭代流程第三节第 7 步 | `pack list` 的 ★ 在新包上 | **每次标 main 前**；同时说明是否会联动收尾发站（见 [running.md](running.md)）。包不是正式版 cv 出的会被拒，不要自行用 `--why` 放行 |
+| 7 标 main | `guji pipeline products pack promote … --label <标签>`。条件见迭代流程第三节第 7 步 | `pack list` 的 ★ 在新包上 | **每次标 main 前**；同时说明会联动写什么（见 [running.md](running.md)）。包不是正式版 cv 出的会被拒（v0.7.25 起和现 main 产物一样的包也被拒），不要自行用 `--why` 放行。例外：开书授权明确列了新册首跑标 main，且该册还没有 main |
 | 8 收尾 | `guji land` 先出计划再 `--apply`；还没进 book-text 的册只对条目。格号变了走 [proofing.md](proofing.md) 的换包路径 | 线上条目数和中心库 open 数一致；`wiki/反馈迭代/待审条目上线.md` | 写库、发站、写 book-text 前 |
-| 9 分析派活 | `pending-stats --prev` 按层出表，从格数最大的类开始；记轮次（`guji pipeline iterate auto-round`／`round-report`） | `unknown` 的格要查清；用上线那一版包统计 | 写后台看板（`--push-progress`）前 |
+| 9 分析派活 | `pending-stats --prev` 按层出表，从格数最大的类开始；记轮次（标 main 时会自动记；手动用 `guji pipeline iterate auto-round --book <书 ID> --label <标签>`／`round-report`） | `unknown` 的格要查清；用上线那一版包统计 | 写后台看板前：`auto-round` 缺省就写（先 `--dry-run`），`round-report` 带 `--push-progress` 才写 |
 | 10 解冻 | 记一行：包标签、待审 A→B、各层增减、失败与耗时 | 台账有记录 | — |
 
 整本书的人审页（第一次进库的字、金标、人审总清单）攒成大批给用户点，页型从模板库出：`wiki/自动化流程/人审页模板.md`。机器已能判的格不放进页。准确率规矩：`wiki/自动化流程/准确率守则.md`。
@@ -42,7 +42,7 @@
 ## 判停、出 v0.1
 
 - **前提**：这一批的第 1–3 层过了迭代流程第六节的判停三问。第 4 层和人审不算在内。
-- **做什么**：出收口单，每类剩余格只能是放行、留人审、算法再处理三者之一。确认后跑 `guji feedback launch prepare <册> -w <工作区> --label <main 包>`（即 `tools/开书/出v01.py`；先加 `--gate-only` 只判停）：导出并在本地给 book-text 加章，不推。`--promote` 会标 main、`--force` 会越过判停，两个都要单独同意。推 book-text、条目上线、网站另做；首次上站按 `wiki/反馈迭代/待审条目上线.md` 的首发清单。
+- **做什么**：出收口单，每类剩余格只能是放行、留人审、算法再处理三者之一。先跑 `guji feedback launch prepare <册> -w <工作区> --label <main 包> --gate-only` 只判停（退出码 2＝还有「算法再处理」）；用户确认收口单后去掉 `--gate-only`，加 `--book-text <检出> --title <章题>`：导出并直接改这个 book-text 检出（先确认干净、在 `dev` 上），不推。`--promote "<理由>"` 会标 main、`--force` 会越过判停，两个都要单独同意。推 book-text、条目上线、网站另做；首次上站按 `wiki/反馈迭代/待审条目上线.md` 的首发清单。
 - **核对**：`doc/2-自动化流程/出v0.1与导入book-text.md` 的验收条目逐条过；`guji pipeline close-check <册> --tier rough`。
 - **停下问**：收口单必须用户确认；还有任何一格标着“算法再处理”就不出；整页整列成片切分错不上线；推 book-text、推库、首次发站前。
 

@@ -27,7 +27,7 @@
 
 文档：`wiki/新书启动/页面分析与参数.md`、`选页试运行.md`、`开书体检.md`、`借库写法.md`、`冷启动快审流程.md`；`doc/参考/册配置.md`。
 
-1. **取图试跑**：`guji start source pull`；`guji pipeline <管线> <册> --pages dev_set --to cell_shrink --no-pack`；`guji pipeline product overlay` 看叠图。
+1. **取图试跑**：`guji start source pull`；`guji pipeline <管线> <册> --pages dev_set --to cell_shrink --no-pack`；`guji pipeline product overlay` 看叠图。管线名按沿用的套书定（`wiki/自动化流程/跑CV管线.md`）。试跑设沙箱 `GUJI_PRODUCTS_DIR` 和 `GUJI_AUTO_BACKFILL=0`，不带 `--text-id`（带了会自动收尾：写库、发站）。
 2. **判版式**：和已有套书一样就沿用，只改书的标识。
    - 列线落在字缝、版框包住全文，才算一样。
    - 无界行、双栏、字号不一：现有套书跑不了，是 cv 需求。写清哪里不行，停下问用户。
@@ -54,11 +54,11 @@
 2. **出快审页**：先分流（`guji pipeline triage`），再按层出页（`guji pipeline review-pages`：`layer`、`char sheet`、`cold-items`、`cold-pages`、`hard-items`）。发布页面前问用户。
 3. **四层从上到下**：快速审阅单 → 高置信 → 低置信 → 难认字。各层选字和验收线照文档。第一层整批标红超过 2% 或单页超过 5% 就停，查选字条件。
 4. **收结果**：审了多少收多少。写成事件后 `guji pipeline events lint`。人点过的才记成人裁；机器判断不能写成用户裁。
-5. **进字形库**（写）：裁定事件推上库不会自动进库。`events route` 先 `--dry-run`，`unbound` 和 `errors` 应为 0；之后按文档同步。**route 之后不要跑 `glyph-db rebuild --no-replay`。**
-6. **快照与钉号**：`guji pipeline glyph-db selfcheck`（清边告警就先修归一）→ `snapshot` → `snapshot-upload` → `pin-verify`，册配置写 `glyph_pin`。
+5. **进字形库**（写）：裁定事件推上库不会自动进库。`events route` 先 `--dry-run`，`unbound` 和 `errors` 应为 0；之后按文档同步。`db push` 缺省**不推**字形库账本，要推得加 `--with-glyph`（推前备份本机 `glyph_store` 和 `glyph.db`）；`db sync` 缺省会导出并推账本，还把待落库的人裁落进字形库（`--no-glyph` 不碰）。**route 之后不要跑 `glyph-db rebuild --no-replay`。**
+6. **快照与钉号**：`guji pipeline glyph-db selfcheck`（清边告警就先修归一）→ `snapshot` → `snapshot-upload`（加 `--execute` 才真传）→ `pin-verify`，册配置写 `glyph_pin`。
 7. **重跑**：从 `glyph_match` 起带 `--force`。库变了只标漂移，不会自己重跑。
 8. **第二轮**：只出还没放行的格。不对的多半是切分问题，先回阶段 2 修，再出页。
-9. **开关建议**：`guji pipeline pending-stats` 出诊断信号，`guji start suggest` 出建议。建议不会自己写；用户点头才 `--apply`，`sample` 类先抽样看图。
+9. **开关建议**：`guji pipeline pending-stats --ws <中心库工作区 id> --text <书 ID> --out <目录>` 出诊断信号，`guji start suggest --cells <目录>/cells.tsv --out <目录>` 出建议。建议不会自己写；用户点头才用 `--apply <册 yaml> --suggestions <文件> --accept <号>` 写，`sample` 类先抽样看图。
 10. **核关口 A**，发一条汇报（放行率表、每页型叠图、人审用时），不用等回复就进阶段 4。
 
 ## 4 铺开到 v0.1
@@ -67,7 +67,7 @@
 
 - **每批约 10 册**，套用先行册的配置、书级代码、字形库。
 - **前层没稳不进后层**：1 切分 → 2 少见字入库 → 3 形近字（不用 AI）。**出 v0.1 只要这三层**。靠文意判的字、标点、专名在 v0.1 之后。
-- **交任务库**：单子前 `guji pipeline job precheck`，核每册实际生效的版本钉；`job submit` 先 `--dry-run`。任务跑完不会通知，要自己查。本机在跑的册不要同时交单。
+- **交任务库**：单子前 `guji pipeline job precheck`，核每册实际生效的版本钉；`job submit` 先 `--dry-run`。任务跑完不会通知，要自己查。成功的单子也核各步页数非 0（v0.7.25 之前空跑 0 页可能记成功）。本机在跑的册不要同时交单。
 - **每轮只统一重跑一次**：修复攒齐、钉版本、交单、取包比对、`seg gate` 和 `seg premain`（`round-check`）过了才标 main；写。
 - **放行字变了的格看原图**；人裁丢失必须解释清楚。
 - **中心库一书一两个会话推**。分线并行时由总览会话统一推库和交重跑。
@@ -75,9 +75,10 @@
 **出 v0.1**：
 
 1. 判停三问和收口单：剩余格只有「放行／留人审／算法再处理」三种去向。还有「算法再处理」就不出。用户确认收口单。
-2. `guji launch prepare <册> -w <工作区> --label <main 包>`：判停、交接单、导出、book-text 本地加章、本地检查。先加 `--gate-only` 只判停。
-   - 它不推东西；但带 `--promote` 会把包标 main，要单独同意。
+2. 判停：`guji launch prepare <册> -w <工作区> --label <main 包> --gate-only`。只取包到沙箱、出清单（`reports/<册>/_v01/`）；还有「算法再处理」时退出码 2。
+3. 导出：去掉 `--gate-only`，加 `--book-text <检出> --title <章题>`。出交接单、导出、直接改这个 book-text 检出（先确认它干净、在 `dev` 上）、跑本地检查。
+   - 它不推东西；但 `--promote "<理由>"` 会把包标 main，要单独同意。
    - `--force` 越过判停，只在用户定放行时用。
-3. 推 book-text（新书首次走 `dev`，按该仓规矩）；写。
-4. **上网站是另一件事**：`guji land <册>` 先看计划，`--apply` 才写。新书第一次先问用户。
-5. 核：`guji pipeline close-check <册> --tier rough`。上了网站再核页面能打开、书影能翻。
+4. 推 book-text（新书首次走 `dev`，按该仓规矩）；写。
+5. **上网站是另一件事**：按 `prepare` 结尾打印的步骤，`guji land <册> -w <工作区> --text-id <书ID> …` 先看计划，`--apply` 才写；`--apply` 缺省会发站（`--no-publish` 不发）。新书第一次先问用户。
+6. 核：`guji pipeline close-check <册> --tier rough`。上了网站再核页面能打开、书影能翻。

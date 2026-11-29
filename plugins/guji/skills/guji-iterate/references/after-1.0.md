@@ -10,6 +10,8 @@
 
 ## D1　读者意见、机器意见 → 新版本
 
+`opinions` 的子命令（`schema` 除外）都要 `--book <书 ID>`，读中心库时还要 `--ws <中心库工作区 id>`；`triage` 另要 `--judge`。
+
 | # | 做什么 | 怎么核对 | 停下问用户 |
 |---|---|---|---|
 | 0 前提 | 版本确实 ≥1.0；中心库有工作区和书 ID；有读写令牌；先查有没有定时会话已在处理（`guji feedback opinions auto digest`、book-text 现有草稿 PR） | 意见池能列出（`opinions list`） | 版本是 0.x（转 B）；同一批已有人在做 |
