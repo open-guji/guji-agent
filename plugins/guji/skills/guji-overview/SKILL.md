@@ -1,0 +1,35 @@
+---
+name: guji-overview
+description: 开源古籍 guji-manager 流程总览：五步（start 新书启动、pipeline 自动化流程、text 文意与知识、feedback 反馈迭代、output 排版输出）、各仓边界、命令在哪查。用户问古籍管线怎么走、某件事归哪一步、该用哪个 guji 命令时用。
+---
+
+# guji-manager 流程总览（框架占位）
+
+> 这是框架阶段的占位 skill，只给路由，不抄文档。规格与事实以 open-guji/guji-manager 仓为准（同一件事只写一处）。
+
+## 五步
+
+| 步 | 命令前缀 | 做什么 | 规格 | 教程 |
+|---|---|---|---|---|
+| 1 新书启动 | `guji start` | 书目、原图、工作区；量版式定参数；先行册试跑 | `doc/1-新书启动/` | `wiki/第一步-新书启动.md` |
+| 2 自动化流程 | `guji pipeline` | 10 册一批跑管线、修切分、补少见字、形近字 | `doc/2-自动化流程/` | `wiki/第二步-自动化流程.md` |
+| 3 文意与知识 | `guji text` | AI 读文意判形近字、标点、专名 | `doc/3-文意与知识/` | `wiki/第三步-文意与知识.md` |
+| 4 反馈迭代 | `guji feedback` | 待审条目上线、收单落票、book-text、升 1.0 | `doc/4-反馈迭代/` | `wiki/第四步-反馈迭代.md` |
+| 5 排版输出 | `guji output` | 按 book-text 导出排版文本 | `doc/5-排版输出/` | `wiki/第五步-排版输出.md` |
+
+## 怎么查
+
+有 guji 插件的 MCP 工具时优先用（只读，读 guji-manager 公开文档，不需要本机装 guji）：
+
+| 要查什么 | 工具 |
+|---|---|
+| 流程、标准、字段、踩过的坑 | `guji_doc_search` 找到后用 `guji_doc_read` 读 |
+| 某件事用哪个命令 | `guji_command_lookup` |
+| 某个待审原因怎么处理 | `guji_pending_reason` |
+
+没有这些工具时按下面查：
+
+1. 命令：先看 `doc/00-总览/命令速查.md`；装了 guji-manager 的机器上跑 `guji <步> commands`、`guji <步> <命令> -h`。MCP 工具 `guji_commands` 也能列。
+2. 待审原因（`pending_reason`）：`doc/参考/待审原因/<原因>/`。
+3. 数据库与表：`doc/数据库/`。
+4. 文档不在手边时，先 `add_repo` open-guji/guji-manager 再读，不凭记忆答。

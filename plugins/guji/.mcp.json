@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "guji": {
+      "command": "${GUJI_PYTHON:-python3}",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/server.py"]
+    }
+  }
+}

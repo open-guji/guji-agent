@@ -1,0 +1,16 @@
+{
+  "name": "open-guji",
+  "owner": {
+    "name": "open-guji"
+  },
+  "metadata": {
+    "description": "开源古籍团队的智能体插件：guji-manager 五步流程的 skill、命令与 MCP 工具"
+  },
+  "plugins": [
+    {
+      "name": "guji",
+      "source": "./plugins/guji",
+      "description": "古籍数字化流程（新书启动、自动化流程、文意与知识、反馈迭代、排版输出）的 skill、命令与 MCP 工具"
+    }
+  ]
+}
