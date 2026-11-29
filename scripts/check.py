@@ -17,11 +17,21 @@ REPO = Path(__file__).resolve().parent.parent
 PLUGIN = REPO / "plugins" / "guji"
 errors = []
 
-for p in [REPO / ".claude-plugin/marketplace.json", PLUGIN / ".claude-plugin/plugin.json", PLUGIN / ".mcp.json"]:
+for p in [REPO / ".claude-plugin/marketplace.json", PLUGIN / ".claude-plugin/plugin.json", PLUGIN / ".mcp.json",
+          PLUGIN / "runtime.lock.json"]:
     try:
         json.loads(p.read_text(encoding="utf-8"))
     except Exception as e:
         errors.append(f"{p.relative_to(REPO)}: {e}")
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(PLUGIN / "mcp"))
+import runtime  # noqa: E402
+
+try:
+    print(f"锁定 guji-manager {runtime.load_lock()['version']}")
+except runtime.RuntimeLockError as e:
+    errors.append(str(e))
 
 for sk in sorted((PLUGIN / "skills").glob("*/SKILL.md")):
     t = sk.read_text(encoding="utf-8")
@@ -54,6 +64,9 @@ else:
     info = json.loads(replies[2]["result"]["content"][0]["text"])
     if info["stamp"] != stamp:
         errors.append(f"MCP 报的戳 {info['stamp']} ≠ STAMP {stamp}")
+    missing = {"guji_runtime_status", "guji_runtime_setup"} - set(names)
+    if missing:
+        errors.append(f"MCP 少了工具：{missing}")
     print(f"MCP 工具：{', '.join(names)}；戳 {info['stamp']}")
 
 # 文档查询工具：用临时假文档离线跑，不联网
@@ -91,7 +104,7 @@ with tempfile.TemporaryDirectory() as tmp:
              for i, (n, a, _, _) in enumerate(CASES)]
     p = subprocess.run([sys.executable, str(PLUGIN / "mcp/server.py")], input="".join(json.dumps(m) + chr(10) for m in calls),
                        capture_output=True, encoding="utf-8", timeout=30,
-                       env={**os.environ, "GUJI_MANAGER_DIR": tmp, "PYTHONIOENCODING": "cp1252", "PYTHONDONTWRITEBYTECODE": "1"})
+                       env={**os.environ, "GUJI_DOCS_DIR": tmp, "PYTHONIOENCODING": "cp1252", "PYTHONDONTWRITEBYTECODE": "1"})
 got = {r["id"]: r.get("result") for r in map(json.loads, p.stdout.splitlines())}
 for i, (name, args, expect, is_error) in enumerate(CASES):
     r = got.get(i)

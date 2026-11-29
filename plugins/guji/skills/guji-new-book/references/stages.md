@@ -1,0 +1,83 @@
+# 分阶段做法
+
+每步写：做什么、怎么核、什么时候停。命令只列名字，参数用 `-h` 或 `guji_command_lookup` 查。标「写」的动作先看 SKILL.md 第 3 节。
+
+先行册选 2–3 册：一册正文最典型，一册特殊页型最多，可选一册另一种体裁。一册攒的字形太少。
+
+## 1 资源
+
+文档：`wiki/新书启动/元数据与资源.md`、`wiki/原图登记与取图.md`。原图和整理本同时找。
+
+| 步 | 做什么 | 怎么核 | 停下 |
+|---|---|---|---|
+| 书目 | book-index 查 Work、Book（题名异体都搜），缺的建、重的并；写 | 仓里的 schema 校验通过；Book 只挂一个最新原图资源 | 版本选择有歧义 |
+| 原图 | 以 Wikimedia Commons 为根；对开页 `guji start source spreads`；`source commons`（或 `ia`、`register`）先 `--dry-run` 再登记；写 | 页数对得上；拆页核对图逐张看过；折痕不明显的页单列 | Commons 上没有文件、需要上传 |
+| 国内书影 | `source cos-tier`：先 `--out` 看体积，再 `--upload`；写 | `source cos-check` 通过 | 书影对外发布属于单独要问的事 |
+| 整理本 | 优先逐列整理本（一行一列、带半叶头、小注分左右）；`guji start corpus init` | 卷数、叶数、每列字数和版式对得上 | 找不到逐列本；多个候选 |
+| 工作区 | 仓根即工作区；`workspace.yaml` 的 `id` 用 book ID；建 `.gitignore`、README、`开书进度.yaml`、经验文件 | 新会话只看 README 能接着干 | 仓还没建或没权限 |
+| 书仓代码 | 需要改切分时在 `code/` 里改，`guji start code check`、`release` | 版本号 `k<N>` 记进册配置 | 要改 cv 共用代码 |
+| 进中心库 | `guji db init`（先 `--dry-run`）→ `db push`；写 | `db status`：behind 0、unpushed 空 | 库里已有同名工作区 |
+| 任务库登记 | 要上执行机时，书 ID → 仓登记在 manager `jobs/spec.py` 的 `WS_REPOS`，或每张单写 `ws_repo` | `job submit` 的 `--dry-run` 里仓地址正确 | 改 manager 要走它的 PR |
+
+不必一次登记全书：先行册加其后约 10 册，铺开时逐批补。
+
+原图登记完记下扫描的特点（水印、灰度、缺页）。同一资源已经传过 COS 的册，用 `cos-tier --adopt` 补账，不重传。
+
+## 2 切分与参数
+
+文档：`wiki/新书启动/页面分析与参数.md`、`选页试运行.md`、`开书体检.md`、`借库写法.md`、`冷启动快审流程.md`；`doc/参考/册配置.md`。
+
+1. **取图试跑**：`guji start source pull`；`guji pipeline <管线> <册> --pages dev_set --to cell_shrink --no-pack`；`guji pipeline product overlay` 看叠图。
+2. **判版式**：和已有套书一样就沿用，只改书的标识。
+   - 列线落在字缝、版框包住全文，才算一样。
+   - 无界行、双栏、字号不一：现有套书跑不了，是 cv 需求。写清哪里不行，停下问用户。
+3. **量版式**：列数、每列字数、真实格距等按本书实测写，**不抄别的书的数**。字少的页自动估的格距容易偏小，先量再写。
+4. **页型普查**：正文、目录、职名、表、书衣、印章页、空白页；`guji start pagekinds` 对账。每个新页型出叠图给用户看（只告知）。印章、空白、版框细线一律记空。
+5. **墨层与二值**：默认二值化（书配置 `ink: {}`），`guji pipeline binarize` 出体检，看可疑区。
+6. **参照与页钉位**：
+   - 先手工对 3–4 个开认出「页 ↔ 整理本半叶」规则，再脚本全书核对，不多不少。
+   - 查半叶分界、缺卷名栏、缺页；缺页写进册配置，不顺移页号。
+   - 目录页等整理本没文字的页型，要么另造参照，要么不钉。
+   - 钉完看每卷首尾页的锚定。
+   - 做完 `db push`；写。
+7. **字形库**：本书库为主。借库只借人裁刻例（`scope: human` 或 `human+auto`），钉快照号，只作备选。空库冷启动先借整库作候选。借库设置要推进中心库，否则 `db pull` 会冲掉。
+8. **开书体检单**：参校本错率、页型占比、套书、借库、码位策略、预计起步率、建议目标人审率。**停下，用户定目标。**
+9. 书级开关缺省关，且证明不开时产物逐字节相同。交任务库前确认跑批分支认得册配置里的全部键，旧版本会静默忽略。
+
+过关：`guji pipeline seg check` 没有整页、整列成片错；页钉位无不一致。
+
+## 3 冷启动
+
+文档：`wiki/自动化流程/字形快速入库.md`（四层页的唯一准绳）、`wiki/新书启动/冷启动快审入库.md`、`wiki/快审分流.md`、`wiki/新书启动/终审判读与开关建议.md`。
+
+1. **借库首跑**：`guji pipeline cache warm`，跑到 `seed_admit`。放行率很低（约 20% 以下）时不要原样重跑，回头查借库、页钉位、切分。
+2. **出快审页**：先分流（`guji pipeline triage`），再按层出页（`guji pipeline review-pages`：`layer`、`char sheet`、`cold-items`、`cold-pages`、`hard-items`）。发布页面前问用户。
+3. **四层从上到下**：快速审阅单 → 高置信 → 低置信 → 难认字。各层选字和验收线照文档。第一层整批标红超过 2% 或单页超过 5% 就停，查选字条件。
+4. **收结果**：审了多少收多少。写成事件后 `guji pipeline events lint`。人点过的才记成人裁；机器判断不能写成用户裁。
+5. **进字形库**（写）：裁定事件推上库不会自动进库。`events route` 先 `--dry-run`，`unbound` 和 `errors` 应为 0；之后按文档同步。**route 之后不要跑 `glyph-db rebuild --no-replay`。**
+6. **快照与钉号**：`guji pipeline glyph-db selfcheck`（清边告警就先修归一）→ `snapshot` → `snapshot-upload` → `pin-verify`，册配置写 `glyph_pin`。
+7. **重跑**：从 `glyph_match` 起带 `--force`。库变了只标漂移，不会自己重跑。
+8. **第二轮**：只出还没放行的格。不对的多半是切分问题，先回阶段 2 修，再出页。
+9. **开关建议**：`guji pipeline pending-stats` 出诊断信号，`guji start suggest` 出建议。建议不会自己写；用户点头才 `--apply`，`sample` 类先抽样看图。
+10. **核关口 A**，发一条汇报（放行率表、每页型叠图、人审用时），不用等回复就进阶段 4。
+
+## 4 铺开到 v0.1
+
+文档：`wiki/自动化流程/迭代流程.md`（现行流程）、`wiki/新书启动/新书首次走任务库.md`、`wiki/自动化流程/收轮检查单.md`、`doc/2-自动化流程/出v0.1与导入book-text.md`。每一轮怎么走用 `guji-iterate` skill。
+
+- **每批约 10 册**，套用先行册的配置、书级代码、字形库。
+- **前层没稳不进后层**：1 切分 → 2 少见字入库 → 3 形近字（不用 AI）。**出 v0.1 只要这三层**。靠文意判的字、标点、专名在 v0.1 之后。
+- **交任务库**：单子前 `guji pipeline job precheck`，核每册实际生效的版本钉；`job submit` 先 `--dry-run`。任务跑完不会通知，要自己查。本机在跑的册不要同时交单。
+- **每轮只统一重跑一次**：修复攒齐、钉版本、交单、取包比对、`seg gate` 和 `seg premain`（`round-check`）过了才标 main；写。
+- **放行字变了的格看原图**；人裁丢失必须解释清楚。
+- **中心库一书一两个会话推**。分线并行时由总览会话统一推库和交重跑。
+
+**出 v0.1**：
+
+1. 判停三问和收口单：剩余格只有「放行／留人审／算法再处理」三种去向。还有「算法再处理」就不出。用户确认收口单。
+2. `guji launch prepare <册> -w <工作区> --label <main 包>`：判停、交接单、导出、book-text 本地加章、本地检查。先加 `--gate-only` 只判停。
+   - 它不推东西；但带 `--promote` 会把包标 main，要单独同意。
+   - `--force` 越过判停，只在用户定放行时用。
+3. 推 book-text（新书首次走 `dev`，按该仓规矩）；写。
+4. **上网站是另一件事**：`guji land <册>` 先看计划，`--apply` 才写。新书第一次先问用户。
+5. 核：`guji pipeline close-check <册> --tier rough`。上了网站再核页面能打开、书影能翻。

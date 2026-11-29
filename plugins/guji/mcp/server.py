@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """guji 插件的 MCP 服务器（stdio，零依赖）。
 
-工具全部只读：
+除 guji_runtime_setup 外全部只读；都不碰 D1、R2。启动时不联网、不安装。
 - guji_plugin_info：报本进程加载的插件戳、路径、启动时间（测热更新用）
-- guji_commands：在装了 guji-manager 的机器上列某一步的命令
+- guji_runtime_status／guji_runtime_setup：查、装 runtime.lock.json 锁定的 guji-manager（见 runtime.py）
+- guji_commands：用锁定环境里的 guji 列某一步的命令
 - guji_doc_search／guji_doc_read／guji_command_lookup／guji_pending_reason：查 guji-manager 公开文档（见 docs.py）
 
 只用标准库，任何装了 Python 3.9+ 的机器（云端、美国服务器、本地 Windows）都能直接跑。
@@ -14,12 +15,12 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import docs
+import runtime
 
 ROOT = Path(__file__).resolve().parent.parent  # 插件根目录（含 STAMP）
 # 支持的协议版本，新的在前。客户端要的版本不在里面时，回最新的一个，由客户端决定接不接。
@@ -47,7 +48,7 @@ TOOLS = [
     },
     {
         "name": "guji_commands",
-        "description": "列出 guji-manager 某一步的命令（等于跑 `guji <step> commands`）。只读；本机没装 guji 时返回提示。",
+        "description": "列出 guji-manager 某一步的命令（等于跑 `guji <step> commands`）。只读；用锁定环境里的 guji，cv 没装进去时返回提示。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -57,6 +58,19 @@ TOOLS = [
             "additionalProperties": False,
         },
         "annotations": {"readOnlyHint": True},
+    },
+    {
+        "name": "guji_runtime_status",
+        "description": "查插件锁定的 guji-manager 版本、有没有装好、实际版本对不对，以及 cv 是没装、不兼容还是兼容。不联网，不改东西。",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": True},
+    },
+    {
+        "name": "guji_runtime_setup",
+        "description": "安装插件锁定的 guji-manager 发行版：从 GitHub Release 下载，核对 sha256，装进本机独立环境（缺省 ~/.guji/runtimes）。"
+        "会联网、写本机磁盘，用户同意安装后再调用。不动系统 Python 和已有环境；cv 要单独安装。已装好时只核对，不重装。",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": True},
     },
 ]
 
@@ -128,9 +142,10 @@ def tool_commands(args: dict) -> dict:
     step = args.get("step")
     if step not in STEPS:
         return _text(f"step 必须是 {', '.join(STEPS)} 之一", True)
-    exe = os.environ.get("GUJI_BIN") or shutil.which("guji")
-    if not exe:
-        return _text("本机没找到 guji 命令（没装 guji-manager，或不在 PATH；可设 GUJI_BIN）。", True)
+    try:
+        exe, env = runtime.guji_command()
+    except runtime.RuntimeLockError as e:
+        return _text(str(e), True)
     try:
         # stdin 必须断开：子进程若继承 MCP 的 stdin，会把后面的请求读走。
         p = subprocess.run(
@@ -139,13 +154,29 @@ def tool_commands(args: dict) -> dict:
             capture_output=True,
             encoding="utf-8",
             errors="replace",
-            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+            env={**env, "PYTHONIOENCODING": "utf-8"},
             timeout=60,
         )
+    except OSError as e:
+        return _text(f"跑不起来 {exe}：{e}", True)
     except subprocess.TimeoutExpired:
         return _text("guji 命令 60 秒没返回", True)
     out = (p.stdout or "") + (("\n[stderr]\n" + p.stderr) if p.stderr else "")
     return _text(out.strip() or "(无输出)", p.returncode != 0)
+
+
+def tool_runtime_status(_args: dict) -> dict:
+    try:
+        return _text(json.dumps(runtime.status(), ensure_ascii=False, indent=2))
+    except runtime.RuntimeLockError as e:
+        return _text(str(e), True)
+
+
+def tool_runtime_setup(_args: dict) -> dict:
+    try:
+        return _text(runtime.setup())
+    except runtime.RuntimeLockError as e:
+        return _text(str(e), True)
 
 
 def _doc_handler(fn):
@@ -161,6 +192,8 @@ def _doc_handler(fn):
 HANDLERS = {
     "guji_plugin_info": tool_plugin_info,
     "guji_commands": tool_commands,
+    "guji_runtime_status": tool_runtime_status,
+    "guji_runtime_setup": tool_runtime_setup,
     "guji_doc_search": _doc_handler(docs.search),
     "guji_doc_read": _doc_handler(docs.read),
     "guji_command_lookup": _doc_handler(docs.command_lookup),

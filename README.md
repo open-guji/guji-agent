@@ -2,7 +2,7 @@
 
 开源古籍团队的智能体插件仓：把 [guji-manager](https://github.com/open-guji/guji-manager) 五步流程整理成 Claude 的 skill、命令与 MCP 工具，供 A、B 等多个 Claude 账号共用。
 
-> 现在有一个测热更新的 `guji-hello`、一个路由占位 `guji-overview`、一个零依赖、提供只读查询的 MCP 服务器。其余范围另定。
+> 现在有一个测热更新的 `guji-hello`、一个路由占位 `guji-overview`、一个零依赖的 MCP 服务器：查文档，以及安装、检查锁定的 guji-manager 发行版。
 
 ## 目录
 
@@ -11,13 +11,16 @@ guji-agent/
 ├── .claude-plugin/marketplace.json   本仓同时是一个 marketplace（名 open-guji），收录插件 guji
 ├── plugins/guji/
 │   ├── .claude-plugin/plugin.json    插件清单；故意不写 version → 版本＝提交号，推一次就算新版
+│   ├── runtime.lock.json            锁定的 guji-manager 版本（版本号、wheel 的 sha256、tag 的提交）
 │   ├── STAMP                         版本戳（整数），测更新用
 │   ├── skills/<skill>/SKILL.md       skill
 │   ├── commands/*.md                 斜杠命令（/guji:version）
 │   ├── .mcp.json                     MCP 服务器登记
-│   └── mcp/                          MCP 服务器（server.py，stdio，只用标准库）与文档查询（docs.py）
+│   └── mcp/                          MCP 服务器（server.py，stdio，只用标准库）、文档查询（docs.py）、锁定环境（runtime.py）
+├── tests/                            离线测试：安装、回退、哈希不符、断网、文档来源
 └── scripts/
-    ├── check.py                      提交前自检（JSON、frontmatter、MCP 握手、戳一致）
+    ├── check.py                      提交前自检（JSON、锁文件、frontmatter、MCP 握手、戳一致）
+    ├── update_lock.py                把锁文件换到某个正式版
     └── bump_stamp.py                 戳 +1
 ```
 
@@ -39,9 +42,33 @@ guji-agent/
 先读 plugins/guji/skills/ 下对应的 SKILL.md 再做事。
 ```
 
+### 锁定的 guji-manager
+
+插件只用 `plugins/guji/runtime.lock.json` 里锁定的正式版，不追 `latest`、`main` 或 `dev`。
+
+```
+python3 plugins/guji/mcp/runtime.py status            # 查状态，不联网
+python3 plugins/guji/mcp/runtime.py setup             # 下载 wheel、核对 sha256、装进独立环境
+python3 plugins/guji/mcp/runtime.py run -- version    # 用锁定版本跑 guji-manager
+python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 guji（要先装 cv）
+```
+
+终端里也可以用 MCP 工具 `guji_runtime_status`、`guji_runtime_setup`；云端没有 MCP，用上面的命令。Windows 把 `python3` 换成 `python`。安装要 Python 3.10 以上。
+
+- **环境：** 每个版本一个目录，在 `~/.guji/runtimes/` 下（`GUJI_RUNTIME_HOME` 可改）。MCP 启动时不下载、不安装；没装好时，查文档照常可用。
+- **每次调用前都核对**实际装的版本，不符就拒绝，不改用其他版本。再跑一次 `setup` 会重装。
+- **cv 单独安装，插件不锁也不装。** 用哪版 cv 由 manager 的依赖声明决定；`setup` 照常解析依赖，manager 声明以后会一起装上（v0.7.24 还没有声明）。依赖里的包不归本锁文件核对 sha256。
+- **`status` 里 cv 的状态：** `missing` 没装、`incompatible` 不兼容、`compatible` 兼容、`error` 检查出错或 cv 跑不起来（如只装了 wheel、没装资源包）。
+- **`guji` 命令由 cv 提供**，所以 `guji_commands` 要等 cv 装进锁定环境才能用，不会去找 PATH 上的 `guji`。要用别处装的，设 `GUJI_BIN`，这时不受版本锁定约束。
+- **不跟 `main`：** cv 的 `ensure_manager` 会把 manager 更新到 `main`。锁定环境的子进程设 `GUJI_NO_ENSURE_MANAGER=1`，并去掉 `GUJI_MANAGER_PY`、`GUJI_MANAGER_DIR`（`ensure_manager.sh` 不认前一个变量）。
+- **执行机不受影响：** 它们照旧跟 manager `main`，版本可能和插件不同。
+
+升级：`python3 scripts/update_lock.py X.Y.Z` → `python3 scripts/check.py` 和 `python3 -m unittest discover -s tests` → `runtime.py setup` 实装 → 提交。
+回退：撤销改锁文件的那次提交，更新插件并重载。旧环境还在就直接用，不用重新下载。
+
 ### MCP 服务器
 
-工具（全部只读）：
+工具（除 `guji_runtime_setup` 外全部只读，都不碰 D1、R2）：
 
 | 工具 | 做什么 | 需要 |
 |---|---|---|
@@ -49,11 +76,14 @@ guji-agent/
 | `guji_doc_read` | 分段读一篇文档、列目录 | 同上 |
 | `guji_command_lookup` | 按关键词／步骤查命令速查 | 同上 |
 | `guji_pending_reason` | 列待审原因；按英文名或分类码看说明 | 同上 |
-| `guji_commands` | 跑 `guji <步> commands` | 本机装了 guji-manager |
+| `guji_runtime_status` | 查锁定版本、安装情况和 cv 状态 | 无 |
+| `guji_runtime_setup` | 安装锁定的 guji-manager（写本机磁盘） | 能访问 GitHub、Python 3.10 以上 |
+| `guji_commands` | 跑 `guji <步> commands` | 锁定环境里装了 cv |
 | `guji_plugin_info` | 报版本戳（测热更新） | 无 |
 
-文档来源：缺省下载公开仓 `dev` 分支的压缩包（约 29 MB），只在内存里保留 Markdown，缓存 10 分钟，过期后下一次查询会重新下载。
-`GUJI_DOCS_REF` 换分支；`GUJI_MANAGER_DIR` 指向本地检出则完全不联网。
+文档来源：缺省下载锁定版本那个提交的压缩包（约 29 MB），只在内存里保留 Markdown，每个 MCP 进程只下载一次。每条结果都写明版本和提交。
+`GUJI_DOCS_REF` 换分支（如 `dev`，缓存 10 分钟，结果里会注明没按锁定版本）；`GUJI_DOCS_DIR` 指向本地检出，文档查询就不联网。
+以前用的 `GUJI_MANAGER_DIR` 不再影响文档来源：cv 用它指跟随 `main` 的 manager 目录，会绕过锁定版本。
 
 - 终端：随插件自动起，`python3` 跑 `mcp/server.py`。Windows 上 `python3` 往往只是微软商店的占位程序，起不来：把环境变量 `GUJI_PYTHON` 设成 `python`（或 python.exe 的完整路径），再重启 Claude。不用改 `.mcp.json`。
 - 插件更新后 MCP 进程不会自己换，要 `/reload-plugins`。`guji_plugin_info` 同时报"进程启动时的戳"和"磁盘上的戳"，两者不一样就是没重载。
@@ -74,5 +104,5 @@ guji-agent/
 ## 开发规矩
 
 - 规格与事实以 guji-manager 仓的 `doc/`、`wiki/` 为准；skill 只写什么时候用、步骤骨架、命令和验收，细节链回去，不抄（同一件事只写一处）。
-- 改完跑 `python3 scripts/check.py`；不要在 `plugin.json` 里加 `version`，否则用户会一直停在缓存版。
+- 改完跑 `python3 scripts/check.py` 和 `python3 -m unittest discover -s tests`；不要在 `plugin.json` 里加 `version`，否则用户会一直停在缓存版。
 - 公开仓：不写令牌、密码、内部地址。

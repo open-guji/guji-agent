@@ -12,3 +12,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python scripts/check.py
+      - run: python -m unittest discover -s tests -v
+      - name: 实装锁定的 guji-manager
+        run: |
+          python plugins/guji/mcp/runtime.py setup
+          python plugins/guji/mcp/runtime.py status
+          python plugins/guji/mcp/runtime.py run -- version
+        env:
+          GUJI_RUNTIME_HOME: ${{ runner.temp }}/guji-runtimes

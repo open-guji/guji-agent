@@ -1,0 +1,41 @@
+# 跑命令之前
+
+## 调用锁定版本
+
+- `guji_runtime_status` 看三件事：锁定版 manager 装好没有、环境目录（`runtime`）、cv 状态。没装好：问用户，同意后 `guji_runtime_setup`。没有 MCP 时用插件目录的 `mcp/runtime.py status`／`setup`。
+- 有两个入口，不要混：
+  - `guji-manager`：`python <插件目录>/mcp/runtime.py run -- <参数>`。只有 `version`、`check`、`pending-stats`、`iterate`、`review-pages`、`suggest`、`triage`、`progress-sync` 等少数子命令。
+  - `guji <步> <命令>`（本 skill 里绝大多数命令）：`python <插件目录>/mcp/runtime.py guji -- <步> <命令> …`。`guji` 由 cv 提供，cv 要装进**同一个锁定环境**，插件不装。这个入口会设好环境变量，免得 cv 把 manager 换成别的版本；不要绕过它直接调环境目录里的可执行文件。
+- 提示锁定环境里没有 `guji`：告诉用户 cv 没装，停下。不用 PATH 上的 `guji`。用户明确指定另一个 `guji` 时才用（环境变量 `GUJI_BIN`），并说明它不受版本锁定。
+- 册配置钉着 `cv_version`。装着的 cv 和它不一致时停下问用户，不要为了过检查加 `--allow-cv-mismatch` 之类的参数。
+- 部分脚本不在安装包里：`tools/…` 在 manager 仓，`scripts/…` 按各页注明在 cv 仓或 book-text 仓，需要对应的检出。
+- 个别项目文档引用 ai-team 仓或项目内部脚本。拿不到就告诉用户缺什么，不要自己仿写。
+
+## 哪些命令默认就写
+
+名字像“查看”或“收尾”的命令不一定只读。执行前用 `-h` 核实。
+
+| 命令 | 不加开关时 | 只看计划 |
+|---|---|---|
+| `guji pipeline <管线> <册>` | 整册无失败页会自动存产物包到 R2，并可能回库改字形库、入字格身份账 | 试跑：沙箱产物目录（`GUJI_PRODUCTS_DIR`）、`--no-pack`、`GUJI_AUTO_BACKFILL=0`（关回库）；字格身份账入账没有核到开关，启用了身份账的册按会写对待 |
+| 同上加 `--text-id` | **自动收尾并写回**：条目、推库、发站 | `--land` 只出计划；`--no-land` 不收尾 |
+| `guji feedback collect` | 写裁定、推 book-text、推库、发站 | `--dry-run`（仍会拉库，在独立 worktree 里提交，不推） |
+| `guji feedback swap run` | 收尾、推库、发站、写 book-text | `--dry-run` |
+| `guji feedback swap book-text` | 在独立 worktree 里提交 | 不加 `--push` 就不推 |
+| `guji land` | 只出计划（会拉条目文件到本机） | `--apply`、`--text-apply` 才写 |
+| `guji pipeline products pack promote` | **标 main**；上过站的册随后在后台自动 `land --apply`（推库、发站） | 不想联动时设 `GUJI_AUTO_ONLINE_LISTS=0` |
+| `guji pending-settle` | 只算 | `--apply`、`--sync` 才写 |
+| `guji feedback cellvotes draft` | 只读出草稿 | `cellvotes write` 才写 |
+| `guji feedback freeze register` | 只出计划 | `--execute` 才做 |
+| `guji feedback opinions …` | 多数直接写意见池 | `--dry-run`；`auto prepare --dry-run` 仍会在 book-text 建分支和提交 |
+| `guji feedback pending` 的改动类子命令、`guji feedback pinstate` | 直接改 | `--dry-run` |
+| `guji db push`／`sync` | 写中心库 | 先 `guji db status`、`guji db push --dry-run` |
+
+## 连库
+
+- 令牌只放环境变量，不写进文件、PR、日志、对话。变量名见 `doc/00-总览/环境与令牌.md`。缺令牌就停下告诉用户。
+- 推库要设 `GUJI_ACTOR`。
+- 推之前看 `guji db status` 和 `push --dry-run`：待推的只有本批；出现 `glyph_exported` 为真或成批删除就停下。
+- 新机器上 `db pull` 加了 `--no-rebuild` 之后，本机字形库是空的，直接推会清掉中心库字形表。先完整 pull，或只推事件时用 `--no-glyph`。
+- 不用 `--allow-delete`、`db pull --force` 去消除报错。`--force` 会丢掉本机未推的内容；确实需要时先备份、列清后果、问用户。
+- 细节：`wiki/中心库与产物包.md`、`wiki/反馈迭代/反馈迭代-常见坑.md`。

@@ -1,9 +1,10 @@
 """guji-manager 文档的只读查询：全文搜、读文件、查命令、查待审原因。
 
 文档来源（只读，不写盘）：
-- 设了 GUJI_MANAGER_DIR：读本地检出；
-- 没设：从 GitHub 公开仓下载 GUJI_DOCS_REF（缺省 dev）分支的压缩包，只在内存里留 Markdown，
-  缓存 10 分钟；刷新失败时沿用旧缓存并注明。
+- 设了 GUJI_DOCS_DIR：读本地检出（不用 GUJI_MANAGER_DIR：cv 拿它指跟随 main 的 manager 目录，会绕过锁定版本）；
+- 设了 GUJI_DOCS_REF：读这个分支（如 dev），缓存 10 分钟，刷新失败时沿用旧缓存并注明；
+- 都没设：读 runtime.lock.json 锁定版本的那个提交，和安装的 manager 同版；内容不会变，下载一次一直用。
+都只在内存里留 Markdown。
 本插件不复制任何文档内容，规格与事实以 guji-manager 仓为准。
 """
 from __future__ import annotations
@@ -18,7 +19,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-REPO = "open-guji/guji-manager"
+import runtime
+
+REPO = runtime.REPO
 TTL = 600  # 秒
 MAX_DOWNLOAD = 200 * 1024 * 1024
 MAX_CHARS = 30000
@@ -38,18 +41,18 @@ def _wanted(rel: str) -> bool:
 
 def _load_local(root: Path) -> dict[str, str]:
     if not (root / "doc").is_dir():
-        raise DocsError(f"GUJI_MANAGER_DIR={root} 下没有 doc/ 目录")
+        raise DocsError(f"GUJI_DOCS_DIR={root} 下没有 doc/ 目录")
     paths = [root / "README.md", *(root / "doc").rglob("*.md"), *(root / "wiki").rglob("*.md")]
     return {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8", errors="replace") for p in paths if p.is_file()}
 
 
 def _load_remote(ref: str) -> dict[str, str]:
-    url = f"https://codeload.github.com/{REPO}/tar.gz/refs/heads/{urllib.parse.quote(ref)}"
+    url = f"https://codeload.github.com/{REPO}/tar.gz/{urllib.parse.quote(ref)}"
     req = urllib.request.Request(url, headers={"User-Agent": "guji-mcp"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = resp.read(MAX_DOWNLOAD + 1)
     if len(data) > MAX_DOWNLOAD:
-        raise DocsError("文档压缩包超过 200MB，请改用 GUJI_MANAGER_DIR 读本地检出")
+        raise DocsError("文档压缩包超过 200MB，请改用 GUJI_DOCS_DIR 读本地检出")
     docs = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
         for m in tar:  # 只在内存里读，不解压到磁盘
@@ -61,20 +64,28 @@ def _load_remote(ref: str) -> dict[str, str]:
 
 def load() -> tuple[dict[str, str], str]:
     """返回 (路径→正文, 来源说明)。"""
-    local = os.environ.get("GUJI_MANAGER_DIR")
+    local = os.environ.get("GUJI_DOCS_DIR")
     if local:
         return _load_local(Path(local)), f"本地检出 {local}"
-    ref = os.environ.get("GUJI_DOCS_REF") or "dev"
+    branch = os.environ.get("GUJI_DOCS_REF")
+    if branch:
+        ref, label = f"refs/heads/{branch}", f"{REPO}@{branch}（没按锁定版本，GUJI_DOCS_REF 指定）"
+    else:
+        try:
+            lock = runtime.load_lock()
+        except runtime.RuntimeLockError as e:
+            raise DocsError(str(e)) from e
+        ref, label = lock["commit"], f"{REPO}@v{lock['version']}（{lock['commit'][:12]}）"
     hit = _cache.get(ref)
-    if hit and time.monotonic() - hit[0] < TTL:
+    if hit and (not branch or time.monotonic() - hit[0] < TTL):
         return hit[1], hit[2]
     try:
         docs = _load_remote(ref)
     except (OSError, tarfile.TarError) as e:
         if hit:
             return hit[1], hit[2] + f"（刷新失败，用的是旧缓存：{e}）"
-        raise DocsError(f"下载 {REPO}@{ref} 失败：{e}。离线时可设 GUJI_MANAGER_DIR 指向本地检出。") from e
-    source = f"{REPO}@{ref}，{time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())} 取得"
+        raise DocsError(f"下载 {label} 失败：{e}。离线时可设 GUJI_DOCS_DIR 指向本地检出。") from e
+    source = f"{label}，{time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())} 取得"
     _cache[ref] = (time.monotonic(), docs, source)
     return docs, source
 

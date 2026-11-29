@@ -1,0 +1,8 @@
+{
+  "lock_version": 1,
+  "manager": {
+    "version": "0.7.24",
+    "wheel_sha256": "011faac4402abd1253194c4ad1c541636b94ba822b176c469fba82ccfbdca2fb",
+    "commit": "0d030c20301afa3a61f89148cfa04d26f9a11691"
+  }
+}
