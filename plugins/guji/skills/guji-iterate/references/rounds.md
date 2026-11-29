@@ -30,9 +30,9 @@
 | 2 冻结发版 | 宣布冻结；cv 有改动就发正式版本，不在开发分支上跑（规矩在 cv 仓） | tag 存在 | 发版、打 tag 前 |
 | 3 钉版本 | 册配置钉 cv、书级代码、字形库、语料号；改配置推中心库 | 先 `db pull`、书仓 `git pull`；工作区指到本书（`GUJI_WORKSPACE`），`guji pipeline job precheck --books <册段> --cv … --code … --glyph-pin …` 退出 0 | 推库前；precheck 退出 1 时不交单 |
 | 4 交单 | `guji pipeline job submit --book <册> --book-id <书 ID> --cv <版本> …`（一册一单），先 `--dry-run`；`--why` 写清改了什么、要回答什么。书没登记书仓表时加 `--ws-repo` | `--dry-run` 里书 ID、书仓、页范围对；交完用 `guji pipeline job show <号>` 查；跑完不通知，要自己查 | 交单前；会覆盖正式产物时 |
-| 5 取包比对 | 取候选包，和现役 main 逐格比：`guji pipeline products pack fetch`、`guji pipeline products diff` | 放行字变化逐格看原图；人裁没丢；格数变化有交代；各步页数非 0、产物不是和 main 一字不差（v0.7.25 起程序判，更早手查） | 放行字变化里有改错；人裁丢失或绑定丢失 |
+| 5 取包比对 | 取候选包，和现役 main 逐格比：`guji pipeline products pack fetch`、`guji pipeline products diff` | 放行字变化逐格看原图；人裁没丢；格数变化有交代；各步页数非 0、产物不是和 main 一字不差 | 放行字变化里有改错；人裁丢失或绑定丢失 |
 | 6 收轮检查 | 交只读的收轮检查单（`job submit --kind roundcheck`），或本机 `guji pipeline round-check`；含切分不回退闸和标 main 前硬检查 | `wiki/自动化流程/收轮检查单.md` 的结论为通过 | 不通过。看图认为无害要放行，先给用户看列清单 |
-| 7 标 main | `guji pipeline products pack promote … --label <标签>`。条件见迭代流程第三节第 7 步 | `pack list` 的 ★ 在新包上 | **每次标 main 前**；同时说明会联动写什么（见 [running.md](running.md)）。包不是正式版 cv 出的会被拒（v0.7.25 起和现 main 产物一样的包也被拒），不要自行用 `--why` 放行。例外：开书授权明确列了新册首跑标 main，且该册还没有 main |
+| 7 标 main | `guji pipeline products pack promote … --label <标签>`。条件见迭代流程第三节第 7 步 | `pack list` 的 ★ 在新包上 | **每次标 main 前**；同时说明会联动写什么（见 [running.md](running.md)）。包不是正式版 cv 出的会被拒（和现 main 产物一样的包也被拒），不要自行用 `--why` 放行。例外：开书授权明确列了新册首跑标 main，且该册还没有 main |
 | 8 收尾 | `guji land` 先出计划再 `--apply`；还没进 book-text 的册只对条目。格号变了走 [proofing.md](proofing.md) 的换包路径 | 线上条目数和中心库 open 数一致；`wiki/反馈迭代/待审条目上线.md` | 写库、发站、写 book-text 前 |
 | 9 分析派活 | `pending-stats --prev` 按层出表，从格数最大的类开始；记轮次（标 main 时会自动记；手动用 `guji pipeline iterate auto-round --book <书 ID> --label <标签>`／`round-report`） | `unknown` 的格要查清；用上线那一版包统计 | 写后台看板前：`auto-round` 缺省就写（先 `--dry-run`），`round-report` 带 `--push-progress` 才写 |
 | 10 解冻 | 记一行：包标签、待审 A→B、各层增减、失败与耗时 | 台账有记录 | — |

@@ -1,6 +1,6 @@
 ---
 name: guji-overview
-description: 开源古籍 guji-manager 流程总览：五步（start 新书启动、pipeline 自动化流程、text 文意与知识、feedback 反馈迭代、output 排版输出）、各仓边界、命令在哪查。用户问古籍管线怎么走、某件事归哪一步、该用哪个 guji 命令时用。
+description: 开源古籍 guji-manager 流程总览：五步（start 新书启动、pipeline 自动化流程、text 文意与知识、feedback 反馈迭代、output 排版输出）、各仓边界、命令在哪查。用户问古籍管线怎么走、某件事归哪一步、该用哪个 guji 命令时用；要动手开新书用 guji-new-book，收单、换包、标 main、降人审轮次用 guji-iterate。
 ---
 
 # guji-manager 流程总览（框架占位）
