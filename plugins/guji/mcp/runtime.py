@@ -255,7 +255,7 @@ def _cv_status(env_dir: Path, probe: dict) -> dict:
         info = json.loads(p.stdout.strip().splitlines()[-1])
         version = (info.get("pipeline") or {}).get("cv_version")
         state, why = "compatible" if info["ok"] else "incompatible", info["why"]
-        # 拿不到版本号说明 cv 没正常跑起来（或太旧）；v0.7.24 的 check 会把它说成“契约 v0”
+        # 拿不到版本号说明 cv 没正常跑起来（或太旧）
         if not info["ok"] and not version:
             state, why = "error", f"cv 跑不起来或版本太旧（只装 wheel、没装资源包时就是这样）。check 的原话：{why}"
         return {**out, "state": state, "version": version, "why": why}

@@ -6,11 +6,20 @@
 
 票是零散持续来的，按增量处理，不假设“投完了”。条目发出后尽量不动图源、切分、手工格线。
 
+## B0　0.x 册换 main
+
+手上有还没标 main 的新包时走这里；已经标过就从 B1 或 B4 接。
+
+- **前提**：为什么重跑说得清（见 B3 的规矩）；要投的票先收完（B2）。
+- **做什么**：照 [rounds.md](rounds.md) 步骤表第 5–7 步：取包和现 main 逐格比 → 收轮检查 → 用户同意 → `pack promote`。第 5、6 步没做过就先补。
+- **停下问**：标 main 前。上过站的册标 main 会在后台自动 `land --apply`（见 [running.md](running.md)），同意时一并说清；用户只同意标 main 就设 `GUJI_AUTO_ONLINE_LISTS=0`。
+- **之后**：格号没变走 B1，变了走 B4。
+
 ## B1　出包收尾（待审条目上线）
 
 - **前提**：有新的 ★main 包，且这册已在 book-text。先确认文本版本仍是 0.x。
-- **做什么**：`guji land <册> -w <工作区> --text-id <书ID>` 出计划 → 给用户看增、改、关多少条，会改哪些字（`--text`）→ 同意后 `--apply`（需要写文本时加 `--book-text <仓> --text-apply`）。批量用 `guji feedback swap run`，先 `--dry-run`。
-- **核对**：线上接口该章格数等于 open 且未落定的条目数；打开校对页、阅读页看。`guji feedback online-lists --audit` 对各册体检。推库没成的补推办法见主文。
+- **做什么**：`guji land <册> -w <工作区> --text-id <书ID>` 出计划 → 给用户看增、改、关多少条，会改哪些字（`--text`）→ 同意后 `--apply`（需要写文本时加 `--book-text <仓> --text-apply`）。批量用 `guji feedback swap run --books <册段> -w <工作区> --book-text <仓> --text-id <书ID>`，先 `--dry-run`。
+- **核对**：线上接口该章格数等于 open 且未落定的条目数；打开校对页、阅读页看。`guji feedback online-lists -w <工作区> --audit <册段>` 对各册体检（加 `--fix` 会写）。推库没成的补推办法见主文。
 - **停下问**：写之前；网站只发 book-text main，首次上站按首发清单逐项过；一天内反复追新包前先问这批稳没稳。
 - 主文：`wiki/反馈迭代/待审条目上线.md`。
 
@@ -27,7 +36,7 @@
 5. **真跑**：去掉 `--dry-run`。中断后原命令再跑会续做。
 6. **核对结果**：book-text dev 上的提交；线上接口里本次定字的格不再待审；挂起清单交给用户。产物暂时和 book-text 不一致是正常的，下次重放时对上。
 
-只落票不改文本：`guji feedback cellvotes draft … --items` → 看草稿 → `cellvotes write` → `guji db sync`。库里已有裁定而条目还开着：`guji pending-settle`（先不加 `--apply`）。推库前查同格多批人裁冲突：`guji feedback human-conflicts --books …`（有冲突退出码 3，停下问）。
+只落票不改文本：`guji feedback cellvotes draft … --items` → 看草稿 → `cellvotes write` → `guji db sync`（缺省还会把裁定落进字形库，见 [running.md](running.md)）。库里已有裁定而条目还开着：`guji pending-settle`（先不加 `--apply`）。推库前查同格多批人裁冲突：`guji feedback human-conflicts --books …`（有冲突退出码 3，停下问）。
 
 ## B3　改个别格、落一批修复（出过 v0.1 的册）
 
@@ -41,7 +50,7 @@
 ## B4　格号变了：换包落 book-text
 
 - **前提**：新包的格号集合或次序和现行文本不同。该投的票**先**收完（B2）。有字格身份账的册，裁定和票按 `u` 跟格。
-- **做什么**：只走格级对照表一条路：`guji feedback swap run`（自动走）或 `guji feedback swap book-text --books … -w … --book-text … --cv <cv 仓>`（不加 `--push` 先看结果），落完 `guji land <册> --apply` 让条目跟上；合并后 `guji feedback swap finish-merged`。不要单独跑不带对照表的标点专名重挂工具。
+- **做什么**：只走格级对照表一条路：`guji feedback swap run`（自动走）或 `guji feedback swap book-text --books … -w … --book-text … --text-id <书ID> --cv <cv 仓>`（不加 `--push` 先看结果），落完 `guji land <册> --apply` 让条目跟上；合并后 `guji feedback swap finish-merged`（同样给 `--books`、`-w`、`--book-text`、`--text-id`）。不要单独跑不带对照表的标点专名重挂工具。
 - **核对**：守卫和本地检查通过；人裁账平；对照表随提交入库；字的取舍和复核清单看过。
 - **停下问**：推送前；报 guard-stop、r1-stop、local-check-fail（book-text 保持不动，把原因交给用户，切分类退回切分、锚点类退回标点专名）。
 - 主文：`wiki/反馈迭代/换包落book-text-增删格.md`、`wiki/字格永久编号u与身份账.md`。
