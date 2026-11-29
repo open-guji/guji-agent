@@ -57,7 +57,7 @@ python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 gu
 
 - **环境：** 每个版本一个目录，在 `~/.guji/runtimes/` 下（`GUJI_RUNTIME_HOME` 可改）。MCP 启动时不下载、不安装；没装好时，查文档照常可用。
 - **每次调用前都核对**实际装的版本，不符就拒绝，不改用其他版本。再跑一次 `setup` 会重装。
-- **cv 单独安装，插件不锁也不装。** 用哪版 cv 由 manager 的依赖声明决定；`setup` 照常解析依赖，manager 声明以后会一起装上（v0.7.24 还没有声明）。依赖里的包不归本锁文件核对 sha256。
+- **cv 单独安装，插件不锁也不装。** 用哪版 cv 由 manager 的依赖声明决定；`setup` 照常解析依赖，manager 声明以后会一起装上（v0.7.34 还没有声明）。依赖里的包不归本锁文件核对 sha256。
 - **`status` 里 cv 的状态：** `missing` 没装、`incompatible` 不兼容、`compatible` 兼容、`error` 检查出错或 cv 跑不起来（如只装了 wheel、没装资源包）。
 - **`guji` 命令由 cv 提供**，所以 `guji_commands` 要等 cv 装进锁定环境才能用，不会去找 PATH 上的 `guji`。要用别处装的，设 `GUJI_BIN`，这时不受版本锁定约束。
 - **不跟 `main`：** cv 的 `ensure_manager` 会把 manager 更新到 `main`。锁定环境的子进程设 `GUJI_NO_ENSURE_MANAGER=1`，并去掉 `GUJI_MANAGER_PY`、`GUJI_MANAGER_DIR`（`ensure_manager.sh` 不认前一个变量）。
