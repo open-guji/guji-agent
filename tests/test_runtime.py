@@ -22,7 +22,7 @@ import runtime  # noqa: E402
 COMMIT = "a" * 40
 
 
-def fake_wheel(path: Path, version: str) -> None:
+def fake_wheel(path: Path, version: str, extra: dict | None = None) -> None:
     info = f"guji_manager-{version}.dist-info"
     files = {
         "guji_manager/__init__.py": f'__version__ = "{version}"\n',
@@ -31,7 +31,8 @@ def fake_wheel(path: Path, version: str) -> None:
         f"{info}/WHEEL": "Wheel-Version: 1.0\nGenerator: test\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
         f"{info}/entry_points.txt": "[console_scripts]\nguji-manager = guji_manager.cli:main\n",
     }
-    record = "".join(f"{n},,\n" for n in [*files, f"{info}/RECORD"])
+    files.update(extra or {})
+    record ="".join(f"{n},,\n" for n in [*files, f"{info}/RECORD"])
     with zipfile.ZipFile(path, "w") as z:
         for name, body in {**files, f"{info}/RECORD": record}.items():
             z.writestr(name, body)
