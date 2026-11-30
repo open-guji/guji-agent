@@ -1,22 +1,22 @@
-# A　降人审轮次（出 v0.1 之前）
+# 2a　跑一轮（出 v0.1 之前）
 
-主文：`wiki/自动化流程/迭代流程.md`。它和其他降人审页面（框架、节奏、两档轮、四层工作法）说法不同时以它为准；其他页读细节和经验。开始前先读它的第二到第七节。
+主文：`wiki/自动化流程/迭代流程.md`。它和其他降人审页面（框架、节奏、两档轮、第二步实战经验）说法不同时以它为准；其他页读细节和经验。开始前先读它的第二到第七节。
 
 ## 开一轮之前
 
-- **前提**：先行册已达到“前提完成的标志”（迭代流程第一节）。没达到回 guji-new-book。整本书走到哪一阶段也由 guji-new-book 管，本页只讲一轮怎么走。
+- **前提**：先行册已过第一步出口（迭代流程第一节）。没达到回 guji-new-book 的 1f。整本书走到哪一阶段也由 guji-new-book 管，本页只讲一轮怎么走。
 - **做什么**：确认这一批是哪几册（一般一批一批做，前一批稳了再开下一批）、上一轮的包和待审分布、这一轮要解决什么、目标人审率（用户定过的值；没定过就问）。
 - **核对**：`guji pipeline pending-stats --ws <中心库工作区 id> --text <书 ID> --out <目录>`（`--prev <上一份 summary.json>` 看增减；前两个参数缺省是殿本）；`guji pipeline job ls --book-id <书 ID>` 没有同书在跑的单。
 - **停下问**：别人或别的会话正在冻结期或跑同一批；这批里有已出 v0.1 的册（它们不参加整册轮）。
 
-## 层次和先后
+## 小步和先后
 
-1 切分（含对位、页钉位）→ 2 少见字审阅入库 → 3 形近字处理（**不用 AI**）→ 出 v0.1 → 4 AI 整体审阅（要读文意的字、标点、专名）→ 余下人审。
+2b 切分（含对位、页钉位）→ 2c 少见字入库 → 2d 形近字（**不用 AI**）→ 2e 出 v0.1 → 3a–3c 文意判字、标点、专名 → 余下人审（第四步）。
 
 - 前层没稳不做后层：切分一动，格号、刻例、人裁锚都要迁。
-- 后层发现前层问题：登记，回到那一层修，随下一轮统一重跑；不在后层补字掩盖。回溯表在迭代流程第五节。
-- 待审原因归哪一层：迭代流程第四节；单个原因怎么处理用 `guji_pending_reason`。
-- 各层做法：`wiki/自动化流程/四层工作法.md`、`切分快筛.md`、`字形快速入库.md`、`形近字处理.md`（后三页同在 `wiki/自动化流程/`）。
+- 后面发现前面的问题：登记，回到那一层修，随下一轮统一重跑；不在后层补字掩盖。回溯表在迭代流程第五节。
+- 待审原因归哪个小步：迭代流程第四节；单个原因怎么处理用 `guji_pending_reason`。
+- 各小步做法：`wiki/自动化流程/第二步实战经验.md`、`切分快筛.md`、`字形快速入库.md`、`形近字处理.md`（后三页同在 `wiki/自动化流程/`）。
 
 两种轮：只改裁定、白名单、码位、放行规则的从定字步（`seed_admit`）重放，便宜，可多转；动切分、对位、语料、字形库快照的从最早受影响步起，攒批做。两种不混跑。步骤和代价表：`wiki/自动化流程/两档轮与交单检查.md`、`受控重跑方法论.md`。
 
@@ -32,18 +32,18 @@
 | 4 交单 | `guji pipeline job submit --book <册> --book-id <书 ID> --cv <版本> …`（一册一单），先 `--dry-run`；`--why` 写清改了什么、要回答什么。书没登记书仓表时加 `--ws-repo` | `--dry-run` 里书 ID、书仓、页范围对；交完用 `guji pipeline job show <号>` 查；跑完不通知，要自己查 | 交单前；会覆盖正式产物时 |
 | 5 取包比对 | 取候选包，和现役 main 逐格比：`guji pipeline products pack fetch`、`guji pipeline products diff` | 放行字变化逐格看原图；人裁没丢；格数变化有交代；各步页数非 0、产物不是和 main 一字不差 | 放行字变化里有改错；人裁丢失或绑定丢失 |
 | 6 收轮检查 | 交只读的收轮检查单（`job submit --kind roundcheck`），或本机 `guji pipeline round-check`；含切分不回退闸和标 main 前硬检查 | `wiki/自动化流程/收轮检查单.md` 的结论为通过 | 不通过。看图认为无害要放行，先给用户看列清单 |
-| 7 标 main | `guji pipeline products pack promote … --label <标签>`。条件见迭代流程第三节第 7 步 | `pack list` 的 ★ 在新包上 | **每次标 main 前**；同时说明会联动写什么（见 [running.md](running.md)）。包不是正式版 cv 出的会被拒（和现 main 产物一样的包也被拒），不要自行用 `--why` 放行。例外：开书授权明确列了新册首跑标 main，且该册还没有 main |
-| 8 收尾 | `guji land` 先出计划再 `--apply`；还没进 book-text 的册只对条目。格号变了走 [proofing.md](proofing.md) 的换包路径 | 线上条目数和中心库 open 数一致；`wiki/反馈迭代/待审条目上线.md` | 写库、发站、写 book-text 前 |
-| 9 分析派活 | `pending-stats --prev` 按层出表，从格数最大的类开始；记轮次（标 main 时会自动记；手动用 `guji pipeline iterate auto-round --book <书 ID> --label <标签>`／`round-report`） | `unknown` 的格要查清；用上线那一版包统计 | 写后台看板前：`auto-round` 缺省就写（先 `--dry-run`），`round-report` 带 `--push-progress` 才写 |
-| 10 解冻 | 记一行：包标签、待审 A→B、各层增减、失败与耗时 | 台账有记录 | — |
+| 7 标 main | `guji pipeline products pack promote … --label <标签>`。条件见迭代流程第三节第 7 步 | `pack list` 的 ★ 在新包上 | **每次标 main 前**；同时说明会联动写什么（见 [running.md](../../shared/running.md)）。包不是正式版 cv 出的会被拒（和现 main 产物一样的包也被拒），不要自行用 `--why` 放行。例外：开书授权明确列了新册首跑标 main，且该册还没有 main |
+| 8 收尾 | `guji land` 先出计划再 `--apply`；还没进 book-text 的册只对条目。格号变了走 [4a-4c.md](../../guji-feedback/references/4a-4c.md) 的换包路径 | 线上条目数和中心库 open 数一致；`wiki/反馈迭代/待审条目上线.md` | 写库、发站、写 book-text 前 |
+| 9 分析派活 | `pending-stats --prev` 按小步出表，从格数最大的类开始；记轮次（标 main 时会自动记；手动用 `guji pipeline iterate auto-round --book <书 ID> --label <标签>`／`round-report`） | `unknown` 的格要查清；用上线那一版包统计 | 写后台看板前：`auto-round` 缺省就写（先 `--dry-run`），`round-report` 带 `--push-progress` 才写 |
+| 10 解冻 | 记一行：包标签、待审 A→B、各小步增减、失败与耗时 | 台账有记录 | — |
 
 整本书的人审页（第一次进库的字、金标、人审总清单）攒成大批给用户点，页型从模板库出：`wiki/自动化流程/人审页模板.md`。机器已能判的格不放进页。准确率规矩：`wiki/自动化流程/准确率守则.md`。
 
-## 判停、出 v0.1
+## 2e　判停、出 v0.1
 
-- **前提**：这一批的第 1–3 层过了迭代流程第六节的判停三问。第 4 层和人审不算在内。
+- **前提**：这一批的 2b–2d 过了迭代流程第六节的判停三问。第三步和人审不算在内。
 - **做什么**：出收口单，每类剩余格只能是放行、留人审、算法再处理三者之一。先跑 `guji feedback launch prepare <册> -w <工作区> --label <main 包> --gate-only` 只判停（退出码 2＝还有「算法再处理」）；用户确认收口单后去掉 `--gate-only`，加 `--book-text <检出> --title <章题>`：导出并直接改这个 book-text 检出（先确认干净、在 `dev` 上），不推。`--promote "<理由>"` 会标 main、`--force` 会越过判停，两个都要单独同意。推 book-text、条目上线、网站另做；首次上站按 `wiki/反馈迭代/待审条目上线.md` 的首发清单。
 - **核对**：`doc/2-自动化流程/出v0.1与导入book-text.md` 的验收条目逐条过；`guji pipeline close-check <册> --tier rough`。
 - **停下问**：收口单必须用户确认；还有任何一格标着“算法再处理”就不出；整页整列成片切分错不上线；推 book-text、推库、首次发站前。
 
-出完 v0.1 转入 [proofing.md](proofing.md)。
+出完 v0.1 转入第三步（guji-text）和第四步（[4a-4c.md](../../guji-feedback/references/4a-4c.md)）。
