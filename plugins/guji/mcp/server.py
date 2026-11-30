@@ -7,6 +7,7 @@
 - guji_runtime_status／guji_runtime_setup：查、装 runtime.lock.json 锁定的 guji-manager（见 runtime.py）
 - guji_commands：用锁定环境里的 guji 列某一步的命令
 - guji_api_read：调锁定版本的 `guji-manager api`（见 managerapi.py）
+- guji_knowledge_search／guji_knowledge_read：查本插件自带的 knowledge/ 经验正文（当前磁盘版本，不联网，见 docs.py）
 - guji_doc_search／guji_doc_read／guji_command_lookup／guji_pending_reason：查 guji-manager 公开文档（见 docs.py）
 
 只用标准库，任何装了 Python 3.9+ 的机器（云端、美国服务器、本地 Windows）都能直接跑。
@@ -141,6 +142,28 @@ TOOLS += [
     ),
 ]
 
+_STEP_PROP = {"type": ["string", "integer"], "description": "小步号 1–5（或 start／pipeline／text／feedback／output），按目录或 frontmatter 的 step 过滤"}
+
+TOOLS += [
+    _doc_tool(
+        "guji_knowledge_search",
+        "全文搜本插件 knowledge/ 里的经验正文（各小步的做法、踩坑、案例）。读当前磁盘版本，不联网；与 guji_doc_search（guji-manager 规格，按锁定提交）互补："
+        "问「怎么做、做过什么、注意什么」先搜这里，问命令、字段、标准以 manager 文档为准。可按小步号、书名过滤。",
+        {
+            "query": {"type": "string", "description": "关键词，空格分开表示都要出现"},
+            "step": _STEP_PROP,
+            "book": {"type": "string", "description": "书名；只留 applies_to 含该书或通用的页面"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 30, "description": "最多几篇，缺省 8"},
+        },
+        ("query",),
+    ),
+    _doc_tool(
+        "guji_knowledge_read",
+        "读本插件 knowledge/ 的一篇页面（长文分段读，显示 frontmatter 字段）；不给 path 或给目录就列目录，可用 step 过滤。只能读 knowledge/ 内。",
+        {"path": {"type": "string", "description": "knowledge/ 内路径，如 1-新书启动/选书.md；缺省列根目录"}, "step": _STEP_PROP, **_PAGING},
+    ),
+]
+
 
 def _text(s: str, is_error: bool = False) -> dict:
     return {"content": [{"type": "text", "text": s}], "isError": is_error}
@@ -221,6 +244,8 @@ HANDLERS = {
     "guji_api_read": tool_api_read,
     "guji_runtime_status": tool_runtime_status,
     "guji_runtime_setup": tool_runtime_setup,
+    "guji_knowledge_search": _doc_handler(docs.knowledge_search),
+    "guji_knowledge_read": _doc_handler(docs.knowledge_read),
     "guji_doc_search": _doc_handler(docs.search),
     "guji_doc_read": _doc_handler(docs.read),
     "guji_command_lookup": _doc_handler(docs.command_lookup),
