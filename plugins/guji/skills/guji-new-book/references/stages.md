@@ -20,7 +20,7 @@
 
 | 做什么 | 怎么核 | 停下 |
 |---|---|---|
-| 工作区：仓根即工作区；`workspace.yaml` 的 `id` 用 book ID；建 `.gitignore`、README、`开书进度.yaml`、经验文件 | 新会话只看 README 能接着干 | 仓还没建或没权限（云会话建仓用 ai-team `process/repo_create.py`） |
+| 工作区：仓根即工作区；`workspace.yaml` 的 `id` 用 book ID；`guji start new` 一次出齐 `.gitignore`（含 `_packs/ reports/ perf/`）、README、`开书进度.yaml`、经验文件（没有该命令就手建，不照上一本手抄）；`db init` 要先有最小 `books/<册>.yaml` | 新会话只看 README 能接着干 | 仓还没建或没权限（云会话建仓用 ai-team `process/repo_create.py`） |
 | 书仓代码：需要改切分时在 `code/` 里改，`guji start code check`、`release` | 版本号 `k<N>` 记进册配置 | 要改 cv 共用代码 |
 | 进中心库：`guji db init`（先 `--dry-run`）→ `db push`；写 | `db status`：behind 0、unpushed 空 | 库里已有同名工作区 |
 | 任务库登记：要上执行机时，书 ID → 仓登记在 manager `jobs/spec.py` 的 `WS_REPOS`，或每张单写 `ws_repo` | `job submit` 的 `--dry-run` 里仓地址正确 | 改 manager 要走它的 PR |
