@@ -1,23 +1,44 @@
 ---
 name: guji-overview
-description: 开源古籍 guji-manager 流程总览：五步（start 新书启动、pipeline 自动化流程、text 文意与知识、feedback 反馈迭代、output 排版输出）、各仓边界、命令在哪查。用户问古籍管线怎么走、某件事归哪一步、该用哪个 guji 命令时用；要动手开新书用 guji-new-book，收单、换包、标 main、降人审轮次用 guji-iterate。
+description: 开源古籍 guji-manager 流程总览与路由：五步小步号（1a–1f 新书启动、2a–2e 自动化流程、3a–3c 文意与知识、4a–4e 反馈迭代、5a–5b 排版输出）各做什么、用哪个命令、该读哪个 skill 或文档，以及各仓边界、怎么查命令和线上现状。用户问古籍管线怎么走、某件事归哪一小步、该用哪个 guji 命令、"1d／2c／4b 是什么"、查某本书线上现状时用；要动手就按下表转到对应 skill。
 ---
 
-# guji-manager 流程总览（框架占位）
+# guji-manager 流程总览与路由
 
-> 这是框架阶段的占位 skill，只给路由，不抄文档。规格与事实以 open-guji/guji-manager 仓为准（同一件事只写一处）。
+本页只做路由，不抄规格。规格与事实以 open-guji/guji-manager 仓为准（同一件事只写一处）。小步号全仓统一，skill、任务卡、文档都用它；cv 管线自己的步名（layout、cut、read、decide）都在 2a 里跑，与小步号互不影响，说 cv 的步一律写 cv 步名。
 
-## 五步
+## 小步路由表
 
-| 步 | 命令前缀 | 做什么 | 规格 | 教程 |
-|---|---|---|---|---|
-| 1 新书启动 | `guji start` | 书目、原图、工作区；量版式定参数；先行册试跑 | `doc/1-新书启动/` | `wiki/第一步-新书启动.md` |
-| 2 自动化流程 | `guji pipeline` | 10 册一批跑管线、修切分、补少见字、形近字 | `doc/2-自动化流程/` | `wiki/第二步-自动化流程.md` |
-| 3 文意与知识 | `guji text` | AI 读文意判形近字、标点、专名 | `doc/3-文意与知识/` | `wiki/第三步-文意与知识.md` |
-| 4 反馈迭代 | `guji feedback` | 待审条目上线、收单落票、book-text、升 1.0 | `doc/4-反馈迭代/` | `wiki/第四步-反馈迭代.md` |
-| 5 排版输出 | `guji output` | 按 book-text 导出排版文本 | `doc/5-排版输出/` | `wiki/第五步-排版输出.md` |
+| 小步 | 做什么 | 命令前缀与主要命令 | 去哪读 |
+|---|---|---|---|
+| **第一步 新书启动** | | `guji start` | `guji-step1-start`；整本书怎么推进、授权、进度表用 `guji-new-book`；规格 `doc/1-新书启动/README.md` |
+| 1a 元数据 | 开书单；book-index 的 Work／Book | book-index 仓 `check_schema.py`、`check_v2.py` | 同上 |
+| 1b 开仓 | 一书一仓、中心库、书仓 `code/`、任务库登记 | `guji db init／push／status`、`guji start code release` | 同上 |
+| 1c 原图与书影 | 原图登记 R2、拆页；国内书影上 COS | `guji start source spreads／commons／register／cos-tier／cos-check` | 同上 |
+| 1d 整理本与页钉位 | 逐列整理本、格位表、页钉位 | `guji start corpus init／build／verify／pin` | 同上 |
+| 1e 版式与参数 | 量版式、页型、册配置、开书体检 | `guji start pagekinds／suggest`、`guji pipeline binarize／calibrate／survey` | 同上 |
+| 1f 先行册试跑与冷启动 | 借库首跑、首批字形快审入库、重跑 | `guji pipeline <管线> <册> --pages dev_set --no-pack`、`triage`、`review-pages`、`glyph-db snapshot` | 同上 |
+| **第二步 自动化流程** | | `guji pipeline` | `guji-step2-pipeline`；一轮的逐步做法用 `guji-iterate`；规格 `doc/2-自动化流程/README.md` |
+| 2a 跑一轮 | 钉版本、交单、取包比对、闸、标 main、收尾、派活 | `job precheck／submit／show`、`products pack／diff`、`round-check` | `guji-iterate` 的 `references/rounds.md` |
+| 2b 切分 | 修切分、对位、页钉位 | `seg check／gate／premain／pin` | 同上 |
+| 2c 少见字入库 | 少见字快审、人裁进字形库、快照钉号 | `review-pages`、`triage`、`events route`、`glyph-db snapshot／pin-verify` | 同上 |
+| 2d 形近字 | 非 AI 的形近字判法 | `groups`、`promote mine`、`pair-attr` | 同上 |
+| 2e 出 v0.1 | 判停、收口单、导入 book-text | `guji launch prepare --gate-only`、`close-check --tier rough`、`guji land` | 同上 |
+| **第三步 文意与知识** | | `guji text` | `guji-step3-text`；规格 `doc/3-文意与知识/README.md` |
+| 3a 文意判字 | AI 读文意判日曰、己已巳等 | `guji text final-review …`、`rulings-hits` | 同上 |
+| 3b 标点 | 点号记 `(anchor, mark, pos)` | book-text `local_check.py` | 同上 |
+| 3c 专名 | 人名、书名、官名等匹配实体库 | book-index 实体库 | 同上 |
+| **第四步 反馈迭代** | | `guji feedback` | `guji-step4-feedback`；逐步做法用 `guji-iterate`；规格 `doc/4-反馈迭代/README.md` |
+| 4a 待审条目上线 | 出包即收尾，条目就地对账 | `guji land`、`swap run`、`online-lists --audit` | `guji-iterate` 的 `references/proofing.md` |
+| 4b 收单落票 | 读票、写裁定事件、定字落 book-text | `guji feedback collect`、`cellvotes`、`pending-settle` | 同上 |
+| 4c 更新 book-text | 换包落 book-text、标 main 后收尾、参校本对比 | `swap book-text／finish-merged`、`closeout` | 同上 |
+| 4d 升 1.0 与冻结 | 发布标准检查、冻结登记 | `exit-check`、`char-diff`、`freeze` | `guji-iterate` 的 `references/release.md` |
+| 4e 1.0 之后的反馈 | 意见、裁决、修订，一批一个 PR | `guji feedback opinions` | `guji-iterate` 的 `references/after-1.0.md` |
+| **第五步 排版输出** | | `guji output` | `guji-step5-output`；规格 `doc/5-排版输出/README.md` |
+| 5a 导出 | 逐列文本、guji-format、维基文库、重排 | `guji output export md／format／wikisource／reflow` | 同上 |
+| 5b 对勘报告 | 与整理本对勘 | `guji output collation-report` | 同上 |
 
-开一本新书（到出 v0.1 为止）用 `guji-new-book` skill；单轮降人审、收单换包、冲 1.0 和之后的修订用 `guji-iterate` skill。
+按状态找 skill：整本新书从立项到出 v0.1 用 `guji-new-book`；出 v0.1 前一轮一轮降人审、收单换包、冲 1.0、1.0 之后的修订用 `guji-iterate`；只想知道一件事归哪一步、查命令，留在本页。
 
 ## 怎么查
 
@@ -29,7 +50,9 @@ description: 开源古籍 guji-manager 流程总览：五步（start 新书启�
 | 某件事用哪个命令 | `guji_command_lookup` |
 | 某个待审原因怎么处理 | `guji_pending_reason` |
 | 锁定的是哪版 manager、装没装好、cv 能不能用 | `guji_runtime_status` |
-| 线上现状：各册阶段与版本、产物包和现行 main、待审、任务 | `guji_api_read` |
+| 线上现状：各册进度与版本、产物包和现行 main、待审、任务 | `guji_api_read` |
+
+各 skill 里引用的 `doc/`、`wiki/` 路径按 manager 的小步号版本（PR 1371／1372）写成。插件锁定的版本若还没带这次改名，路径会查不到：改用 `guji_doc_search` 按关键词找，并告诉用户锁文件该升了。
 
 `guji_api_read` 的用法：
 
