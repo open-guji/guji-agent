@@ -7,7 +7,7 @@ source: wiki/自动化流程/第二步实战经验.md@dev
 
 # 2a 跑批与标 main（史记、全唐文）
 
-> 属[第二步实战经验](第二步实战经验.md)。交单命令与 spec 写法以[重跑需求与执行规范](https://github.com/open-guji/guji-manager/blob/dev/wiki/自动化流程/重跑需求与执行规范.md)为准；交单前检查（precheck 等）见[常见坑](常见坑.md)。史记 r33–r42 的逐条经历、一份完整跑批清单和脚本在 `../案例/史记-第二步材料/`，这里只留通用做法。
+> 属[第二步实战经验](第二步实战经验.md)。交单命令与 spec 写法以[重跑需求与执行规范](https://github.com/open-guji/guji-manager/blob/dev/wiki/自动化流程/重跑需求与执行规范.md)为准；交单前检查（precheck 等）见[常见坑](常见坑.md)。史记 r33–r42 的逐条经历、一份完整跑批清单和脚本在 [../案例/史记-第二步材料/](../案例/史记-第二步材料/)，这里只留通用做法。
 
 - **自己直接交单**：`python -m guji_manager.jobs submit <spec.json> [--dry-run]`，spec 放书仓 `jobs/rN/<册>.json`，`why` 写全 cv / k / g 版本、中心库 rev 下限、base 包、起跑步骤、出包后要核什么。
 - **版本钉法**：cv 钉发版 tag；书级代码 k 写 book_defaults 的 `code:`；字形库 g 写各册 yaml 的 `glyph_pin`；新开关放在它原有的位置，不另加单书开关。
