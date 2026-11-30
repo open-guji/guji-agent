@@ -34,4 +34,4 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 
 ## 经验页
 
-踩坑与实战经验在 manager `wiki/自动化流程/第二步实战经验.md`、`自动化流程-常见坑.md`。本仓的经验页放在 [../../knowledge/2-自动化流程/](../../knowledge/2-自动化流程/)，随仓增长：有就读，没有不要因此停下。
+踩坑与实战经验统一在本仓 [../../knowledge/2-自动化流程/](../../knowledge/2-自动化流程/)：先看 [常见坑](../../knowledge/2-自动化流程/常见坑.md)（按 2a–2e 分节）和 [第二步实战经验](../../knowledge/2-自动化流程/第二步实战经验.md)；manager wiki 里同名的经验页只剩指针。新踩的坑先搜再记进 [经验收件箱](../../knowledge/经验收件箱/README.md)（`/guji:note`）。
