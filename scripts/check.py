@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""提交前自检：JSON 能解析、skill 有 frontmatter、MCP 服务器能握手并列出工具、两处戳一致。
+"""提交前自检：JSON 能解析、skill 有 frontmatter、MCP 服务器能握手并列出工具、两处戳一致、knowledge 经验页的 frontmatter／小步号／链接合规。
 
 用法：python3 scripts/check.py   （CI 同跑）
 """
@@ -28,6 +28,9 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(PLUGIN / "mcp"))
 import runtime  # noqa: E402
 
+sys.path.insert(0, str(REPO / "scripts"))
+from knowledge_check import check_knowledge  # noqa: E402
+
 try:
     print(f"锁定 guji-manager {runtime.load_lock()['version']}")
 except runtime.RuntimeLockError as e:
@@ -40,6 +43,8 @@ for sk in sorted((PLUGIN / "skills").glob("*/SKILL.md")):
         errors.append(f"{sk.relative_to(REPO)}: 缺 frontmatter 的 name／description")
     elif f"name: {sk.parent.name}" not in m.group(1):
         errors.append(f"{sk.relative_to(REPO)}: name 与目录名不一致")
+
+errors += check_knowledge(PLUGIN / "knowledge")
 
 stamp = (PLUGIN / "STAMP").read_text(encoding="utf-8").strip()
 hello = (PLUGIN / "skills/guji-hello/SKILL.md").read_text(encoding="utf-8")

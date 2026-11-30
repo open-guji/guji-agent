@@ -1,140 +1,56 @@
-"""docs.py 第二来源（knowledge/）与 guji_knowledge_* 工具的离线测试：全用临时目录造假数据。"""
-import json
+"""knowledge 校验的离线测试。用法：python3 -m unittest discover -s tests -v"""
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
-import test_runtime  # noqa: F401  同目录；顺带把 mcp/ 加进 sys.path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+from knowledge_check import STEPS, check_knowledge  # noqa: E402
 
-import docs
-import server
-
-PAGE_A = """---
-step: 1
-applies_to: [通用]
-updated: 2026-11-01
-source: 实践
----
-# 选书要点
-选书先看底本。
-第三行：底本来源要查清。
-"""
-PAGE_B = """---
-step: 5
-applies_to:
-  - 史記
-updated: 2026-11-02
----
-# 排版踩坑
-竖排标点要避头尾。
-""" + "\n".join(f"填充行{i}" for i in range(1, 40)) + "\n"
+GOOD = "---\nstep: 2b\napplies_to: 0.7.x\nupdated: 2026-11-30\nsource: 某书第三轮\n---\n# 标题\n"
 
 
-class KnowledgeTest(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        base = Path(self.tmp.name)
-        self.root = base / "knowledge"
-        (self.root / "1-新书启动").mkdir(parents=True)
-        (self.root / "5-排版输出").mkdir()
-        (self.root / "images").mkdir()
-        (self.root / "1-新书启动" / "选书.md").write_text(PAGE_A, encoding="utf-8")
-        (self.root / "5-排版输出" / "踩坑.md").write_text(PAGE_B, encoding="utf-8")
-        (self.root / "images" / "x.md").write_text("底本 图片说明", encoding="utf-8")
-        (base / "secret.md").write_text("# 机密\n底本 机密内容", encoding="utf-8")
-        (base / "STAMP").write_text("test-stamp\n", encoding="utf-8")
-        p = mock.patch.object(docs, "KNOWLEDGE_DIR", self.root)
-        p.start()
-        self.addCleanup(p.stop)
+class KnowledgeCheck(unittest.TestCase):
+    def run_pages(self, pages):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            for rel, body in pages.items():
+                f = root / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(body, encoding="utf-8")
+            return check_knowledge(root)
 
-    def test_missing_dir(self):
-        with mock.patch.object(docs, "KNOWLEDGE_DIR", Path(self.tmp.name) / "none"):
-            for fn in (lambda: docs.knowledge_search("底本"), lambda: docs.knowledge_read("")):
-                with self.assertRaises(docs.DocsError) as c:
-                    fn()
-                self.assertIn("knowledge/", str(c.exception))
-            r = server.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "guji_knowledge_read", "arguments": {}}})
-            self.assertTrue(r["result"]["isError"])
+    def test_steps(self):
+        self.assertEqual(len(STEPS), 6 + 5 + 3 + 5 + 2)
+        self.assertIn("1f", STEPS)
+        self.assertNotIn("1g", STEPS)
 
-    def test_frontmatter(self):
-        meta, body = docs.parse_frontmatter(PAGE_A)
-        self.assertEqual(meta["step"], "1")
-        self.assertEqual(meta["applies_to"], ["通用"])
-        self.assertTrue(body.startswith("# 选书要点"))
-        meta, _ = docs.parse_frontmatter(PAGE_B)
-        self.assertEqual(meta["applies_to"], ["史記"])
-        self.assertEqual(docs.parse_frontmatter("# 无头\n正文"), ({}, "# 无头\n正文"))
+    def test_good_page(self):
+        self.assertEqual(self.run_pages({"2-自动化流程/a.md": GOOD, "README.md": "# 索引\n[a](2-自动化流程/a.md)\n"}), [])
 
-    def test_search_hit_and_source(self):
-        out = docs.knowledge_search("底本")
-        self.assertIn("1-新书启动/选书.md", out)
-        self.assertIn("test-stamp", out)
-        self.assertIn("磁盘当前版本", out)
-        self.assertNotIn("images/x.md", out)
-        self.assertIn("没有同时包含", docs.knowledge_search("不存在的词"))
+    def test_missing_dir_ok(self):
+        self.assertEqual(check_knowledge(Path("/nonexistent-knowledge")), [])
 
-    def test_search_line_numbers_match_read(self):
-        out = docs.knowledge_search("底本来源")
-        # 原文第 9 行（frontmatter 6 行 + 标题 + 2 行正文）
-        self.assertRegex(out, r"\n  9: 第三行")
+    def test_missing_frontmatter_and_fields(self):
+        e = self.run_pages({"a.md": "# 无\n", "b.md": "---\nstep: 2b\n---\n"})
+        self.assertTrue(any("a.md: 缺 frontmatter" in x for x in e))
+        self.assertEqual(sum("b.md: frontmatter 缺" in x for x in e), 3)
 
-    def test_filters(self):
-        self.assertIn("选书.md", docs.knowledge_search("底本", step=1))
-        self.assertNotIn("踩坑.md", docs.knowledge_search("避头尾", step="start"))
-        self.assertIn("踩坑.md", docs.knowledge_search("避头尾", step="output"))
-        self.assertIn("踩坑.md", docs.knowledge_search("避头尾", step="5"))
-        self.assertIn("踩坑.md", docs.knowledge_search("避头尾", book="史記"))
-        self.assertIn("没有同时包含", docs.knowledge_search("避头尾", book="漢書"))
-        self.assertIn("选书.md", docs.knowledge_search("底本", book="漢書"))  # 通用页面对任何书都适用
+    def test_bad_values(self):
+        bad = GOOD.replace("2b", "2f").replace("0.7.x", "新").replace("2026-11-30", "昨天")
+        e = self.run_pages({"a.md": bad})
+        self.assertEqual(len(e), 3, e)
 
-    def test_read_paging(self):
-        out = docs.knowledge_read("5-排版输出/踩坑.md", max_lines=10)
-        self.assertIn("step=5", out)
-        self.assertIn("下一段用 offset=11", out)
-        out2 = docs.knowledge_read("5-排版输出/踩坑", offset=11, max_lines=10)  # 省略 .md
-        self.assertIn("第 11–20 行", out2)
-        with self.assertRaises(docs.DocsError):
-            docs.knowledge_read("5-排版输出/踩坑.md", offset=999)
-        with self.assertRaises(docs.DocsError):
-            docs.knowledge_read("没有.md")
+    def test_multi_step(self):
+        self.assertEqual(self.run_pages({"a.md": GOOD.replace("2b", "2b, 3c")}), [])
 
-    def test_list_dir(self):
-        out = docs.knowledge_read("")
-        self.assertIn("1-新书启动/（1 篇）", out)
-        self.assertIn("5-排版输出/（1 篇）", out)
-        self.assertIn("选书.md", docs.knowledge_read("1-新书启动"))
-        self.assertIn("目录下没有页面", docs.knowledge_read("1-新书启动", step=5))
+    def test_dead_link(self):
+        e = self.run_pages({"a.md": GOOD + "[x](没有.md) [y](https://e.com) [z](#锚) `[c](没有2.md)`\n```\n[d](没有3.md)\n```\n"})
+        self.assertEqual(len(e), 1, e)
+        self.assertIn("没有.md", e[0])
 
-    def test_path_traversal(self):
-        for bad in ("../secret.md", "../../etc/passwd", "1-新书启动/../../secret.md", "..", "/etc/passwd", "C:/x", "..\\secret.md"):
-            try:
-                out = docs.knowledge_read(bad)
-            except docs.DocsError:
-                continue
-            self.assertNotIn("机密", out, bad)
-            self.assertNotIn("root:", out, bad)
-        with self.assertRaises(docs.DocsError):
-            docs.knowledge_read("../secret.md")
-
-    def test_symlink_escape(self):
-        link = self.root / "1-新书启动" / "link.md"
-        try:
-            link.symlink_to(Path(self.tmp.name) / "secret.md")
-        except (OSError, NotImplementedError):
-            self.skipTest("不能建符号链接")
-        with self.assertRaises(docs.DocsError):
-            docs.knowledge_read("1-新书启动/link.md")
-        self.assertNotIn("link.md", docs.knowledge_search("机密"))
-
-    def test_server_tools(self):
-        names = {t["name"] for t in server.TOOLS}
-        self.assertLessEqual({"guji_knowledge_search", "guji_knowledge_read"}, names)
-        r = server.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "guji_knowledge_search", "arguments": {"query": "底本", "step": 1}}})
-        self.assertFalse(r["result"]["isError"])
-        self.assertIn("选书.md", r["result"]["content"][0]["text"])
-        json.dumps(server.TOOLS)
+    def test_templates_skip_frontmatter(self):
+        self.assertEqual(self.run_pages({"_模板.md": "# 模板\n", "经验收件箱/README.md": "# 收件箱\n"}), [])
 
 
 if __name__ == "__main__":
