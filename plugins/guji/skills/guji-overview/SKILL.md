@@ -19,7 +19,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 1e 版式与参数 | 量版式、页型、册配置、开书体检 | `guji start pagekinds／suggest`、`guji pipeline binarize／calibrate／survey` | 同上 |
 | 1f 先行册试跑与冷启动 | 借库首跑、首批字形快审入库、重跑 | `guji pipeline <管线> <册> --pages dev_set --no-pack`、`triage`、`review-pages`、`glyph-db snapshot` | 同上 |
 | **第二步 自动化流程** | | `guji pipeline` | `guji-step2-pipeline`；一轮的逐步做法用 `guji-iterate`；规格 `doc/2-自动化流程/README.md` |
-| 2a 跑一轮 | 钉版本、交单、取包比对、闸、标 main、收尾、派活 | `job precheck／submit／show`、`products pack／diff`、`round-check` | `guji-iterate` 的 `references/rounds.md` |
+| 2a 跑一轮 | 钉版本、交单、取包比对、闸、标 main、收尾、派活 | `job precheck／submit／show`、`products pack／diff`、`round-check`、`pending-stats`、`bench`（以 `guji <步> commands` 为准） | `guji-iterate` 的 `references/rounds.md` |
 | 2b 切分 | 修切分、对位、页钉位 | `seg check／gate／premain／pin` | 同上 |
 | 2c 少见字入库 | 少见字快审、人裁进字形库、快照钉号 | `review-pages`、`triage`、`events route`、`glyph-db snapshot／pin-verify` | 同上 |
 | 2d 形近字 | 非 AI 的形近字判法 | `groups`、`promote mine`、`pair-attr` | 同上 |
@@ -30,7 +30,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 3c 专名 | 人名、书名、官名等匹配实体库 | book-index 实体库 | 同上 |
 | **第四步 反馈迭代** | | `guji feedback` | `guji-step4-feedback`；逐步做法用 `guji-iterate`；规格 `doc/4-反馈迭代/README.md` |
 | 4a 待审条目上线 | 出包即收尾，条目就地对账 | `guji land`、`swap run`、`online-lists --audit` | `guji-iterate` 的 `references/proofing.md` |
-| 4b 收单落票 | 读票、写裁定事件、定字落 book-text | `guji feedback collect`、`cellvotes`、`pending-settle` | 同上 |
+| 4b 收单落票 | 读票、写裁定事件、定字落 book-text；v0.1 后压待审也在此 | `guji feedback collect`、`cellvotes`、`pending-settle`、`pending-parity` | 同上 |
 | 4c 更新 book-text | 换包落 book-text、标 main 后收尾、参校本对比 | `swap book-text／finish-merged`、`closeout` | 同上 |
 | 4d 升 1.0 与冻结 | 发布标准检查、冻结登记 | `exit-check`、`char-diff`、`freeze` | `guji-iterate` 的 `references/release.md` |
 | 4e 1.0 之后的反馈 | 意见、裁决、修订，一批一个 PR | `guji feedback opinions` | `guji-iterate` 的 `references/after-1.0.md` |
@@ -38,7 +38,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 5a 导出 | 逐列文本、guji-format、维基文库、重排 | `guji output export md／format／wikisource／reflow` | 同上 |
 | 5b 对勘报告 | 与整理本对勘 | `guji output collation-report` | 同上 |
 
-按状态找 skill：整本新书从立项到出 v0.1 用 `guji-new-book`；出 v0.1 前一轮一轮降人审、收单换包、冲 1.0、1.0 之后的修订用 `guji-iterate`；只想知道一件事归哪一步、查命令，留在本页。
+按状态找 skill：整本新书从立项到出 v0.1 用 `guji-new-book`；出 v0.1 前一轮一轮降人审、v0.1 之后压待审（不重跑、改走待审单）、用 pending-stats 与 benchmark 驱动迭代、收单换包、冲 1.0、1.0 之后的修订用 `guji-iterate`；只想知道一件事归哪一步、查命令，留在本页。
 
 ## 怎么查
 
