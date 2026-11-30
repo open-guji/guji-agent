@@ -6,7 +6,7 @@
 
 - **前提**：先行册已过第一步出口（1f，迭代流程第一节）。没过回 guji-new-book。整本书走到哪一小步也由 guji-new-book 管，本页只讲一轮怎么走。
 - **做什么**：确认这一批是哪几册（一般一批一批做，前一批稳了再开下一批）、上一轮的包和待审分布、这一轮要解决什么、目标人审率（用户定过的值；没定过就问）。
-- **核对**：`guji pipeline pending-stats --ws <中心库工作区 id> --text <书 ID> --out <目录>`（`--prev <上一份 summary.json>` 看增减；前两个参数缺省是殿本）；`guji pipeline job ls --book-id <书 ID>` 没有同书在跑的单。
+- **核对**：`guji pipeline pending-stats --ws <中心库工作区 id> --text <书 ID> --out <目录>`（`--prev <上一份 summary.json>` 看增减；前两个参数缺省是殿本；`guji-manager` 入口也有同名子命令，以 `-h` 为准）。**口径**：书已上线时读的是线上待审单扣落定（等于网站 `cells`）；出 v0.1 前没有线上单，量的是产物包，报数写明是哪个包。`--all-open`、`--legacy-files` 是旧口径，不拿来报数，读到“待审 0 格”先怀疑口径或 `--ws` 写错；`guji pipeline job ls --book-id <书 ID>` 没有同书在跑的单。
 - **停下问**：别人或别的会话正在冻结期或跑同一批；这批里有已出 v0.1 的册（它们不参加整册轮）。
 
 ## 小步和先后
@@ -18,7 +18,15 @@
 - 待审原因归哪一小步：迭代流程第四节；单个原因怎么处理用 `guji_pending_reason`。
 - 各小步做法：`wiki/自动化流程/第二步实战经验.md`、`切分快筛.md`、`字形快速入库.md`、`形近字处理.md`（后三页同在 `wiki/自动化流程/`）。
 
-两种轮：只改裁定、白名单、码位、放行规则的从定字步（`seed_admit`）重放，便宜，可多转；动切分、对位、语料、字形库快照的从最早受影响步起，攒批做。两种不混跑。步骤和代价表：`wiki/自动化流程/两档轮与交单检查.md`、`受控重跑方法论.md`。
+两种轮：只改裁定、白名单、码位、放行规则的从定字步（`char_decide`，旧名 `seed_admit`）重放，便宜，可多转；动切分、对位、语料、字形库快照的从最早受影响步起，攒批做。两种不混跑。步骤和代价表：`wiki/自动化流程/两档轮与交单检查.md`、`受控重跑方法论.md`。
+
+## 动算法前先看这些
+
+- **先量法后改算法**：基准里最差的那批格先看一遍。量法问题（标签挂旧格号、bench 判字口径与产线不一致、执行机缺依赖、旧基线带 `--warm-cv`）常常比算法问题大；基线口径变了，旧基线作废重出。
+- **配置分层**：只对本册验证过的开关写 `books/<册>.yaml params`，不写 `config/book_defaults.yaml`（一改，已出 v0.1 的册就判过期）；`--override` 要包在 `params` 下，否则不报错也不生效；改开关后要 `--force`；整册必须 `--pages all`。
+- **负结果也要记**：试过没用的（0 翻转、有变坏、误伤过大、过拟合少数页、只是换检出与误报）写进该书经验，免得重复试。已知的清单在 `../../../knowledge/案例/各书迭代经验-2026-11-30.md`，别书的数字和名单不直接套。
+- **金标缺口**：金标太少、与库同源、挂旧格号、不覆盖写本字组或印章，都会让 bench 数字好看而量不到真问题。要新金标、要用户排人审的先问用户；金标改挂不随切分变的键（`u`、原图框、页号加原图校验）。
+- **新书开工三张表**：刻形字对表、异体归一表、按书的 `symbol_ref_blank` 等开关，先建再放行；先放行后撤回要 `--allow-delete`，要用户点头。
 
 ## 2a 一轮的步骤
 
@@ -26,15 +34,15 @@
 
 | # | 做什么 | 怎么核对 | 停下问用户 |
 |---|---|---|---|
-| 1 收修复 | 列出本轮每项修复：改了什么、从哪步起跑、影响哪些册页；代码合进对应仓，书级开关缺省关且证明关时结果不变 | 清单齐；起跑步和 `guji pipeline status <册> --pages all` 的最早过期步一致 | 对不上；要新开放行类别（先给金标抽样页）；要改码位口径 |
+| 1 收修复 | 列出本轮每项修复：改了什么、从哪步起跑、影响哪些册页；代码合进对应仓，书级开关缺省关且证明关时结果不变；算法类修复附 `guji bench` 翻转清单（放错字 0、变坏 0），没有就不合进本轮 | 清单齐；起跑步和 `guji pipeline status <册> --pages all` 的最早过期步一致 | 对不上；要新开放行类别（先给金标抽样页）；要改码位口径 |
 | 2 冻结发版 | 宣布冻结；cv 有改动就发正式版本，不在开发分支上跑（规矩在 cv 仓） | tag 存在 | 发版、打 tag 前 |
 | 3 钉版本 | 册配置钉 cv、书级代码、字形库、语料号；改配置推中心库 | 先 `db pull`、书仓 `git pull`；工作区指到本书（`GUJI_WORKSPACE`），`guji pipeline job precheck --books <册段> --cv … --code … --glyph-pin …` 退出 0 | 推库前；precheck 退出 1 时不交单 |
 | 4 交单 | `guji pipeline job submit --book <册> --book-id <书 ID> --cv <版本> …`（一册一单），先 `--dry-run`；`--why` 写清改了什么、要回答什么。书没登记书仓表时加 `--ws-repo` | `--dry-run` 里书 ID、书仓、页范围对；交完用 `guji pipeline job show <号>` 查；跑完不通知，要自己查 | 交单前；会覆盖正式产物时 |
-| 5 取包比对 | 取候选包，和现役 main 逐格比：`guji pipeline products pack fetch`、`guji pipeline products diff` | 放行字变化逐格看原图；人裁没丢；格数变化有交代；各步页数非 0、产物不是和 main 一字不差 | 放行字变化里有改错；人裁丢失或绑定丢失 |
+| 5 取包比对 | 取候选包，和现役 main 逐格比：`guji pipeline products pack fetch`、`guji pipeline products diff`；有 bench 的步用 `guji bench run`／`ab` 复核（命令以 `guji bench -h` 为准） | 放行字变化逐格看原图；人裁没丢；格数变化有交代；各步页数非 0、产物不是和 main 一字不差 | 放行字变化里有改错；人裁丢失或绑定丢失 |
 | 6 收轮检查 | 交只读的收轮检查单（`job submit --kind roundcheck`），或本机 `guji pipeline round-check`；含切分不回退闸和标 main 前硬检查 | `wiki/自动化流程/收轮检查单.md` 的结论为通过 | 不通过。看图认为无害要放行，先给用户看列清单 |
 | 7 标 main | `guji pipeline products pack promote … --label <标签>`。条件见迭代流程第三节第 7 步 | `pack list` 的 ★ 在新包上 | **每次标 main 前**；同时说明会联动写什么（见 [running.md](running.md)）。包不是正式版 cv 出的会被拒（和现 main 产物一样的包也被拒），不要自行用 `--why` 放行。例外：开书授权明确列了新册首跑标 main，且该册还没有 main |
 | 8 收尾 | `guji land` 先出计划再 `--apply`；还没进 book-text 的册只对条目。格号变了走 [proofing.md](proofing.md) 的 4c 换包路径 | 线上条目数和中心库 open 数一致；`wiki/反馈迭代/待审条目上线.md` | 写库、发站、写 book-text 前 |
-| 9 分析派活 | `pending-stats --prev` 按小步出表，从格数最大的类开始；记轮次（标 main 时会自动记；手动用 `guji pipeline iterate auto-round --book <书 ID> --label <标签>`／`round-report`） | `unknown` 的格要查清；用上线那一版包统计 | 写后台看板前：`auto-round` 缺省就写（先 `--dry-run`），`round-report` 带 `--push-progress` 才写 |
+| 9 分析派活 | `pending-stats --prev` 按小步出表，从格数最大的类开始，抽样看图后再派（做法见 SKILL.md「用 pending-stats 与 benchmark 驱动一轮迭代」）；记轮次（标 main 时会自动记；手动用 `guji pipeline iterate auto-round --book <书 ID> --label <标签>`／`round-report`） | `unknown` 的格要查清；已上线的册用线上待审单扣落定的口径，并记下 cv 版本、册配置版本、日期 | 写后台看板前：`auto-round` 缺省就写（先 `--dry-run`），`round-report` 带 `--push-progress` 才写 |
 | 10 解冻 | 记一行：包标签、待审 A→B、各小步增减、失败与耗时 | 台账有记录 | — |
 
 整本书的人审页（第一次进库的字、金标、人审总清单）攒成大批给用户点，页型从模板库出：`wiki/自动化流程/人审页模板.md`。机器已能判的格不放进页。准确率规矩：`wiki/自动化流程/准确率守则.md`。
@@ -42,7 +50,7 @@
 ## 2e 判停、出 v0.1
 
 - **前提**：这一批的 2b–2d 过了迭代流程第六节的判停三问。3a 和人审不算在内。
-- **做什么**：出收口单，每类剩余格只能是放行、留人审、算法再处理三者之一。先跑 `guji feedback launch prepare <册> -w <工作区> --label <main 包> --gate-only` 只判停（退出码 2＝还有「算法再处理」）；用户确认收口单后去掉 `--gate-only`，加 `--book-text <检出> --title <章题>`：导出并直接改这个 book-text 检出（先确认干净、在 `dev` 上），不推。`--promote "<理由>"` 会标 main、`--force` 会越过判停，两个都要单独同意。推 book-text、条目上线、网站另做；首次上站按 `wiki/反馈迭代/待审条目上线.md`（4a）的首发清单；出 v0.1 的顺序另见 `wiki/自动化流程/出v0.1.md`。
+- **做什么**：出收口单，每类剩余格只能是放行、留人审、算法再处理三者之一。先跑 `guji feedback launch prepare <册> -w <工作区> --label <main 包> --gate-only` 只判停（退出码 2＝还有「算法再处理」）；用户确认收口单后去掉 `--gate-only`，加 `--book-text <检出> --title <章题>`：导出并直接改这个 book-text 检出（先确认干净、在 `dev` 上），不推。`--promote "<理由>"` 会标 main、`--force` 会越过判停，两个都要单独同意。推 book-text、条目上线、网站另做；首次上站按 `wiki/反馈迭代/待审条目上线.md`（4a）的首发清单；出 v0.1 的顺序另见 `wiki/自动化流程/出v0.1.md`。首发相关命令（`launch prepare`、`ship` 等）的名字和分段随版本在变，以 `guji <步> commands`／`-h` 为准，查不到的段按人工步骤做并说明；首发册标 main 不会自动 `land`（无 `landed.json` 就跳过），首次上线要用户同意后再做。
 - **核对**：`doc/2-自动化流程/出v0.1与导入book-text.md` 的验收条目逐条过；`guji pipeline close-check <册> --tier rough`。
 - **停下问**：收口单必须用户确认；还有任何一格标着“算法再处理”就不出；整页整列成片切分错不上线；推 book-text、推库、首次发站前。
 
