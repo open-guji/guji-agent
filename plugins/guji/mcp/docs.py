@@ -5,7 +5,10 @@
 - 设了 GUJI_DOCS_REF：读这个分支（如 dev），缓存 10 分钟，刷新失败时沿用旧缓存并注明；
 - 都没设：读 runtime.lock.json 锁定版本的那个提交，和安装的 manager 同版；内容不会变，下载一次一直用。
 都只在内存里留 Markdown。
-本插件不复制任何文档内容，规格与事实以 guji-manager 仓为准。
+本插件不复制 manager 的文档内容，规格与事实以 guji-manager 仓为准。
+
+第二来源：本插件自带的 knowledge/（经验正文，CLAUDE_PLUGIN_ROOT/knowledge），读当前磁盘版本，不联网、不看锁定提交
+（见文末 knowledge_search／knowledge_read）。结果里分别注明来源与版本。
 """
 from __future__ import annotations
 
@@ -203,3 +206,184 @@ def pending_reason(reason: str = "", offset: int = 1, max_lines: int = 300) -> s
         if want in (name.lower(), code):
             return _page(path, text, source, offset, max_lines)
     raise DocsError(f"没有待审原因 {reason}。现有：{', '.join(sorted(table))}")
+
+
+# ---------------------------------------------------------------- 第二来源：插件自带 knowledge/
+
+KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "knowledge"  # = CLAUDE_PLUGIN_ROOT/knowledge
+STEP_DIRS = {"1": "1-新书启动", "2": "2-自动化流程", "3": "3-文意与知识", "4": "4-反馈迭代", "5": "5-排版输出"}
+STEP_NAMES = {"start": "1", "pipeline": "2", "text": "3", "feedback": "4", "output": "5"}
+_GENERAL = {"", "通用", "all", "*"}
+
+
+def _knowledge_source() -> str:
+    """来源与版本：本插件 knowledge/，磁盘当前版本；版本取插件戳 STAMP。"""
+    try:
+        stamp = (KNOWLEDGE_DIR.parent / "STAMP").read_text(encoding="utf-8").strip()
+    except OSError:
+        stamp = "unknown"
+    return f"本插件 knowledge/（磁盘当前版本，插件戳 {stamp}；未按 manager 锁定提交）"
+
+
+def _knowledge_root() -> Path:
+    if not KNOWLEDGE_DIR.is_dir():
+        raise DocsError("本插件还没有 knowledge/ 目录（经验正文尚未放进来，或插件安装不完整）。规格与事实请用 guji_doc_search 查 guji-manager 文档。")
+    return KNOWLEDGE_DIR.resolve()
+
+
+def parse_frontmatter(text: str) -> tuple[dict, str]:
+    """解析开头 --- 包起来的简单 YAML（键: 值、[a, b]、- 列表）。返回 (字段, 正文)；没有则 ({}, 原文)。"""
+    text = text.lstrip("\ufeff")
+    lines = text.split("\n")
+    if not lines or lines[0].strip() != "---":
+        return {}, text
+    for end in range(1, len(lines)):
+        if lines[end].strip() == "---":
+            break
+    else:
+        return {}, text
+    meta: dict = {}
+    key = None
+    for ln in lines[1:end]:
+        m = re.match(r"^([A-Za-z_][\w-]*)\s*:\s*(.*)$", ln)
+        if m:
+            key, val = m.group(1), m.group(2).strip()
+            if val.startswith("[") and val.endswith("]"):
+                meta[key] = [v.strip().strip("'\"") for v in val[1:-1].split(",") if v.strip()]
+            else:
+                meta[key] = val.strip("'\"")
+        elif key and re.match(r"^\s+-\s+", ln):
+            if not isinstance(meta.get(key), list):
+                meta[key] = [meta[key]] if meta.get(key) else []
+            meta[key].append(re.sub(r"^\s+-\s+", "", ln).strip().strip("'\""))
+    return meta, "\n".join(lines[end + 1 :])
+
+
+def _as_list(v) -> list[str]:
+    return [str(x) for x in v] if isinstance(v, list) else ([str(v)] if v not in (None, "") else [])
+
+
+def _step_key(step) -> str:
+    s = str(step or "").strip().lower()
+    if s in STEP_NAMES:
+        return STEP_NAMES[s]
+    return s[:1] if s[:1] in STEP_DIRS and (len(s) == 1 or s[1] in "-_ ") else s
+
+
+def _step_ok(rel: str, meta: dict, step) -> bool:
+    want = _step_key(step)
+    if not want:
+        return True
+    if rel.split("/")[0].startswith(want + "-"):
+        return True
+    return any(_step_key(v) == want or v.strip() == want for v in _as_list(meta.get("step")))
+
+
+def _book_ok(meta: dict, book: str) -> bool:
+    if not book:
+        return True
+    applies = _as_list(meta.get("applies_to"))
+    return all(a.strip() in _GENERAL for a in applies) or any(book in a or a in book for a in applies if a.strip() not in _GENERAL)
+
+
+def _knowledge_pages(root: Path) -> dict[str, tuple[dict, str]]:
+    pages = {}
+    for p in sorted(root.rglob("*.md")):
+        if not p.is_file() or "images" in p.relative_to(root).parts:
+            continue
+        try:
+            real = p.resolve()
+            real.relative_to(root)  # 符号链接指到 knowledge 外的不读
+            text = real.read_text(encoding="utf-8", errors="replace")
+            meta, body = parse_frontmatter(text)
+            if meta:
+                meta["_head_lines"] = len(text.lstrip("\ufeff").split("\n")) - len(body.split("\n"))
+            pages[p.relative_to(root).as_posix()] = (meta, body)
+        except (ValueError, OSError):
+            continue
+    return pages
+
+
+def _meta_line(meta: dict) -> str:
+    bits = [f"{k}={'、'.join(_as_list(meta[k]))}" for k in ("step", "applies_to", "updated", "source") if meta.get(k)]
+    return "；".join(bits)
+
+
+def knowledge_search(query: str, step: str | int | None = None, book: str = "", limit: int = 8) -> str:
+    terms = str(query).lower().split()
+    if not terms:
+        raise DocsError("query 不能为空")
+    root = _knowledge_root()
+    source = _knowledge_source()
+    found = []
+    for rel, (meta, body) in _knowledge_pages(root).items():
+        if not _step_ok(rel, meta, step) or not _book_ok(meta, book.strip()):
+            continue
+        low, head = body.lower(), (rel + " " + _title(body)).lower()
+        if not all(t in low or t in head for t in terms):
+            continue
+        key = (-sum(t in head for t in terms), -sum(low.count(t) for t in terms), rel)
+        offset = meta.get("_head_lines", 0)  # 行号按含 frontmatter 的原文，和 guji_knowledge_read 的 offset 对上
+        hits = [(i + offset, ln.strip()) for i, ln in enumerate(body.split("\n"), 1) if any(t in ln.lower() for t in terms)]
+        hits.sort(key=lambda h: (-sum(t in h[1].lower() for t in terms), h[0]))
+        found.append((key, rel, _title(body), meta, sorted(hits[:3])))
+    if not found:
+        return f"knowledge/ 里没有同时包含 {terms} 的页面（过滤：step={step or '不限'}，book={book or '不限'}）。换少几个词试试。\n来源：{source}"
+    found.sort(key=lambda f: f[0])
+    limit = min(max(limit, 1), 30)
+    out = [f"命中 {len(found)} 篇，列前 {min(limit, len(found))} 篇。用 guji_knowledge_read 读全文。来源：{source}"]
+    for _, rel, title, meta, hits in found[:limit]:
+        out.append(f"\n## {rel}  {title}")
+        if meta:
+            out.append(f"  [{_meta_line(meta)}]")
+        out += [f"  {i}: {ln[:160]}" for i, ln in hits]
+    return "\n".join(out)
+
+
+def _safe_path(root: Path, path: str) -> Path | None:
+    p = path.strip().replace("\\", "/").split("#")[0]
+    if "\x00" in p:
+        return None
+    p = posixpath.normpath(p).lstrip("/") if p else "."
+    if p == ".." or p.startswith("../") or re.match(r"^[A-Za-z]:", p):
+        return None
+    if p.split("/")[0] == "knowledge":  # 容忍 knowledge/xx 写法
+        p = "/".join(p.split("/")[1:]) or "."
+    target = (root / p).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError:
+        return None
+    return target
+
+
+def knowledge_read(path: str = "", offset: int = 1, max_lines: int = 300, step: str | int | None = None) -> str:
+    root = _knowledge_root()
+    source = _knowledge_source()
+    target = _safe_path(root, path or ".")
+    if target is None:
+        raise DocsError(f"路径 {path!r} 超出 knowledge/，只能读 knowledge/ 里的页面")
+    if target.is_dir():
+        pages = {r: m for r, (m, _) in _knowledge_pages(root).items()}
+        rel_dir = "" if target == root else target.relative_to(root).as_posix() + "/"
+        sub = {r: m for r, m in pages.items() if r.startswith(rel_dir) and _step_ok(r, m, step)}
+        if not sub:
+            return f"[{rel_dir or '/'}] 目录下没有页面（step={step or '不限'}）。\n来源：{source}"
+        lines = []
+        for r in sorted(sub):
+            rest = r[len(rel_dir):]
+            if "/" in rest and not rel_dir:
+                continue
+            lines.append(f"- {r}" + (f"  [{_meta_line(sub[r])}]" if sub[r] else ""))
+        if not rel_dir:  # 根目录列子目录而不是全部页面
+            dirs = sorted({r.split("/")[0] + "/" for r in sub if "/" in r})
+            lines = [f"- {d}（{sum(r.startswith(d) for r in sub)} 篇）" for d in dirs] + lines
+        return f"[{rel_dir or '/'}] 目录，内容：\n" + "\n".join(lines) + f"\n来源：{source}"
+    for cand in (target, target.with_name(target.name + ".md")):
+        if cand.is_file() and cand.suffix == ".md":
+            rel = cand.relative_to(root).as_posix()
+            text = cand.read_text(encoding="utf-8", errors="replace")
+            meta, _ = parse_frontmatter(text)
+            head = _page(rel, text, source, offset, max_lines)
+            return (f"字段：{_meta_line(meta)}\n" if meta else "") + head
+    raise DocsError(f"knowledge/ 里没有这个页面：{path}。先用 guji_knowledge_read 列目录，或 guji_knowledge_search 搜。")
