@@ -14,7 +14,8 @@ guji-agent/
 │   ├── runtime.lock.json            锁定的 guji-manager 版本（版本号、wheel 的 sha256、tag 的提交）
 │   ├── STAMP                         版本戳（整数），测更新用
 │   ├── skills/<skill>/SKILL.md       skill
-│   ├── commands/*.md                 斜杠命令（/guji:version）
+│   ├── knowledge/                    经验仓：整理好的经验页、案例、收件箱（约定见其 README）
+│   ├── commands/*.md                 斜杠命令（/guji:version、/guji:note）
 │   ├── .mcp.json                     MCP 服务器登记
 │   └── mcp/                          MCP 服务器（server.py，stdio，只用标准库）、文档查询（docs.py）、锁定环境（runtime.py）、只读接口（managerapi.py）
 ├── tests/                            离线测试：安装、回退、哈希不符、断网、文档来源、只读接口（替身）
@@ -117,6 +118,10 @@ python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 gu
 | 日期 | 地点 | 账号 | 旧戳→新戳 | 方式 | 用时 | 备注 |
 |---|---|---|---|---|---|---|
 | 2026-11-28 | 本机模拟（两套独立配置目录当 A、B） | 模拟 | 0→1 | `marketplace update` + `plugin update` | 约 0.5 秒／号 | 新版进新缓存目录，旧版标 `.orphaned_at`；MCP 新路径报戳 1。运行中的会话仍要 `/reload-plugins` |
+
+## 经验仓 knowledge
+
+古籍整理的经验正文放 `plugins/guji/knowledge/`，按"现在要做什么"或小步号（1a–5b）查，入口是 [knowledge/README.md](plugins/guji/knowledge/README.md)，页面 frontmatter 约定也写在那里。装了插件的用 `guji-contribute` skill 和 `/guji:note` 写回经验；没装插件的 AI 读 [AGENTS.md](AGENTS.md)。`scripts/check.py` 会校验经验页的 frontmatter、小步号和相对链接。
 
 ## 开发规矩
 
