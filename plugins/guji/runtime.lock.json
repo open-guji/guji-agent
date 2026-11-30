@@ -1,8 +1,8 @@
 {
   "lock_version": 1,
   "manager": {
-    "version": "0.7.34",
-    "wheel_sha256": "31de072333df4c376c088b5a3a1f338e090b2c2308cccdbf24a738425e518962",
-    "commit": "76ee88e3fb967f1d1a1da18eee7d77032ce830bf"
+    "version": "0.7.38",
+    "wheel_sha256": "f55bd2b2af10590d78a785aa10914296b36eecede49e1152afdb1e34992d5797",
+    "commit": "7379680bc46950c7396ce5339839f86639aabde5"
   }
 }
