@@ -26,11 +26,17 @@ source: ZM 殿本 12-01（落字四步原文，GM4 整理）；guji-manager #146
 - 出处（GM2 12-01 告知，只有代码和 CHANGELOG，规范文档还没补）：`guji_manager/review/causes.py` 第 15–30 行码表、`cause_of` 第 104 行判法（lib_miss 且整理本字在本书库＋借来库都 0 例记 F0，否则 F；没给库全记 F）；细项 L0 在 `taxonomy.py` 第 50 行、第 173 行 F0→L0；来由 CHANGELOG [0.7.53]（#1462）。行号会随版本变，以代码为准。
 - 出单、收单、统计按成因码分流的地方会多出 F0／L0；已出的单不迁移。映射见 `pending_reasons.yaml`。
 
-## 三、同名不同义：重跑分级的 L0 不是成因码 L0
+## 三、同名不同义：三处 L0，别混
 
-- **重跑分级 L0–L3**（manager `doc/2-自动化流程/冻结基线与重跑分级.md`）：按改动对产物的影响分级，其中 L0＝改了不改产物、不重跑。
-- **待审成因码 F0／L0**（manager v0.7.53，#1462，`pending_reasons.yaml`）：F0＝整理本字库内 0 例，L0＝书线人审首例入库。
-- 报数、写文档时带上前缀说清是「重跑分级 L0」还是「成因码 L0」，别只写 L0。
+| 名字 | 是什么 | 出处 |
+|---|---|---|
+| **重跑分级 L0** | 改了不改产物、不重跑（L0–L3 分级之一） | manager `doc/2-自动化流程/冻结基线与重跑分级.md` |
+| **成因码／细项 F0、L0** | 待审成因：F0＝整理本字库内 0 例（真缺字），细项 L0＝书线人审首例入库 | manager `review/causes.py`、`taxonomy.py`、`pending_reasons.yaml`（#1462） |
+| **数据层 L0** | 「原图与页表」这一层数据 | manager `wiki/反馈迭代/全流程与覆盖优先级.md` |
+
+报数、写文档时带上前缀，说清是哪一种，别只写 L0。
+
+成因码补充（GM3 12-01）：`pending_reasons.yaml` 第 281 行 `lib_miss` 对应 cause［F0, F］、taxonomy［L0, L1］；F→L1、H→L2、I→L3／L4。判定优先级：D→C→A2→A6／A1／A5／A3／A4／F／A9→B→F0／F→E→G→H→I。`land_enrich.py` 第 129 行的 `cause_db` 只给成因用，不影响待审原因 `pending_reason`；码值 F 不变，已出的旧单不迁移。行号会随版本变，以代码为准。
 
 ## 涉及
 
