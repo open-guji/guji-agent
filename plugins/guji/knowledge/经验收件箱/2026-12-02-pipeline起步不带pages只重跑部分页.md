@@ -1,6 +1,6 @@
 ---
 step: 4c
-applies_to: cv 0.10.23, guji-manager 0.7.85
+applies_to: 0.7.85
 updated: 2026-12-02
 source: 脉经 99k3i35yww 第 2 册重跑核人裁绑定（2026-12-02）
 ---
