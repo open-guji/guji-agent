@@ -19,7 +19,9 @@ AI 文意判过的格，网站待审数不减。
 
 - 写 `kind=confirm` 事件：`level=ai`、`channel=llm`（`by` 照实写）、带 `u`。**不要在 payload 里写 `source`。**
 - 已收过单的册补落：`guji feedback collect --fresh`。
-- 已验证：殿本 304 格按此落定，待审 1518→1214。
+- 已验证：殿本 304 格按此落定，待审 1518→1214；12-02 再放 155 格（批 zm-ai-confirm-20261202a/b），609→454。
+- **锚要带页表版本**：事件 `target.anchor` 写 `{"source_rev": <册 yaml 的 source_rev>, "u": u, "v": 1}`（`RevGate().rev(册)` 取），只盖 `u` 不带 `source_rev` 会被 `EventLog.append` 的页表闸整批拒（「页表 rev 与册 yaml 的 source_rev 不符，不采信」）。写完 `guji db push --only feedback/events/<批>.jsonl`（先 `--dry-run`），推库后线上几秒内回落。
+- 网站上已显示「放行」（ai_notes 状态 released）却仍在待审的格，多半是只写过 `ctx_ruling`，补一条同字的 confirm 即可离开。
 - 前提：这格确属「靠文意才能判」的异义形近字；切分、字库、噪点类先回去修，不交 AI（见 `guji-iterate`）。
 
 ## 涉及
