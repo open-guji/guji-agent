@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""给审阅页的每个待审格裁一张「所在列、上下各带约 3 个字、目标格红框」的列图条。
+
+用法（在书的工作区外运行，需要已装 guji-cv 与 guji-manager，并已 `guji db pull -w <工作区>`）：
+  python ctx_strips.py --ws <工作区> --cells cells.tsv --out img/ [--vols 01,02] [--context 3]
+
+cells.tsv：带表头的制表符文件，必须有 instance_id 列，形如 v2:<册>:<页>:<列>:<格号>[a|b]。
+每册的流程：取该册 ★main 产物包 → 取原图 → cache warm 渲列图 → 裁条 → 删原图。
+输出：<out>/<instance_id 把冒号换成下划线>.png，宽约 208px，高 400–900px，约 36KB。
+没有列图的格（页或列在缓存里渲不出）不出图，页上应回退为单字图并标「无列图」。
+不写库、不改产物指纹；原图用完即删，磁盘紧时注意 data_full/ 软链。
+"""
+import argparse, collections, csv, json, os, shutil, subprocess
+from PIL import Image, ImageDraw
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--ws', required=True)
+ap.add_argument('--cells', required=True)
+ap.add_argument('--out', required=True)
+ap.add_argument('--vols', default='')
+ap.add_argument('--context', type=float, default=3, help='目标格上下各带几个格高')
+ap.add_argument('--guji', default='guji')
+ap.add_argument('--book-id', required=True, help='书 ID，如 988g3f0wsu')
+ap.add_argument('--src-tmp', default='/tmp/ctx_src')
+a = ap.parse_args()
+env = dict(os.environ)  # 需要 GUJI_DATA_HOME、GUJI_ACTOR 等，按 manager 文档设好
+os.makedirs(a.out, exist_ok=True)
+rows = list(csv.DictReader(open(a.cells, encoding='utf-8'), delimiter='\t'))
+byvol = collections.defaultdict(list)
+for r in rows:
+    _, v, p, c, s = r['instance_id'].split(':')
+    byvol[v].append((int(p), int(c), r['instance_id']))
+only = set(filter(None, a.vols.split(',')))
+
+
+def run(*cmd):
+    return subprocess.run(cmd, cwd=a.ws, env=env, capture_output=True, text=True)
+
+
+for v in sorted(byvol):
+    if only and v not in only:
+        continue
+    src = f'{a.src_tmp}/{v}'
+    run(a.guji, 'pipeline', 'products', 'pack', 'fetch', v, '-w', '.')
+    run(a.guji, 'source', 'pull', '--book-id', a.book_id, '--vol', str(int(v)), '--to', src, '-w', '.')
+    os.makedirs(f'{a.ws}/data_full', exist_ok=True)   # 册 yaml 的 raw_dir 是 data_full/<册>
+    ln = f'{a.ws}/data_full/{v}'
+    if os.path.islink(ln):
+        os.unlink(ln)
+    os.symlink(src, ln)
+    pages = sorted({p for p, _, _ in byvol[v]})
+    run(a.guji, 'cache', 'warm', '-w', '.', '--book', v, '--pages', ','.join(map(str, pages)))
+    for p, c, iid in byvol[v]:
+        try:
+            d = json.load(open(f'{a.ws}/products/{v}/cell_shrink/p{p:04d}.json'))['char_index']
+            col = next(x for x in d['columns'] if x['col'] == c)
+            t = next(x for x in col['chars'] if x['id'] == iid[3:])['bbox_col']   # 列图坐标
+            tmp = f'/tmp/c_{v}_{p}_{c}.png'
+            if not os.path.exists(tmp):
+                run(a.guji, 'cache', 'column', '-w', '.', '--book', v, '--page', str(p), '--col', str(c), '--out', tmp)
+            im = Image.open(tmp).convert('RGB')
+            h = max(t[3] - t[1], 60)
+            y0 = max(0, int(t[1] - a.context * h)); y1 = min(im.height, int(t[3] + a.context * h))
+            cr = im.crop((0, y0, im.width, y1)); dr = ImageDraw.Draw(cr)
+            dr.rectangle((t[0], t[1] - y0, t[2], t[3] - y0), outline=(220, 30, 30), width=3)
+            cr.save(f'{a.out}/{iid.replace(":", "_")}.png')
+        except Exception as e:
+            print('缺', iid, e)
+    shutil.rmtree(src, ignore_errors=True)
+    print(v, '完成', len(byvol[v]))
