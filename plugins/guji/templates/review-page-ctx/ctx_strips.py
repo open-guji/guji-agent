@@ -66,13 +66,11 @@ for v in sorted(byvol):
         try:
             # 画框一律用字框 box='char'（cell_shrink 的 bbox_page，页坐标右上原点，crop_cell 内部 x→W−1−x 镜像）。
             # crop_cell_by_key 缺省 box='cell' 是 cells 的 quad_page（切行格，可含 a/b 两半，比字大很多），出页一律不用；
-            # 这里要左右补假想邻列，所以直接用 cv 的 char_boxes（与 box='char' 同一取框逻辑，cv dev #2573，正式版前用 dev）。
+            # 这里要左右补假想邻列，所以直接用 cv 的 char_boxes（与 box='char' 同一取框逻辑；需 cv >= 0.10.31：#2573 box='char'、#2574 上下文框按纵向距离滤，列尾不再串到别列）。
             # bbox_col 是列图内部坐标，只能在列图里用（2026-12-03 02:115:1:21a／37:150:8:21 教训）。
             if p not in pcache:
                 pcache[p] = store.read(v, 'cell_shrink', page_key(p), 'char_index')
             own, near = char_boxes(pcache[p], iid[3:] if iid.startswith('v2:') else iid, max(1, int(a.context)))
-            hh = own[3] - own[1]   # char_boxes 按读序取邻格，列尾会取到别处的字（37:150:8:21 下邻是 y=103 的字）：只留上下 context 个字高以内的
-            near = [b for b in near if b[3] > own[1] - a.context * hh and b[1] < own[3] + a.context * hh]
             img = cv2.imread(f'{src}/{p}.png', 0)
             w = own[2] - own[0]   # 左右各补约 1.6 个字宽（假想邻列框），上下取同列前后各 context 个字
             fake = [[own[0] - w * 1.6, own[1], own[2] - w * 1.6, own[3]], [own[0] + w * 1.6, own[1], own[2] + w * 1.6, own[3]]]
