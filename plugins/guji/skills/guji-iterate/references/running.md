@@ -32,6 +32,10 @@
 | `guji pending-parity` | 只读，对账中心库 open 数与网站数 | — |
 | `guji-manager pending-stats`、`guji pipeline pending-stats` | 只读出报告（读库要读令牌；离线 `--from-dir` 不连库） | 写到 `--out` 目录，不写库；`--all-open`、`--legacy-files` 是旧口径 |
 | `guji bench list／fetch／run／ab／guard／show` | 取资源到本机缓存、跑、写本地结果；`--publish` 才写中心库 | 不加 `--publish`；子命令和参数以 `guji bench -h` 为准；`run` 在小盘机器上要留意缓存空间 |
+| `guji pending notes <册> -w <工作区>`（manager ≥0.7.88） | 把最新 AI 摘要挂到开着的待审条目，幂等 | `--dry-run` |
+| `guji feedback collect --auto-h-batches／--new-votes-only`（≥0.7.86） | 前者把 H- 前缀手写人裁批并入落票；后者只收有新票的册（定时收单用） | `--dry-run` |
+| `guji land … --text --only-pages 176,47-50`（≥0.7.87） | 只看这几页，范围外按 book-text 现行（一次一册） | 不加 `--text-apply` |
+| `guji db history --ws <工作区> <文件>`（≥0.7.88） | 只读，查谁哪一次改了某文件 | — |
 | `guji feedback cellvotes draft` | 只读出草稿 | `cellvotes write` 才写 |
 | `guji feedback freeze register` | 只出计划 | `--execute` 才做 |
 | `guji feedback opinions …` | 多数直接写意见池 | `--dry-run`；`auto prepare --dry-run` 仍会在 book-text 建分支和提交 |
