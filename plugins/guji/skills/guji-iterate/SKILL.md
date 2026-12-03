@@ -87,7 +87,7 @@ pending-stats 回答“剩下的是什么”，benchmark 回答“算法改对�
    - 切分问题、字库缺字或字库条目错、版面印章墨渍噪点：回去修（切分钉、字库、清图），修完再量，不交 AI。
    - 只有**异义形近字、靠文意才能判**的格（己已巳、日曰、未末等）才交大模型判；认不出的字不交 AI。
    - 为做测试集，可单列一小份给 AI，写明用途和格数，不混进正式落定。
-   - **出任何字审页（给人或给 AI 看字）之前先跑 `guji pipeline seg check`，被标的列不上字审页**：被标列先修切分（钉子、交 CV），或出整列切分页（`review-pages build col_check`）；已在被标列里定的字先记 `status=uncertain`，不写裁定事件；裁图用 `--pad 6 --white`。脉经、汉书都踩过。见 [../../knowledge/经验收件箱/2026-11-30-字审页前先切分体检.md](../../knowledge/经验收件箱/2026-11-30-字审页前先切分体检.md)。
+   - **出任何字审页（给人或给 AI 看字）之前先跑 `guji pipeline seg check`，被标的列不上字审页**：被标列先修切分（钉子、交 CV），或出整列切分页（`review-pages build col_check`）；已在被标列里定的字先记 `status=uncertain`，不写裁定事件；裁图用 `--pad 6 --white`。脉经、汉书都踩过。见 [../../knowledge/3-文意与知识/定字金标与抽查做法.md](../../knowledge/3-文意与知识/定字金标与抽查做法.md)（「出字审页前先跑 seg check」一节）。
    - **出标注页（给人看的字审页、试读页）之前先做切分复核（cv ≥0.10.31，总协调 12-03 定，各书通用）**：用 cv `scripts/cut_recheck.py -w <工作区> --book <册> [--ids 要出页的格.txt] --out <册>.recheck.tsv [--tiles <图目录>]` 出清单和 1 倍格图（页上每格、读字没放行的格、人钉格、模型报高分的格，带上下邻格），逐格看过，切错的先钉再出页。用法见 cv Wiki「2-切字·出标注页之前」。人审收口之后再跑意义不大（没放行的格所剩无几），要在人审之前的包上跑。
    - **出标注页画框一律用 `crop_cell_by_key(..., box=char)`**（字框，cv `feedback.cell_image`），不要拿格框或自己拼坐标；cv #2574 修了列尾下邻串到列顶，旧图里列尾格要重新取图（史記列尾格已通知）。
    - AI 级裁定要让格离开网站待审，必须写 `kind=confirm` 事件（`level=ai`、`channel=llm`、带 `u`）；`ctx_ruling` 不算落定，payload 里不要写 `source`（`source="llm"` 会被当成模型判断、不算钉）；已收过的册补落用 `collect --fresh`。见 [../../knowledge/4-反馈迭代/AI级裁定要写confirm事件才离开待审.md](../../knowledge/4-反馈迭代/AI级裁定要写confirm事件才离开待审.md)。
