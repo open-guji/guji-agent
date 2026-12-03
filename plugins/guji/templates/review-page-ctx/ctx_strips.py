@@ -53,22 +53,24 @@ for v in sorted(byvol):
     os.symlink(src, ln)
     # 取图走 cv 统一入口 crop_cell_by_key（cv >= 0.10.23；右上原点镜像 x→W−1−x，W 取这张原图自己的宽）
     import cv2
-    from open_guji_cv.feedback.cell_image import crop_cell
-    shrink = {}
+    from open_guji_cv import steps  # noqa: F401
+    from open_guji_cv.core.spec import page_key
+    from open_guji_cv.feedback.cell_image import char_boxes, crop_cell
+    from open_guji_cv.products.kinds.chars import PageChars  # noqa: F401
+    from open_guji_cv.products.store import ProductStore
+    pcache = {}
+    store = ProductStore()
     for p, c, iid in byvol[v]:
         try:
-            # 画框一律用 cell_shrink 的 bbox_page（页坐标，右上原点，crop_cell 内部 x→W−1−x 镜像）。
-            # bbox_col 是列图内部坐标，只能在列图里用，当页坐标画会整体偏位（2026-12-03 02:115:1:21a／37:150:8:21 教训）。
-            # 不用 cells 产物的 quad_page：那是切行的格（可含 a/b 两半），框比字大很多，不代表字块。
-            if p not in shrink:
-                shrink[p] = json.load(open(f'{a.ws}/products/{v}/cell_shrink/p{p:04d}.json'))['char_index']['columns']
-            key = iid[3:] if iid.startswith('v2:') else iid
-            chars = [x for col in shrink[p] if col['col'] == c for x in col['chars']]
-            ids = [x['id'] for x in chars]
-            k = ids.index(key)
-            own = chars[k]['bbox_page']
-            hh = own[3] - own[1]   # 上下各取 context 个字高以内的同列字，不按下标取（夹注 a/b 两半下标会多取）
-            near = [x['bbox_page'] for x in chars if x['id'] != key and x['bbox_page'][3] > own[1] - a.context * hh and x['bbox_page'][1] < own[3] + a.context * hh]
+            # 画框一律用字框 box='char'（cell_shrink 的 bbox_page，页坐标右上原点，crop_cell 内部 x→W−1−x 镜像）。
+            # crop_cell_by_key 缺省 box='cell' 是 cells 的 quad_page（切行格，可含 a/b 两半，比字大很多），出页一律不用；
+            # 这里要左右补假想邻列，所以直接用 cv 的 char_boxes（与 box='char' 同一取框逻辑，cv dev #2573，正式版前用 dev）。
+            # bbox_col 是列图内部坐标，只能在列图里用（2026-12-03 02:115:1:21a／37:150:8:21 教训）。
+            if p not in pcache:
+                pcache[p] = store.read(v, 'cell_shrink', page_key(p), 'char_index')
+            own, near = char_boxes(pcache[p], iid[3:] if iid.startswith('v2:') else iid, max(1, int(a.context)))
+            hh = own[3] - own[1]   # char_boxes 按读序取邻格，列尾会取到别处的字（37:150:8:21 下邻是 y=103 的字）：只留上下 context 个字高以内的
+            near = [b for b in near if b[3] > own[1] - a.context * hh and b[1] < own[3] + a.context * hh]
             img = cv2.imread(f'{src}/{p}.png', 0)
             w = own[2] - own[0]   # 左右各补约 1.6 个字宽（假想邻列框），上下取同列前后各 context 个字
             fake = [[own[0] - w * 1.6, own[1], own[2] - w * 1.6, own[3]], [own[0] + w * 1.6, own[1], own[2] + w * 1.6, own[3]]]
