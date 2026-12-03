@@ -23,6 +23,8 @@ ap.add_argument('--context', type=float, default=1, help='目标格上下各带�
 ap.add_argument('--guji', default='guji')
 ap.add_argument('--max-h', type=int, default=460, help='输出条最大高度（px）')
 ap.add_argument('--book-id', required=True, help='书 ID，如 988g3f0wsu')
+ap.add_argument('--single-dir', default='', help='给了就同时出单字图（字框 box=char 外扩 --single-pad px，无红框），文件名同列图条')
+ap.add_argument('--single-pad', type=int, default=4)
 ap.add_argument('--src-tmp', default='/tmp/ctx_src')
 a = ap.parse_args()
 os.environ.setdefault('GUJI_WORKSPACE', a.ws)   # ProductStore 按它找产物
@@ -74,6 +76,9 @@ for v in sorted(byvol):
             img = cv2.imread(f'{src}/{p}.png', 0)
             w = own[2] - own[0]   # 左右各补约 1.6 个字宽（假想邻列框），上下取同列前后各 context 个字
             fake = [[own[0] - w * 1.6, own[1], own[2] - w * 1.6, own[3]], [own[0] + w * 1.6, own[1], own[2] + w * 1.6, own[3]]]
+            if a.single_dir:   # Book 12-03：单字图一律用字框（box='char'）外扩约 4px；列图条上画的也是字框（已核贴字）
+                os.makedirs(a.single_dir, exist_ok=True)
+                cv2.imwrite(f'{a.single_dir}/{iid.replace(":", "_")}.png', crop_cell(img, own, pad=a.single_pad))
             out = crop_cell(img, own, ctx_boxes=near + fake, mark=True)
             if out.shape[0] > a.max_h:
                 f = a.max_h / out.shape[0]
