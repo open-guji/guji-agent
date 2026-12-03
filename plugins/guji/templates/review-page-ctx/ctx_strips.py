@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""给审阅页的每个待审格裁一张「所在列、上下各带约 3 个字、目标格红框」的列图条。
+"""给审阅页的每个待审格裁一张「所在列、上下各带 1 个字、目标字红框」的列图条。
+红框=cell_shrink 的 bbox_page（页坐标）；bbox_col 只能在列图内部用，绝不能当页坐标画。
 
 用法（在书的工作区外运行，需要已装 guji-cv 与 guji-manager，并已 `guji db pull -w <工作区>`）：
   python ctx_strips.py --ws <工作区> --cells cells.tsv --out img/ [--vols 01,02] [--context 3]
 
 cells.tsv：带表头的制表符文件，必须有 instance_id 列，形如 v2:<册>:<页>:<列>:<格号>[a|b]。
-每册的流程：取该册 ★main 产物包 → 取原图 → crop_cell（cv 统一取图入口）裁条并画红框 → 删原图。
+每册的流程：取该册 ★main 产物包（要有 products/<册>/cell_shrink） → 取原图 → crop_cell（cv 统一取图入口）裁条并画红框 → 删原图。
 输出：<out>/<instance_id 把冒号换成下划线>.png，宽约 300–400px，高 ≤460px。
 没有列图的格（页或列在缓存里渲不出）不出图，页上应回退为单字图并标「无列图」。
 不写库、不改产物指纹；原图用完即删，磁盘紧时注意 data_full/ 软链。
@@ -52,19 +53,24 @@ for v in sorted(byvol):
     os.symlink(src, ln)
     # 取图走 cv 统一入口 crop_cell_by_key（cv >= 0.10.23；右上原点镜像 x→W−1−x，W 取这张原图自己的宽）
     import cv2
-    from open_guji_cv.feedback.cell_image import cell_boxes, crop_cell
-    from open_guji_cv.feedback.anchor import parse_cell_key
-    from open_guji_cv.core.spec import page_key
-    from open_guji_cv.products.store import ProductStore
-    from open_guji_cv.report.slots import CELLS_KIND, cells_step
-    store = ProductStore()
+    from open_guji_cv.feedback.cell_image import crop_cell
+    shrink = {}
     for p, c, iid in byvol[v]:
         try:
-            pk = parse_cell_key(iid[3:] if iid.startswith('v2:') else iid)
-            cells = store.read(v, cells_step(v), page_key(p), CELLS_KIND)
-            own, near = cell_boxes(cells, iid[3:], max(1, int(a.context)))
+            # 画框一律用 cell_shrink 的 bbox_page（页坐标，右上原点，crop_cell 内部 x→W−1−x 镜像）。
+            # bbox_col 是列图内部坐标，只能在列图里用，当页坐标画会整体偏位（2026-12-03 02:115:1:21a／37:150:8:21 教训）。
+            # 不用 cells 产物的 quad_page：那是切行的格（可含 a/b 两半），框比字大很多，不代表字块。
+            if p not in shrink:
+                shrink[p] = json.load(open(f'{a.ws}/products/{v}/cell_shrink/p{p:04d}.json'))['char_index']['columns']
+            key = iid[3:] if iid.startswith('v2:') else iid
+            chars = [x for col in shrink[p] if col['col'] == c for x in col['chars']]
+            ids = [x['id'] for x in chars]
+            k = ids.index(key)
+            own = chars[k]['bbox_page']
+            hh = own[3] - own[1]   # 上下各取 context 个字高以内的同列字，不按下标取（夹注 a/b 两半下标会多取）
+            near = [x['bbox_page'] for x in chars if x['id'] != key and x['bbox_page'][3] > own[1] - a.context * hh and x['bbox_page'][1] < own[3] + a.context * hh]
             img = cv2.imread(f'{src}/{p}.png', 0)
-            w = own[2] - own[0]   # 左右各补约 1.6 个格宽（假想邻列框），上下是同列上下各 context 格
+            w = own[2] - own[0]   # 左右各补约 1.6 个字宽（假想邻列框），上下取同列前后各 context 个字
             fake = [[own[0] - w * 1.6, own[1], own[2] - w * 1.6, own[3]], [own[0] + w * 1.6, own[1], own[2] + w * 1.6, own[3]]]
             out = crop_cell(img, own, ctx_boxes=near + fake, mark=True)
             if out.shape[0] > a.max_h:
