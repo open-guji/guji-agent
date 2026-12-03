@@ -1,3 +1,10 @@
+---
+step: 4a
+applies_to: '>=0.7.88'
+updated: 2026-12-03
+source: 全唐文 12-03 GM3 的 83 格文意判；manager #1694
+---
+
 # 推库新 AI 批后，要跑 `guji pending notes` 才会把摘要挂到待审卡
 
 （全唐文 12-03，GM3 的 83 格文意判；manager ≥0.7.88 / #1694）
