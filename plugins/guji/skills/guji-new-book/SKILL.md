@@ -97,7 +97,7 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 |---|---|
 | 命令是哪个 | `guji_command_lookup`；`doc/00-总览/命令速查.md`；装好 cv 后 `guji <步> <命令> -h` |
 | 本步规格与出口 | `guji_doc_read`：`doc/1-新书启动/README.md`、`doc/2-自动化流程/README.md` |
-| 做法 | `wiki/第一步-新书启动.md`、`wiki/新书启动/`（每小步一页）、`wiki/新书启动/开书全流程-详细版.md`、`wiki/自动化流程/迭代流程.md` |
+| 做法 | `wiki/第一步-新书启动.md`、`wiki/新书启动/`（每小步一页）、`doc/archive/开书全流程-详细版-v1-2026-10-31.md`、`wiki/自动化流程/迭代流程.md` |
 | 待审原因 | `guji_pending_reason` |
 | 别的书怎么做的 | `doc/案例/`、`doc/案例/开书经验/`（只作参考，数字不照抄） |
 
