@@ -11,4 +11,5 @@
 | 4 | `strips.py` | 出带上下各一字的列图（红框＝字框外扩 4px，用 cord.json 的字框，页坐标，不镜像） |
 | 5 | `mkpage.py` + `tpl.html` | 出审阅页（artifact，db 集合 review_ref2，按字对分簇，每格：书文／参校／别的字／看不清） |
 | 6 | `votes_to_events.py` | 读回点选 → 人裁事件，推库 |
+| 标点 | `punct/`（见 knowledge 4-反馈迭代/参校本标点对比-做法.md） | 同一对位比点号，补长句停顿 |
 出页前必须用 cv 的 `scripts/cut_recheck.py --ids` 逐格复核切分（cv #2570），交付说明写「已复核 N 格，钉 M 格」。
