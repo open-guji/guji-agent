@@ -36,15 +36,29 @@ try:
 except runtime.RuntimeLockError as e:
     errors.append(str(e))
 
-for sk in sorted((PLUGIN / "skills").glob("*/SKILL.md")):
-    t = sk.read_text(encoding="utf-8")
-    m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
-    if not m or "name:" not in m.group(1) or "description:" not in m.group(1):
-        errors.append(f"{sk.relative_to(REPO)}: 缺 frontmatter 的 name／description")
-    elif f"name: {sk.parent.name}" not in m.group(1):
-        errors.append(f"{sk.relative_to(REPO)}: name 与目录名不一致")
+# 三个部分各是一个插件：marketplace 登记的与 plugins/ 下的一一对应，各自有 plugin.json
+market = json.loads((REPO / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+listed = {p["name"]: REPO / p["source"] for p in market["plugins"]}
+on_disk = {d.name for d in (REPO / "plugins").iterdir() if d.is_dir()}
+if set(listed) != on_disk:
+    errors.append(f"marketplace 登记的插件 {sorted(listed)} 与 plugins/ 下的 {sorted(on_disk)} 不一致")
+for name, d in listed.items():
+    pj = d / ".claude-plugin/plugin.json"
+    try:
+        if json.loads(pj.read_text(encoding="utf-8")).get("name") != name:
+            errors.append(f"{pj.relative_to(REPO)}: name 与 marketplace 登记不一致")
+    except Exception as e:
+        errors.append(f"{pj.relative_to(REPO)}: {e}")
 
-errors += check_knowledge(PLUGIN / "knowledge")
+for plugin_dir in sorted(listed.values()):
+    for sk in sorted((plugin_dir / "skills").glob("*/SKILL.md")):
+        t = sk.read_text(encoding="utf-8")
+        m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+        if not m or "name:" not in m.group(1) or "description:" not in m.group(1):
+            errors.append(f"{sk.relative_to(REPO)}: 缺 frontmatter 的 name／description")
+        elif f"name: {sk.parent.name}" not in m.group(1):
+            errors.append(f"{sk.relative_to(REPO)}: name 与目录名不一致")
+    errors += check_knowledge(plugin_dir / "knowledge")
 
 stamp = (PLUGIN / "STAMP").read_text(encoding="utf-8").strip()
 hello = (PLUGIN / "skills/guji-hello/SKILL.md").read_text(encoding="utf-8")

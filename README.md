@@ -14,6 +14,18 @@
 
 **各书自己的仓**（`guji-workspace` 组织下）记本书的事实与数字；跨书通用的经验提炼进本仓。目录与经验记录路径见 [书仓目录规范](plugins/guji/knowledge/1-新书启动/书仓目录规范.md)，可复制的模板在 `plugins/guji/templates/book-repo/`，随手记用 skill `guji-book-log`。
 
+## 三个部分
+
+本仓分三个互相独立、互相联系的部分，各是一个插件。结构、边界与迁移原则见 [docs/结构设计.md](docs/结构设计.md)。
+
+| 部分 | 插件 | 管什么 | 入口 |
+|---|---|---|---|
+| 文本化 | `plugins/guji` | 一部书的正文：原图→整理本→标点→出 1.0 | `guji-overview` |
+| 目录整理 | `plugins/guji-catalog` | book-index 的 Work／Book／Collection：逐条精整、版本资源、去重、质检 | `guji-catalog-overview` |
+| 实体整理 | `plugins/guji-entity` | book-index 的 Entity：人物、地名、官署、朝代年号 | `guji-entity-overview` |
+
+部分之间只走接口页（[docs/接口/](docs/接口/)）、稳定 ID 和文字指针，不互读文件；共守的约定见 [docs/共用约定.md](docs/共用约定.md)。以下「现在有什么」及之后各节讲的是文本化部分。
+
 ## 现在有什么
 
 - **skill**：`guji-overview`（总览与路由）、`guji-step1-start`…`guji-step5-output`（按步）、`guji-new-book`（开新书）、`guji-iterate`（迭代：降人审、待审统计与 benchmark、压待审、收单换包、冲 1.0）、`guji-contribute`（写回经验）、`guji-book-log`（书仓里记经验）。

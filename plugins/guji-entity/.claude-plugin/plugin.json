@@ -1,0 +1,9 @@
+{
+  "name": "guji-entity",
+  "description": "古籍实体整理（book-index 的 Entity：人物、地名、官职官署、朝代年号）：建档、匹配、消歧、并条与质检的 skill 与经验",
+  "author": {
+    "name": "open-guji"
+  },
+  "repository": "https://github.com/open-guji/guji-agent",
+  "license": "MIT"
+}

@@ -53,5 +53,40 @@ class KnowledgeCheck(unittest.TestCase):
         self.assertEqual(self.run_pages({"_模板.md": "# 模板\n", "经验收件箱/README.md": "# 收件箱\n"}), [])
 
 
+PROFILE = '{"key": "layer", "fields": ["layer", "updated", "source"], "allowed": ["总则", "条目"]}'
+GOOD_L = "---\nlayer: 条目\nupdated: 2026-12-04\nsource: 某专项\n---\n# 标题\n"
+
+
+class KnowledgeProfile(unittest.TestCase):
+    """目录、实体插件用 _profile.json 声明自己的 frontmatter 字段与取值。"""
+
+    def run_pages(self, pages):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            for rel, body in pages.items():
+                f = root / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(body, encoding="utf-8")
+            return check_knowledge(root)
+
+    def test_good(self):
+        self.assertEqual(self.run_pages({"_profile.json": PROFILE, "条目/a.md": GOOD_L}), [])
+
+    def test_text_profile_not_applied(self):
+        # 有 profile 时不再要求 step／applies_to
+        self.assertEqual(self.run_pages({"_profile.json": PROFILE, "a.md": GOOD_L}), [])
+
+    def test_bad_layer_and_missing(self):
+        e = self.run_pages({"_profile.json": PROFILE, "a.md": GOOD_L.replace("条目", "乱写"),
+                            "b.md": "---\nlayer: 总则\n---\n"})
+        self.assertTrue(any("a.md: layer「乱写」不合法" in x for x in e))
+        self.assertEqual(sum("b.md: frontmatter 缺" in x for x in e), 2)
+
+    def test_bad_date(self):
+        e = self.run_pages({"_profile.json": PROFILE, "a.md": GOOD_L.replace("2026-12-04", "昨天")})
+        self.assertTrue(any("updated" in x for x in e))
+
+
+
 if __name__ == "__main__":
     unittest.main()
