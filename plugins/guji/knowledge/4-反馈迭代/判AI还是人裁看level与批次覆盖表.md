@@ -11,6 +11,7 @@ source: 史記 398 条遗留 AI 网站票核对（GM2 12-04）；GM4 对照 cv `
 
 一条事件算不算「人裁」、「AI 钉」，**不要凭 `actor` 或投票人名猜**。认两样东西，顺序如下（cv `events.event_level`）：
 
+0. 事件 `kind` 是 `vision_check`、`ctx_ruling`、`vis_glyph`、`wenyi_glyph` → 直接不算钉（`event_level` 最先看 kind）。
 1. `payload.source` 是模型判断来源（看图、文意）→ 不算钉（`None`）。
 2. 批次名（`~` 前的部分）以 **`LEVEL_BATCH_OVERRIDES`** 的前缀开头 → 一律算 **ai**，**压过 `payload.level`**。表里现有 `SJ-settle-1127-`、`SJ-circle-1127-`、`SJ-lac-1129-`、`SJ-pua-1129-`、`ZM-cmpqc-`、`SJ-cmp-1201-`、`SJ-歸一-1127`、`SJ-tail-1201-`（以 cv 源码为准，会增）。
 3. 否则取 `payload.level`（human／ai；`machine` 不算钉）。
@@ -21,8 +22,8 @@ source: 史記 398 条遗留 AI 网站票核对（GM2 12-04）；GM4 对照 cv `
 ## 例子（史記 398 条遗留 AI 网站票）
 
 - 389 条（`SJ-settle-1127`、`SJ-circle-1127`）在 `LEVEL_BATCH_OVERRIDES` 里，早就是 level=ai，按 AI 钉对待；
-- 9 条 `H-fill-*` 是用户在新字确认卡上点的、Claude 代写，level=human，不改不撤。
-- 同样，史記 `SJ-歸一-1127` 2,131 条 actor=model 却写了 level=human，是误写，靠覆盖表按 ai 算。
+- 9 条 `H-fill-*` 是用户在新字确认卡上点的、Claude 代写，没写 `payload.level`、actor=user，走上面第 4 条判 human，不改不撤。
+- 同样，史記 `SJ-歸一-1127*` 共 2,138 条（`SJ-歸一-1127` 2,131＋`1127b` 6＋`1127c` 1，覆盖表按前缀都认）actor=model 却写了 level=human，是误写，靠覆盖表按 ai 算。
 
 ## 严格口径要另记：按 u 绑格和「人跳过」
 
