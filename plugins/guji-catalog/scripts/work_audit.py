@@ -64,7 +64,7 @@ PAIR = {"text_carried_by": "contains_text_of", "contains_text_of": "text_carried
         "studied_by": "studies", "studies": "studied_by", "has_part": "part_of", "part_of": "has_part",
         "has_pseudepigraph": "pseudepigraph_of", "pseudepigraph_of": "has_pseudepigraph"}
 # 繁体本字，opencc s2t 会误报为简体混入，不算
-S2T_WHITELIST = set("占里辟凌咸群注秘于並游範余丰尸凶核周几麽鍾云范采后")
+S2T_WHITELIST = set("占里辟凌咸群注秘于並游範余丰尸凶核周几麽鍾云范采后出念郁")
 
 SEV = {"红": 0, "黄": 1, "灰": 2}
 
