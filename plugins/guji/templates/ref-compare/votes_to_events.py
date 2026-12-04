@@ -2,7 +2,7 @@
 
 用法：python3 votes_to_events.py <读回目录> <page_items.json> <批名> <册yaml目录> <out.jsonl>
 - v=wiki／book：confirm，shape=选中的字（level=human、by=sheldon、channel=console）
-- v=unclear／other：confirm v=skip + retract（放回待审，网站重判）
+- v=other 且手填了字：confirm，shape=手填字；v=unclear／没填字的 other：confirm v=skip + retract（放回待审，网站重判）
 - 换过图源的册（册 yaml 有 source_rev）要在 anchor 里带 source_rev，否则中心库拒收（页表 rev 闸）
 - 只写文件；推库前 guji db push --dry-run --only <文件> 看 voids，推完 db status 看 unpushed 为空。
 """
@@ -29,8 +29,9 @@ for n, d in enumerate(sorted(V, key=lambda d: d['at']), 1):
     tgt = {'step': 'char_decide', 'unit': 'cell', 'key': f'{vol}:{a}', 'book': vol, 'page': int(p), 'col': int(c), 'slot': slot, 'anchor': anchor}
     base = {'source': 'char_review', 'level': 'human', 'by': 'sheldon', 'channel': 'console',
             'label_origin': f"用户 {ts} 在参校本复核页点选（书文 {d['book']}／维基 {d['wiki']}）"}
-    if d['v'] in ('wiki', 'book'):
-        pl = {**base, 'v': 'confirm', 'shape': d['wiki'] if d['v'] == 'wiki' else d['book'], 'note': '参校本二遍对比看图定字'}
+    if d['v'] in ('wiki', 'book') or (d['v'] == 'other' and d.get('t')):
+        sh = d['wiki'] if d['v'] == 'wiki' else d['book'] if d['v'] == 'book' else d['t']
+        pl = {**base, 'v': 'confirm', 'shape': sh, 'note': '参校本二遍对比看图定字'}
     else:
         pl = {**base, 'v': 'skip', 'retract': True, 'pending_reason': 'unknown', 'note': '看不清／别字：放回待审'}
     ev.append({'id': f'evt_{B}_{n:06d}', 'ts': ts, 'batch': B, 'seq': n, 'actor': 'user', 'kind': 'confirm',
