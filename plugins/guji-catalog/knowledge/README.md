@@ -10,7 +10,7 @@
 |---|---|---|
 | 总则 | 先看口径再动手、写域、有意阙载勿回填、完成判据 | （待迁入） |
 | 录入 | 从志书、联合目录、图书馆目录批量建 Work／Book | （待迁入） |
-| 条目 | 题名、作者、断代、存佚、description | （待迁入；首批见 `guji-catalog-refine`） |
+| 条目 | 题名、作者、断代、存佚、description | [先秦收官与秦汉精整的做法](条目/先秦收官与秦汉精整的做法.md)；skill `guji-catalog-refine` |
 | 版本 | Book、edition、藏所、辑本 | （待迁入） |
 | 资源 | 影像与全文链接、policy、镜像 | （待迁入） |
 | 关联 | related_works、Collection 圈分母 | （待迁入） |

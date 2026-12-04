@@ -21,7 +21,7 @@ description: 古籍目录整理（book-index 的 Work／Book／Collection）的�
 | 层 | 做什么 | skill／经验 |
 |---|---|---|
 | 总则 | 口径、写域、完成判据 | 先读 `docs/共用约定.md`；经验页待迁入 |
-| 条目 | 逐条精整一个朝代或一个集合：圈分母、建基线、分档、写 description、断代、存佚，收工复扫 | 待迁入：`guji-catalog-refine` |
+| 条目 | 逐条精整一个朝代或一个集合：圈分母、建基线、分档、写 description、断代、存佚，收工复扫 | `guji-catalog-refine`；体检脚本 `scripts/work_audit.py` |
 | 录入、版本、资源、关联、去重、质检 | 见经验仓 `knowledge/README.md` 的表 | 待迁入 |
 
 ## 动手前三件事（所有层通用）
