@@ -65,7 +65,7 @@ python3 plugins/guji-catalog/scripts/work_audit.py --repo <book-index> --period 
 
 ## 相关
 
-- 判准：`references/standards.md`；description 体例：`references/description.md`；教训与工程坑：`references/lessons.md`；第一轮 14 线汇总：`references/round1-summary.md`
+- 判准：`references/standards.md`；description 体例：`references/description.md`；教训与工程坑：`references/lessons.md`；第一轮 14 线汇总：`references/round1-summary.md`；第二轮汇总：`references/round2-summary.md`
 - 检查脚本：`scripts/work_audit.py`（见文件开头说明）
 - 秦汉批 1 的落地记录：book-index `.claude/qa/qinhan-jingzheng/`
 - 经验页：`knowledge/条目/先秦收官与秦汉精整的做法.md`
