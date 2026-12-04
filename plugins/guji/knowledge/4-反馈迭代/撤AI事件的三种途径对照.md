@@ -22,7 +22,7 @@ source: GM2 史記 13 条 AI 网站票撤回 12-04；GM4 对照 cv／manager 代
 
 - **撤 AI 网站票或别的非文意事件**（如史記 `SJ-lac-1129`／`SJ-pua-1129` 的 13 条 `confirm level=ai channel=web_vote`）：走 ①。原事件留着，可审计、可反悔。
 - **人看过这格、认为旧字不对又给不出字**：走 ②，要由人裁级的 skip 事件产生（`is_user_ruling`），不是会话替人写。
-- **模型文意裁定判错了**：走 ③，且只认 `ctx_ruling`。别拿它撤 `confirm`；我核 dev 时这个入口不认 `--kind`，要撤 confirm 以 `--help` 为准。
+- **模型文意裁定判错了**：走 ③，且只认 `ctx_ruling`。缺省别拿它撤 `confirm`：manager PR #1709 合并后才支持 `--kind confirm`（此前只认 `ctx_ruling`），用前以 `--help` 为准。
 - 三条路**都只改「以后采信谁」**。book-text 里已经落的字不会自己改回；撤完要让对应书线重落（重跑 collect 或按 dry-run 落回机器首选／参校字），并读回那几格确认。
 
 ## 红线
