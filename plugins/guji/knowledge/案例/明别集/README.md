@@ -34,3 +34,7 @@
 3. **Commons 的 API 很容易 429**：请求间隔≥9 秒；一旦 429，退避要长（几分钟），别连发重试，否则整个出口 IP 被拖在 429 里。云端 `python -I` 跑 urllib 要设 `SSL_CERT_FILE=/root/.ccr/ca-bundle.crt`。用户电脑上的 Claude 虚拟机（`device_bash`）没有外网，要在用户机器本机（Remote Control 会话）上跑。
 4. **逐题 WebSearch 收益很低**：搜出来多是维基文库的四库本、CBDB、日本 NDL，少有具体影像；原图线索主要靠 Commons（国图 NLC、CADAL、台湾 NCL 上传）和 book-index 已挂的馆藏链接。
 5. **总目只给「某本」不给馆藏**；明別集所收多为国图、北大、上图、天津图书馆等馆的善本、抄本，许多本子网上没有公开影像（尤其清抄本、稿本）。预期：刻本里一部分有 Commons 或 NLC，抄本稿本大多没有，这些的原图只能用用户手里的 PDF。
+
+## 现状（2026-12-04 09:00）
+
+云端出口对 Commons 限流很重，50 分钟只查了 19 题（到第一辑第 4 册），进程中途被掐。结论：**Commons 全量查不在云端做**，放用户电脑本机跑 `commons_search.py`（限速 ≥9 秒/题，约 5 小时，结果追加 jsonl，可断点续跑），跑完用 norm 脚本思路把 jsonl 合进 TSV 的「Commons搜索」列。未查的行该列写「未查」。
