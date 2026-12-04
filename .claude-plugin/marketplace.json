@@ -4,13 +4,23 @@
     "name": "open-guji"
   },
   "metadata": {
-    "description": "开源古籍团队的智能体插件：guji-manager 五步流程的 skill、命令与 MCP 工具"
+    "description": "开源古籍团队的智能体插件：文本化（guji）、目录整理（guji-catalog）、实体整理（guji-entity）三部分，互相独立、互相联系"
   },
   "plugins": [
     {
       "name": "guji",
       "source": "./plugins/guji",
       "description": "古籍数字化流程（新书启动、自动化流程、文意与知识、反馈迭代、排版输出）的 skill、命令与 MCP 工具"
+    },
+    {
+      "name": "guji-catalog",
+      "source": "./plugins/guji-catalog",
+      "description": "古籍目录整理：逐条精整、版本与资源、去重、质检"
+    },
+    {
+      "name": "guji-entity",
+      "source": "./plugins/guji-entity",
+      "description": "古籍实体整理：人物、地名、官职官署、朝代年号的建档、匹配、消歧、并条"
     }
   ]
 }

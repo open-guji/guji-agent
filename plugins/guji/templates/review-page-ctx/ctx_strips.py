@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""给审阅页的每个待审格裁一张「所在列、上下各带约 3 个字、目标格红框」的列图条。
+"""给审阅页的每个待审格裁一张「所在列、上下各带 1 个字、目标字红框」的列图条。
+红框=cell_shrink 的 bbox_page（页坐标）；bbox_col 只能在列图内部用，绝不能当页坐标画。
 
 用法（在书的工作区外运行，需要已装 guji-cv 与 guji-manager，并已 `guji db pull -w <工作区>`）：
   python ctx_strips.py --ws <工作区> --cells cells.tsv --out img/ [--vols 01,02] [--context 3]
 
 cells.tsv：带表头的制表符文件，必须有 instance_id 列，形如 v2:<册>:<页>:<列>:<格号>[a|b]。
-每册的流程：取该册 ★main 产物包 → 取原图 → cache warm 渲列图 → 裁条 → 删原图。
-输出：<out>/<instance_id 把冒号换成下划线>.png，宽约 208px，高 400–900px，约 36KB。
+每册的流程：取该册 ★main 产物包（要有 products/<册>/cell_shrink） → 取原图 → crop_cell（cv 统一取图入口）裁条并画红框 → 删原图。
+输出：<out>/<instance_id 把冒号换成下划线>.png，宽约 300–400px，高 ≤460px。
 没有列图的格（页或列在缓存里渲不出）不出图，页上应回退为单字图并标「无列图」。
 不写库、不改产物指纹；原图用完即删，磁盘紧时注意 data_full/ 软链。
 """
@@ -20,9 +21,13 @@ ap.add_argument('--out', required=True)
 ap.add_argument('--vols', default='')
 ap.add_argument('--context', type=float, default=1, help='目标格上下各带几个格高（Sheldon 12-02 定：各 1 个字）')
 ap.add_argument('--guji', default='guji')
+ap.add_argument('--max-h', type=int, default=460, help='输出条最大高度（px）')
 ap.add_argument('--book-id', required=True, help='书 ID，如 988g3f0wsu')
+ap.add_argument('--single-dir', default='', help='给了就同时出单字图（字框 box=char 外扩 --single-pad px，无红框），文件名同列图条')
+ap.add_argument('--single-pad', type=int, default=4)
 ap.add_argument('--src-tmp', default='/tmp/ctx_src')
 a = ap.parse_args()
+os.environ.setdefault('GUJI_WORKSPACE', a.ws)   # ProductStore 按它找产物
 env = dict(os.environ)  # 需要 GUJI_DATA_HOME、GUJI_ACTOR 等，按 manager 文档设好
 os.makedirs(a.out, exist_ok=True)
 rows = list(csv.DictReader(open(a.cells, encoding='utf-8'), delimiter='\t'))
@@ -48,22 +53,35 @@ for v in sorted(byvol):
     if os.path.islink(ln):
         os.unlink(ln)
     os.symlink(src, ln)
-    pages = sorted({p for p, _, _ in byvol[v]})
-    run(a.guji, 'cache', 'warm', '-w', '.', '--book', v, '--pages', ','.join(map(str, pages)))
+    # 取图走 cv 统一入口 crop_cell_by_key（cv >= 0.10.23；右上原点镜像 x→W−1−x，W 取这张原图自己的宽）
+    import cv2
+    from open_guji_cv import steps  # noqa: F401
+    from open_guji_cv.core.spec import page_key
+    from open_guji_cv.feedback.cell_image import char_boxes, crop_cell
+    from open_guji_cv.products.kinds.chars import PageChars  # noqa: F401
+    from open_guji_cv.products.store import ProductStore
+    pcache = {}
+    store = ProductStore()
     for p, c, iid in byvol[v]:
         try:
-            d = json.load(open(f'{a.ws}/products/{v}/cell_shrink/p{p:04d}.json'))['char_index']
-            col = next(x for x in d['columns'] if x['col'] == c)
-            t = next(x for x in col['chars'] if x['id'] == iid[3:])['bbox_col']   # 列图坐标
-            tmp = f'/tmp/c_{v}_{p}_{c}.png'
-            if not os.path.exists(tmp):
-                run(a.guji, 'cache', 'column', '-w', '.', '--book', v, '--page', str(p), '--col', str(c), '--out', tmp)
-            im = Image.open(tmp).convert('RGB')
-            h = max(t[3] - t[1], 60)
-            y0 = max(0, int(t[1] - a.context * h)); y1 = min(im.height, int(t[3] + a.context * h))
-            cr = im.crop((0, y0, im.width, y1)); dr = ImageDraw.Draw(cr)
-            dr.rectangle((t[0], t[1] - y0, t[2], t[3] - y0), outline=(220, 30, 30), width=3)
-            cr.save(f'{a.out}/{iid.replace(":", "_")}.png')
+            # 画框一律用字框 box='char'（cell_shrink 的 bbox_page，页坐标右上原点，crop_cell 内部 x→W−1−x 镜像）。
+            # crop_cell_by_key 缺省 box='cell' 是 cells 的 quad_page（切行格，可含 a/b 两半，比字大很多），出页一律不用；
+            # 这里要左右补假想邻列，所以直接用 cv 的 char_boxes（与 box='char' 同一取框逻辑；需 cv >= 0.10.31：#2573 box='char'、#2574 上下文框按纵向距离滤，列尾不再串到别列）。
+            # bbox_col 是列图内部坐标，只能在列图里用（2026-12-03 02:115:1:21a／37:150:8:21 教训）。
+            if p not in pcache:
+                pcache[p] = store.read(v, 'cell_shrink', page_key(p), 'char_index')
+            own, near = char_boxes(pcache[p], iid[3:] if iid.startswith('v2:') else iid, max(1, int(a.context)))
+            img = cv2.imread(f'{src}/{p}.png', 0)
+            w = own[2] - own[0]   # 左右各补约 1.6 个字宽（假想邻列框），上下取同列前后各 context 个字
+            fake = [[own[0] - w * 1.6, own[1], own[2] - w * 1.6, own[3]], [own[0] + w * 1.6, own[1], own[2] + w * 1.6, own[3]]]
+            if a.single_dir:   # Book 12-03：单字图一律用字框（box='char'）外扩约 4px；列图条上画的也是字框（已核贴字）
+                os.makedirs(a.single_dir, exist_ok=True)
+                cv2.imwrite(f'{a.single_dir}/{iid.replace(":", "_")}.png', crop_cell(img, own, pad=a.single_pad))
+            out = crop_cell(img, own, ctx_boxes=near + fake, mark=True)
+            if out.shape[0] > a.max_h:
+                f = a.max_h / out.shape[0]
+                out = cv2.resize(out, (max(1, int(out.shape[1] * f)), a.max_h), interpolation=cv2.INTER_AREA)
+            cv2.imwrite(f'{a.out}/{iid.replace(":", "_")}.png', out)
         except Exception as e:
             print('缺', iid, e)
     shutil.rmtree(src, ignore_errors=True)

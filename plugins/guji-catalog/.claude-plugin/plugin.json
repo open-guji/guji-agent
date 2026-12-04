@@ -1,0 +1,9 @@
+{
+  "name": "guji-catalog",
+  "description": "古籍目录整理（book-index 的 Work／Book／Collection）：逐条精整、版本与资源、去重、质检的 skill 与经验",
+  "author": {
+    "name": "open-guji"
+  },
+  "repository": "https://github.com/open-guji/guji-agent",
+  "license": "MIT"
+}

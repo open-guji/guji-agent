@@ -1,6 +1,6 @@
 ---
 name: guji-overview
-description: 开源古籍 guji-manager 流程总览与路由：五步小步号（1a–1f 新书启动、2a–2e 自动化流程、3a–3c 文意与知识、4a–4e 反馈迭代、5a–5b 排版输出）各做什么、用哪个命令、该读哪个 skill 或文档，以及各仓边界、怎么查命令和线上现状。用户问古籍管线怎么走、某件事归哪一小步、该用哪个 guji 命令、"1d／2c／4b 是什么"、查某本书线上现状时用；要动手就按下表转到对应 skill。
+description: 开源古籍 guji-manager 流程总览与路由：五步小步号（1a–1f 新书启动、2a–2e 自动化流程、3a–3c 文意与知识、4a–4f 反馈迭代、5a–5b 排版输出）各做什么、用哪个命令、该读哪个 skill 或文档，以及各仓边界、怎么查命令和线上现状。用户问古籍管线怎么走、某件事归哪一小步、该用哪个 guji 命令、"1d／2c／4a 是什么"、查某本书线上现状时用；要动手就按下表转到对应 skill。
 ---
 
 # guji-manager 流程总览与路由
@@ -29,11 +29,12 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 3b 标点 | 点号记 `(anchor, mark, pos)` | book-text `local_check.py` | 同上 |
 | 3c 专名 | 人名、书名、官名等匹配实体库 | book-index 实体库 | 同上 |
 | **第四步 反馈迭代** | | `guji feedback` | `guji-step4-feedback`；逐步做法用 `guji-iterate`；规格 `doc/4-反馈迭代/README.md` |
-| 4a 待审条目上线 | 出包即收尾，条目就地对账 | `guji land`、`swap run`、`online-lists --audit` | `guji-iterate` 的 `references/proofing.md` |
-| 4b 收单落票 | 读票、写裁定事件、定字落 book-text；v0.1 后压待审也在此 | `guji feedback collect`、`cellvotes`、`pending-settle`、`pending-parity` | 同上 |
-| 4c 更新 book-text | 换包落 book-text、标 main 后收尾、参校本对比 | `swap book-text／finish-merged`、`closeout` | 同上 |
-| 4d 升 1.0 与冻结 | 发布标准检查、冻结登记 | `exit-check`、`char-diff`、`freeze` | `guji-iterate` 的 `references/release.md` |
-| 4e 1.0 之后的反馈 | 意见、裁决、修订，一批一个 PR | `guji feedback opinions` | `guji-iterate` 的 `references/after-1.0.md` |
+| 4a 待审压缩 | 出包即收尾，条目就地对账 | `guji land`、`swap run`、`online-lists --audit` | `guji-iterate` 的 `references/proofing.md` |
+| 4a（续） | 读票、写裁定事件、定字落 book-text、换包、标 main 后收尾；v0.1 后压待审 | `guji feedback collect`、`cellvotes`、`pending-settle`、`pending-parity` | 同上 |
+| 4b 待审归零 / 4c 字形库自检 | 人点选清余量 / 字形库复核（命令随 manager 版本补） | `pending-settle`、`pending-parity` | 同上 |
+| 4d 参校本对照 | 参校本二遍对比、复核页 | `refvotes` | 同上 |
+| 4f 质量控制（升 1.0） | 抽样质检、发布标准检查、冻结登记 | `exit-check`、`char-diff`、`freeze` | `guji-iterate` 的 `references/release.md` |
+| 4e 反馈 | 意见、裁决、修订，一批一个 PR | `guji feedback opinions` | `guji-iterate` 的 `references/after-1.0.md` |
 | **第五步 排版输出** | | `guji output` | `guji-step5-output`；规格 `doc/5-排版输出/README.md` |
 | 5a 导出 | 逐列文本、guji-format、维基文库、重排 | `guji output export md／format／wikisource／reflow` | 同上 |
 | 5b 对勘报告 | 与整理本对勘 | `guji output collation-report` | 同上 |
