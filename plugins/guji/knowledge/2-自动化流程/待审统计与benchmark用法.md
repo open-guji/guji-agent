@@ -1,8 +1,8 @@
 ---
 step: 2a, 2b, 2c, 2d
 applies_to: 0.7.x
-updated: 2026-11-30
-source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats，2026-11-30；CV 经验 11-29～30 一轮 bench 提升）
+updated: 2026-12-04
+source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats，2026-11-30；CV 经验 11-29～30 一轮 bench 提升）；收件箱 PR23、PR27 并入
 ---
 
 # 待审统计（pending-stats）与 benchmark：怎么配着用
@@ -106,6 +106,20 @@ source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats�
 - 脉经版面「字缝中心取线」离线模拟：过拟合 3 页，不合。
 - 参校本可信度调 `low`：几乎不减待审（502→500），丢 ~23 格异体忠实度，保留 `high`。
 - 不让 AI 放行 `ref_ocr_diff`：人点的 53 格里机器只对 46，AI 一路 47/99。
+
+## 四之一、整册体检怎么读、事故格怎么固定（2026-11-30 收件箱并入）
+
+**识字整册体检**（`guji bench run read-3a-vol｜read-3d-vol --book <书> --vol <册>`，史記 42、漢書 01，CV3，收件箱 PR23）没有金标，只出体检数，直接读会误判：
+- 3a「same·参校不符」（史記 42：16 格 0.38%；漢書 01：8 格 0.17%）逐格看图，真错只有 4 格和 2 格，其余是参校本坐标对位错（邻列整列错一格）和异体（隱𨼆、久乆、溫温、刋刊）。看 `items.jsonl` 里 `ok=false` 的格，按「异体／对位错／真错」分完再下结论；A/B 只看新多出来的不符格（`--against` 翻转清单）。
+- 3a「与现役一致」低（漢書 82.7%，史記 99.96%）多半是库漂移：产物包是早期出的，那时本书没有自己的字形库，借来的库判 same 一律降成 unsure。比产物包里 3a 的 `db_fingerprint` 与这次的，库换了就是漂移，不是 bench 坏了。
+- 3d「放行格亮格率」不是误报率：多数亮格是真毛病（底纹、边框线、切笔），只是字认对了才放行。看未放行格对放行格的亮格率倍数（漢書 8.22% 对 0.43%，约 19 倍），可作人审排序佐证；门槛等整册金标再定。
+- 耗时：3a 开 CNN 相似度的书每进程先嵌入整库（史記 6.3 万刻例约 5 分钟），整册约 1 小时；3d 的 `cell_traits` 无页级并行，约 40 秒／页，整册 1.5–2.5 小时。都标 heavy，建议 `--job`。
+
+**事故格要固定进抽样和回归例**（脉经 1「千放成干」，cv #2238、dataset #194，CV4，收件箱 PR27）：bench 为压到 10 分钟只抽若干页，会漏掉事故格（脉经 1 缺省抽 25 页，抽样没抽到 24 页那格，bench 报 wrong_admit 0，其实全册放错 1），只靠抽样的「0」是假安心。
+1. 事故格存进 dataset `decide-bench/gate-cases/<书>-incidents.jsonl`：金标 `human`、曾放错的 `written`、`anchor`（原图框 bbox、页图 sha256、冻结包名）；没有 u 账的书格号只备查，重切分后按 bbox＋页图 sha 找。
+2. 类别：`wrong_admit_*`（不放行，或放行字＝金标才算过）；放对的对照 `keep_admit`（只报保住／被拦，被拦不算错，免得为保放行率去放松护栏）。
+3. decide-groups／decide 的 `--group-pages` 抽样固定加上这些例所在页（cv `decide_bench/run.py`），不占抽样名额；`guji bench run decide-guards --book <书 id>` 按书读例，页错误（`ok=false`）一并报。
+- 读含人裁的现行包时事故格是人裁字、必然过；真量放错要读**关人裁重跑**的产物。对位通道放错的修法是 seed_admit 书级 `group_flow_review_img_need`（缺省关，开了会把一批放对的格也拦成待审，先跑翻转清单再定）。
 
 ## 相关页
 
