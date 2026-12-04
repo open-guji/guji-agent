@@ -1,8 +1,8 @@
 ---
 step: 4a, 2b
-applies_to: cv 0.10.27 / manager 0.7.86
+applies_to: >=0.7.86
 updated: 2026-12-04
-source: 史記（988g3f0wsu）CV2 81 格看图表里的非截半真错，42:75:2、32:126:1
+source: cv 0.10.27 / manager 0.7.86；史記（988g3f0wsu）CV2 81 格看图表里的非截半真错，42:75:2、32:126:1
 ---
 
 # 用整列钉修「带进下格字顶」「末格吃版框线」：格号写数字；本机 cache 旧就从 border_detect 起跑，按新列图核

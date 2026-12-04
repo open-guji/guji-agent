@@ -1,3 +1,10 @@
+---
+step: 4a
+applies_to: all
+updated: 2026-12-04
+source: GM3 撤 AI 文意裁定实操 12-04
+---
+
 # 撤一条 AI 文意裁定（ctx_ruling）：先查对库和册号写法
 
 GM3 说「AI 判了某格要撤」时，裁定多半是 `kind=ctx_ruling`（`feedback/rulings/<批>.jsonl`，批名如 `llm-vis-…`），不是 `confirm`（`feedback/events/`）。
