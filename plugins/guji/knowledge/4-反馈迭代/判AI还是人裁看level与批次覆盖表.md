@@ -1,5 +1,5 @@
 ---
-step: 4b
+step: 4a
 applies_to: all
 updated: 2026-12-04
 source: 史記 398 条遗留 AI 网站票核对（GM2 12-04）；GM4 对照 cv `feedback/events.py` 整理

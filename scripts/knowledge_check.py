@@ -5,7 +5,7 @@
 import re
 from pathlib import Path
 
-STEPS = {f"{n}{c}" for n, cs in {"1": "abcdef", "2": "abcde", "3": "abc", "4": "abcde", "5": "ab"}.items() for c in cs}
+STEPS = {f"{n}{c}" for n, cs in {"1": "abcdef", "2": "abcde", "3": "abc", "4": "abcdef", "5": "ab"}.items() for c in cs}
 #: cv 自己的大步小步号（layout／cut／read／decide 的 2a…），写 `cv:cut-2d` 这类，免得与 GM 小步号撞（Book 12-03 定）
 CV_STEP = re.compile(r"^cv:(layout|cut|read|decide)(-\d[a-z])?$")
 FIELDS = ("step", "applies_to", "updated", "source")
@@ -67,7 +67,7 @@ def check_knowledge(root: Path):
                 errs.append(f"{rel}: frontmatter 缺 {f}")
         for s in filter(None, (x.strip() for x in fm.get("step", "").split(","))):
             if s not in STEPS and not CV_STEP.match(s):
-                errs.append(f"{rel}: 小步号 {s} 不合法（应为 1a–1f、2a–2e、3a–3c、4a–4e、5a–5b，cv 的写 cv:cut-2d 这类）")
+                errs.append(f"{rel}: 小步号 {s} 不合法（应为 1a–1f、2a–2e、3a–3c、4a–4f、5a–5b，cv 的写 cv:cut-2d 这类）")
         if fm.get("applies_to") and not APPLIES.match(fm["applies_to"]):
             errs.append(f"{rel}: applies_to「{fm['applies_to']}」格式不对（0.7.34、0.7.x、>=0.7.34 或 all）")
         if fm.get("updated") and not DATE.match(fm["updated"]):

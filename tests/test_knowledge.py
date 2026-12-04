@@ -21,7 +21,7 @@ class KnowledgeCheck(unittest.TestCase):
             return check_knowledge(root)
 
     def test_steps(self):
-        self.assertEqual(len(STEPS), 6 + 5 + 3 + 5 + 2)
+        self.assertEqual(len(STEPS), 6 + 5 + 3 + 6 + 2)
         self.assertIn("1f", STEPS)
         self.assertNotIn("1g", STEPS)
 

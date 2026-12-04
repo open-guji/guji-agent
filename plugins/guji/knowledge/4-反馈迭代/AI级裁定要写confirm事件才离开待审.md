@@ -1,5 +1,5 @@
 ---
-step: 4b
+step: 4a
 applies_to: all
 updated: 2026-12-02
 source: ZM 殿本 12-01；QTW 全唐文 12-02（GM4 收录）

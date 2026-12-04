@@ -1,5 +1,5 @@
 ---
-step: 4c
+step: 4a
 applies_to: 0.7.x
 updated: 2026-12-01
 source: ZM 殿本 12-01（落字四步原文，GM4 整理）；guji-manager #1462（F0／L0，GM2）

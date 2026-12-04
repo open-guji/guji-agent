@@ -1,5 +1,5 @@
 ---
-step: 4b
+step: 4a
 applies_to: all
 updated: 2026-12-04
 source: GM2 史記 13 条 AI 网站票撤回 12-04；GM4 对照 cv／manager 代码整理
