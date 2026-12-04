@@ -1,0 +1,5 @@
+{
+  "key": "layer",
+  "fields": ["layer", "updated", "source"],
+  "allowed": ["总则", "录入", "条目", "版本", "资源", "关联", "去重", "质检"]
+}

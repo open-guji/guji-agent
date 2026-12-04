@@ -1,7 +1,10 @@
-"""校验 plugins/guji/knowledge 下的经验页：frontmatter 四字段、小步号合法、相对链接不死。
+"""校验各插件 knowledge 下的经验页：frontmatter 必填字段、取值合法、相对链接不死。
+
+文本化（plugins/guji）用默认规则（step、applies_to、updated、source）；其余插件在 knowledge/_profile.json 里声明字段与取值（key、fields、allowed）。
 
 由 scripts/check.py 调用，也被 tests/test_knowledge.py 单测。规则的说明见 knowledge/README.md。
 """
+import json
 import re
 from pathlib import Path
 
@@ -47,11 +50,18 @@ def check_links(md: Path, text: str, root: Path):
     return errs
 
 
+def load_profile(root: Path):
+    """knowledge/_profile.json 存在就用它，没有就是文本化的默认规则。"""
+    f = root / "_profile.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None
+
+
 def check_knowledge(root: Path):
     """返回错误列表；root 是 knowledge 目录，不存在则不查。"""
     errs = []
     if not root.is_dir():
         return errs
+    profile = load_profile(root)
     for md in sorted(root.rglob("*.md")):
         rel = md.relative_to(root)
         text = md.read_text(encoding="utf-8")
@@ -61,6 +71,9 @@ def check_knowledge(root: Path):
         fm = frontmatter(text)
         if fm is None:
             errs.append(f"{rel}: 缺 frontmatter")
+            continue
+        if profile:
+            errs += check_profile_page(rel, fm, profile)
             continue
         for f in FIELDS:
             if not fm.get(f):
@@ -72,4 +85,18 @@ def check_knowledge(root: Path):
             errs.append(f"{rel}: applies_to「{fm['applies_to']}」格式不对（0.7.34、0.7.x、>=0.7.34 或 all）")
         if fm.get("updated") and not DATE.match(fm["updated"]):
             errs.append(f"{rel}: updated「{fm['updated']}」应为 YYYY-MM-DD")
+    return errs
+
+
+def check_profile_page(rel, fm, profile):
+    errs = []
+    for f in profile["fields"]:
+        if not fm.get(f):
+            errs.append(f"{rel}: frontmatter 缺 {f}")
+    key = profile["key"]
+    for v in filter(None, (x.strip() for x in fm.get(key, "").split(","))):
+        if v not in profile["allowed"]:
+            errs.append(f"{rel}: {key}「{v}」不合法（应为 {'、'.join(profile['allowed'])}）")
+    if fm.get("updated") and not DATE.match(fm["updated"]):
+        errs.append(f"{rel}: updated「{fm['updated']}」应为 YYYY-MM-DD")
     return errs
