@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""引文核对：Work.description.text 里的「…」引文，须能在本条 indexed_by 的文字里对上。
+"""引文核对：Work.description.text 里的「…」引文，须能在本条 indexed_by（及 emendated_by、annotated_by）的文字里对上。
 
 用法：python3 check_quotes.py --repo /path/to/book-index --ids-file ids.txt
       python3 check_quotes.py --repo ... --ids d59f9nn0ub5u d59f9nn0ub5w
@@ -34,7 +34,7 @@ def main():
         ps = glob.glob(os.path.join(a.repo, "Work", wid[-3], wid[-2], wid[-1], wid + "-*.json"))
         if not ps: print("找不到", wid); continue
         d = json.load(open(ps[0], encoding="utf-8"))
-        blob = norm(" ".join(" ".join(str(v) for v in e.values()) for e in d.get("indexed_by") or []))
+        blob = norm(" ".join(" ".join(str(v) for v in e.values()) for k in ("indexed_by", "emendated_by", "annotated_by") for e in d.get(k) or []))
         for q in re.findall(r"「([^」]+)」", (d.get("description") or {}).get("text", "")):
             if norm(q) not in blob:
                 bad += 1; print(f"{wid}\t{d['title']}\t对不上：{q}")
