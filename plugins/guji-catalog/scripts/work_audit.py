@@ -10,6 +10,8 @@
   --period   按 Work.period 取分母（`"period": "qin-han"`）；有 ripgrep 时秒级，没有就整库扫（慢）
   --ids / --ids-file   直接给分母
   --subtype  只看某 subtype（可多次）；--exclude-subtype 排除（如 article）
+  --section  只看 indexed_by 里任一条 section 以此开头的 Work（可多次，如 經部 史部 子部 集部；
+             明清等大朝代按部类切线用）
   --summary  打印按问题码的汇总
   --tsv      逐条问题写 TSV：id 题名 严重度 码 说明 证据
 
@@ -224,6 +226,7 @@ def main():
     ap.add_argument("--ids-file")
     ap.add_argument("--subtype", action="append")
     ap.add_argument("--exclude-subtype", action="append", default=[])
+    ap.add_argument("--section", action="append")
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--tsv")
     a = ap.parse_args()
@@ -248,6 +251,8 @@ def main():
         if a.subtype and w.get("subtype") not in a.subtype:
             continue
         if w.get("subtype") in a.exclude_subtype:
+            continue
+        if a.section and not any((e.get("section") or "").startswith(tuple(a.section)) for e in w.get("indexed_by") or []):
             continue
         works.append(w)
     books = repo.books_of([w["id"] for w in works])
