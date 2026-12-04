@@ -16,7 +16,7 @@ for v,xs in by.items():
         pg=int(x['a'].split(':')[0]);p=P[pg];cells=p['cells']
         col=x['a'].split(':')[1]
         same=[c for c in cells if c['a'].split(':')[1]==col]
-        same.sort(key=lambda c:c['box'][1])
+        pass  # 邻格按 cord cells 数组顺序取（夹注先 a 列后 b 列），不按 box.y 也不按 u 排（12-04 Book 定）
         i=[c['a'] for c in same].index(x['a']);t=same[i]['box']
         nb=same[max(0,i-1):i+2]
         x0=min(c['box'][0] for c in nb)-8;x1=max(c['box'][0]+c['box'][2] for c in nb)+8
