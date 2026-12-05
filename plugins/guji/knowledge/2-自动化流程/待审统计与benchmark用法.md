@@ -17,7 +17,7 @@ source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats�
 
 ## 一、pending-stats
 
-**命令**：`guji pipeline pending-stats --ws <中心库工作区 id> --text <书 ID> [--vols 21-30] --out <目录>`；`--prev <上一份 summary.json>` 看增减。`--ws`、`--text` 缺省指向殿本，别的书不写会查错书（把书 ID 填进 `--ws` 会返回 0 格，不是清零）。
+**命令**：`guji feedback pending-stats --ws <中心库工作区 id> --text <书 ID> [--vols 21-30] --out <目录>`；`--prev <上一份 summary.json>` 看增减。`--ws`、`--text` 缺省指向殿本，别的书不写会查错书（把书 ID 填进 `--ws` 会返回 0 格，不是清零）。
 
 **读什么**：manager 0.7.x 起读待审条目表里 open 且扣掉已有落定事件的格，即网站上看到的格数。开关：`--all-open` 不扣落定；`--legacy-files` 读旧的整张单（旧口径）。更早的版本读已撤的整张单，会报「待审 0 格」。
 
