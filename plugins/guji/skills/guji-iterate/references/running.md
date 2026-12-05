@@ -30,7 +30,7 @@
 | `guji pipeline iterate auto-round` | **直接写后台**「迭代轮次」 | `--dry-run` |
 | `guji pending-settle` | 只算 | `--apply`、`--sync` 才写 |
 | `guji pending-parity` | 只读，对账中心库 open 数与网站数 | — |
-| `guji-manager pending-stats`、`guji pipeline pending-stats` | 只读出报告（读库要读令牌；离线 `--from-dir` 不连库） | 写到 `--out` 目录，不写库；`--all-open`、`--legacy-files` 是旧口径 |
+| `guji-manager pending-stats`、`guji feedback pending-stats` | 只读出报告（读库要读令牌；离线 `--from-dir` 不连库） | 写到 `--out` 目录，不写库；`--all-open`、`--legacy-files` 是旧口径 |
 | `guji bench list／fetch／run／ab／guard／show` | 取资源到本机缓存、跑、写本地结果；`--publish` 才写中心库 | 不加 `--publish`；子命令和参数以 `guji bench -h` 为准；`run` 在小盘机器上要留意缓存空间 |
 | `guji pending notes <册> -w <工作区>`（manager ≥0.7.88） | 把最新 AI 摘要挂到开着的待审条目，幂等 | `--dry-run` |
 | `guji feedback collect --auto-h-batches／--new-votes-only`（≥0.7.86） | 前者把 H- 前缀手写人裁批并入落票；后者只收有新票的册（定时收单用） | `--dry-run` |
@@ -49,7 +49,7 @@
 
 | 命令 | 参数 |
 |---|---|
-| `guji pipeline pending-stats` | `--ws <中心库工作区 id>`、`--text <书 ID>` |
+| `guji feedback pending-stats` | `--ws <中心库工作区 id>`、`--text <书 ID>` |
 | `guji pipeline job submit` | `--book-id <书 ID>` |
 | `guji feedback swap …` | `--text-id <书 ID>` |
 
