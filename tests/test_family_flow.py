@@ -37,17 +37,17 @@ class T(unittest.TestCase):
             data = os.path.join(t, "data", "b"); work = os.path.join(t, "ws", "experiments", "family-x")
             os.makedirs(data + "/config/groups"); os.makedirs(work)
             old = json.dumps({"version": 1, "pairs": {"乙甲": {"tier": 1}}})
-            open(data + "/config/groups/pair_clf.json", "w").write(old)
-            open(work + "/pair_clf.new.json", "w").write(json.dumps({"pairs": {"乙甲": {"tier": 2}}}))
-            open(work + "/model.json", "w").write("{}")
+            open(data + "/config/groups/pair_clf.json", "w", encoding="utf-8").write(old)
+            open(work + "/pair_clf.new.json", "w", encoding="utf-8").write(json.dumps({"pairs": {"乙甲": {"tier": 2}}}))
+            open(work + "/model.json", "w", encoding="utf-8").write("{}")
             ff.DATA = os.path.join(t, "data")
             a = argparse.Namespace(ws=os.path.join(t, "ws"), work=work, wsid="b", force=False, with_family=True, dry_run=True)
             ff.stage_register(a, {"name": "x", "chars": ["甲", "乙"], "pair_clf_context": []})
-            self.assertEqual(open(data + "/config/groups/pair_clf.json").read(), old)
+            self.assertEqual(open(data + "/config/groups/pair_clf.json", encoding="utf-8").read(), old)
             self.assertFalse(os.path.exists(data + "/config/groups/family"))
             a.dry_run = False; a.with_family = False
             ff.stage_register(a, {"name": "x", "chars": ["甲", "乙"], "pair_clf_context": []})
-            self.assertEqual(json.load(open(data + "/config/groups/pair_clf.json"))["pairs"]["乙甲"]["tier"], 2)
+            self.assertEqual(json.load(open(data + "/config/groups/pair_clf.json", encoding="utf-8"))["pairs"]["乙甲"]["tier"], 2)
 
 
 if __name__ == "__main__":

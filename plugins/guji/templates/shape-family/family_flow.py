@@ -364,7 +364,7 @@ def stage_register(a, spec):
     new_clf = f'{work}/pair_clf.new.json'; old_clf = f'{dst}/pair_clf.json'
     chars = spec['chars']; merged = None
     if os.path.exists(new_clf):
-        new = json.load(open(new_clf)); old = json.load(open(old_clf)) if os.path.exists(old_clf) else None
+        new = json.load(open(new_clf, encoding='utf-8')); old = json.load(open(old_clf, encoding='utf-8')) if os.path.exists(old_clf) else None
         if old:
             osm, nsm = str(old.get('sim_model') or '').lower(), str(new.get('sim_model') or spec.get('sim_model') or '').lower()
             if osm and nsm and not (osm.startswith(nsm) or nsm.startswith(osm)):
