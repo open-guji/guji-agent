@@ -24,7 +24,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 | 看图方法（cv 3b glyph_near） | CV3 | 跑 `handling.methods` 允许的方法（HOG、IDS、几何量、cnn_small、family_clf…） | `handling.methods`，书配置组键 |
 | 定字收尾（cv seed_admit 字组流程 → char_decide） | CV4 | 补放 lift／联合判 joint／复核 review；暂归一兜底；放或送审，给原因 | `handling.action/context/aspect`、书配置 `seed_admit.*` 开关 |
 | 2d 形近字（非 AI） | **GM2** | 新书迁移、定组、刻形模板、陪衬字、升档 | 见 [references/stages.md](references/stages.md) |
-| 3a 文意 | GM3 | 规则→缓存→大模型；放行闸 | `release_gate`（A 档、多数票档、千干两层） |
+| 3a 文意 | GM3 | 规则→缓存→大模型；放行闸 | `release_gate`（A 档、多数票档） |
 | 4a 网站待审 → 人裁事件 | **GM4** | 从待审格挖字对、单边倒批裁、写事件、回灌 | 待审原因 Z01–Z07、N01、H01、V01–V02 |
 | 4c／4d | GM4 | 字形库自检、参校复核；样本回流字族 | — |
 
