@@ -1,0 +1,61 @@
+---
+name: guji-near-groups
+description: 形近字组（形近字、异体字、字族、混用字组）在各步怎么处理的总入口：2d 非 AI 判法、3a 文意、4a 从待审格挖字对、登记表与书配置开关、聚类—标注—训练分类器流水、码位结局、单边倒对批裁。用户说"形近字""形近字组""字组""字族""异体对""己已巳／日曰／千干""没登记的字对""聚类定名页""训分类器""pair_clf""family""单边倒""前移登记"时用。GM2（第二步）与 GM4（第四步）共用；只属某一步的做法在各自 knowledge 页。
+---
+
+# 形近字组怎么处理（GM2、GM4 共用）
+
+本 skill 只写**判断顺序、设置在哪、该走哪条路**。规格以 cv `doc/4-定字/字组/`（方法论、登记表）、manager `doc/参考/`、`wiki/自动化流程/` 为准，这里链回去不抄。
+
+## 先问三问（换书不变，Sheldon 定）
+
+1. **同义还是不同义？** 把这一格换成另一个字，句意变不变。不变＝同义异体（`variant`，**按刻形录**）；变＝不同义形近（`near`，**按文意定**）。通假、古今字算不同义。
+2. **刻形分不分得开？** 可分（有规律）／偶尔可分（`partial`，先看图、看不清回文意）／混用（`mixed`，图上不可能分，只按文意，**新增混用组要用户拍板**）。
+3. **有没有可信的参照？** 参校本（整理本）在这对字上可不可信要按书、按对用金标打分；日曰、己已巳**不参考整理本**。
+
+红线：零错优先，没把握就弃权送人审；**不同义的字绝不归一**；同义拆不开才有码位结局（照录刻形／真归一／暂归一／按参校本取字）。详见 cv [方法论总览](https://github.com/open-guji/open-guji-cv/blob/dev/doc/4-定字/字组/方法论/README.md)。
+
+## 一格形近字在各步经过哪里
+
+| 阶段 | 谁 | 在做什么 | 读哪些设置 |
+|---|---|---|---|
+| 登记 | CV4（handling）、CV3（看图方法）、用户（混用、码位） | 定组成员、类型、处理方式 | `registry.json`、`handling.json`、`wenyi.json`、`shape_pairs.json`；中心库 `codepoints.yaml`、书级 `pair_clf.json` |
+| 字形匹配（cv glyph_match，含 `pair` 阶段） | CV3 | 按对分类器给 lean／证据，档 3 且 `final:true` 才直接定字 | 书配置 `glyph_match.stages.pair` |
+| 看图方法（cv 3b glyph_near） | CV3 | 跑 `handling.methods` 允许的方法（HOG、IDS、几何量、cnn_small、family_clf…） | `handling.methods`，书配置组键 |
+| 定字收尾（cv seed_admit 字组流程 → char_decide） | CV4 | 补放 lift／联合判 joint／复核 review；暂归一兜底；放或送审，给原因 | `handling.action/context/aspect`、书配置 `seed_admit.*` 开关 |
+| 2d 形近字（非 AI） | **GM2** | 新书迁移、定组、刻形模板、陪衬字、升档 | 见 [references/stages.md](references/stages.md) |
+| 3a 文意 | GM3 | 规则→缓存→大模型；放行闸 | `release_gate`（A 档、多数票档、千干两层） |
+| 4a 网站待审 → 人裁事件 | **GM4** | 从待审格挖字对、单边倒批裁、写事件、回灌 | 待审原因 Z01–Z07、N01、H01、V01–V02 |
+| 4c／4d | GM4 | 字形库自检、参校复核；样本回流字族 | — |
+
+每个阶段的设置项、取值和开关详表：[references/stages.md](references/stages.md)。
+
+## 遇到一个字对，走哪条路
+
+1. **先排除假形近**：库认不出、库里 0 例、切分坏、参校缺字或异文，不是字组问题，回 2b／2c／4d。脚本 [`templates/near-groups/pending_near_scan.py`](../../templates/near-groups/pending_near_scan.py) 会先分出这类（F）。
+2. **查登记**：在登记表里（R 类）→ 查为什么没放（action=evidence、`handling_read` 没开、分类器档位不够、入口被陪衬字挡、闸没过）；不在（U 类）→ 按三问定类。
+3. **按类选办法**：分类与每类对策见 [references/classify.md](references/classify.md)。最常用的一条是**聚类—标注—训练**：[references/cluster-label-train.md](references/cluster-label-train.md)；其余办法（码位结局、照录参校、`follow_ref_seen`、几何量、文意两路、单边倒批裁、回头重判）见 [references/other-methods.md](references/other-methods.md)。
+4. **上线前验证**：金标只收人裁事件（`level=human`，后写盖先写，用 `u` 解析现行格号）；按册留出 0 错；再抽 30 格（不足全抽）≥1 倍原图逐格看 0 错。
+5. **登记与回灌**：改登记表或书配置；v0.1 之后的册不重跑，走待审单事件改字；下一波册直接生效。
+
+## GM2 与 GM4 分工
+
+| | GM2（第二步，出 v0.1 前） | GM4（第四步，v0.1 后） |
+|---|---|---|
+| 入口 | 跑批后的 `groups status`、`pending-stats`、人裁 `promote mine` | 网站开着的待审格、读者／用户票、单边倒对表 |
+| 特有做法 | 新书迁移逐项判断、陪衬字、本书刻形模板、跑批开头重建 `pair_clf` 看升降档 | 待审格挖字对（[4a 页](../../knowledge/4-反馈迭代/形近字组-从待审格分析.md)）、批裁事件、多数票档写事件、前移登记、波末三张表 |
+| 共用 | 三问、登记表、聚类—标注—训练流水、验证门槛、写事件与推库规矩（本 skill） | 同左 |
+
+改书配置开关（开 `pair`、`final:true`、`handling_read`、`follow_ref_variants` 等）先问用户；改登记表走 cv PR（CV4/CV3 审）。
+
+## 必须停下来问用户
+
+- 新增混用组、码位真归一／暂归一、改书配置开关、放宽放行门槛。
+- 要用户大量标注才拆得开的：先暂归一或留人审，不要求大量标注（Sheldon 10-25）。
+- 个别一两格：不问，保守处理，拿不准就撤回让人在网站再审（用户 12-04）。
+
+## 相关
+
+- cv：[方法论](https://github.com/open-guji/open-guji-cv/blob/dev/doc/4-定字/字组/方法论/README.md)、[登记表规范](https://github.com/open-guji/open-guji-cv/blob/dev/doc/4-定字/字组/README.md)、[形近字组登记表 near_groups/2](https://github.com/open-guji/open-guji-cv/blob/dev/doc/3-识字/形近字组登记表.md)
+- manager：[待审原因](https://github.com/open-guji/guji-manager/blob/dev/doc/参考/待审原因/README.md)（[Z 类梳理](https://github.com/open-guji/guji-manager/blob/dev/doc/参考/待审原因/Z类梳理.md)、[N01](https://github.com/open-guji/guji-manager/blob/dev/doc/参考/待审原因/near_form_guard/README.md)）、[5a 形近字对分类器](https://github.com/open-guji/guji-manager/blob/dev/doc/参考/5a形近字对分类器.md)、[形近字对归属表](https://github.com/open-guji/guji-manager/blob/dev/doc/参考/形近字对归属表.md)、[guji family](https://github.com/open-guji/guji-manager/blob/dev/doc/2-自动化流程/形近字族命令.md)、[AI 放行规则](https://github.com/open-guji/guji-manager/blob/dev/doc/3-文意与知识/AI放行规则.md)
+- 本仓：[2d 实战经验](../../knowledge/2-自动化流程/实战经验-2d-形近字.md)、[形近字迁移框架](../../knowledge/2-自动化流程/形近字迁移框架.md)、[形近字族建库训练与聚类定名页](../../knowledge/2-自动化流程/形近字族建库训练与聚类定名页.md)、[形近字族流程（4d）](../../knowledge/4-反馈迭代/形近字族流程.md)、[混用字组规则](../../knowledge/3-文意与知识/混用字组规则.md)、[人标页设计规则](../../knowledge/4-反馈迭代/人标页设计规则.md)

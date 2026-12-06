@@ -22,7 +22,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 2a 跑一轮 | 钉版本、交单、取包比对、闸、标 main、收尾、派活 | `job precheck／submit／show`、`products pack／diff`、`round-check`、`pending-stats`、`bench`（以 `guji <步> commands` 为准） | `guji-iterate` 的 `references/rounds.md` |
 | 2b 切分 | 修切分、对位、页钉位 | `seg check／gate／premain／pin` | 同上 |
 | 2c 少见字入库 | 少见字快审、人裁进字形库、快照钉号 | `review-pages`、`triage`、`events route`、`glyph-db snapshot／pin-verify` | 同上 |
-| 2d 形近字 | 非 AI 的形近字判法 | `groups`、`promote mine`、`pair-attr` | 同上 |
+| 2d 形近字 | 非 AI 的形近字判法 | `groups`、`promote mine`、`pair-attr`、`family` | 同上；形近字组各步怎么处理用 `guji-near-groups` |
 | 2e 出 v0.1 | 判停、收口单、导入 book-text | `guji launch prepare --gate-only`、`close-check --tier rough`、`guji land` | 同上 |
 | **第三步 文意与知识** | | `guji text` | `guji-step3-text`；规格 `doc/3-文意与知识/README.md` |
 | 3a 文意判字 | AI 读文意判日曰、己已巳等 | `guji text final-review …`、`rulings-hits` | 同上 |
@@ -39,7 +39,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 5a 导出 | 逐列文本、guji-format、维基文库、重排 | `guji output export md／format／wikisource／reflow` | 同上 |
 | 5b 对勘报告 | 与整理本对勘 | `guji output collation-report` | 同上 |
 
-按状态找 skill：整本新书从立项到出 v0.1 用 `guji-new-book`；出 v0.1 前一轮一轮降人审、v0.1 之后压待审（不重跑、改走待审单）、用 pending-stats 与 benchmark 驱动迭代、收单换包、冲 1.0、1.0 之后的修订用 `guji-iterate`；只想知道一件事归哪一步、查命令，留在本页。
+按状态找 skill：整本新书从立项到出 v0.1 用 `guji-new-book`；出 v0.1 前一轮一轮降人审、v0.1 之后压待审（不重跑、改走待审单）、用 pending-stats 与 benchmark 驱动迭代、收单换包、冲 1.0、1.0 之后的修订用 `guji-iterate`；形近字、异体字、字族、混用字组在哪一步怎么处理（2d、3a、4a 都涉及）用 `guji-near-groups`；只想知道一件事归哪一步、查命令，留在本页。
 
 ## 怎么查
 
