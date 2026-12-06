@@ -4,20 +4,19 @@
 
 ## 1. 登记（一次定，多步共读）
 
-**真源口径（CV3 12-06）**：形近字组表的真源是 cv 仓 `config/near_groups/` 下的**输入表**：`registry.json`、`near_groups.json`、`shape_pairs.json`（刻形字对，**新成员最干净的入口**，如 cv #2694）、`type_override.json`、`handling.json`、`wenyi.json`。`v2.json` 是生成物，**不要直接改**；改了输入表后跑 `scripts/build_near_groups_v2.py`（`--check` 校验）。读口 `open_guji_cv/groups/near_registry.py`。类型只分 `variant`／`near` 两类。**改组表一律 `send.py CV3` 提**，不自己改；单格判定走网站待审。
-
+**真源口径（CV3 12-06，对 cv dev 0856b45 核过）**：形近字组表的真源是 cv 仓的**输入表**，`config/near_groups/v2.json` 是生成物，**不要直接改**。输入表有：`config/near_groups/` 下的 `registry.json`、`shape_pairs.json`（刻形字对，**新成员最干净的入口**，如 cv #2694）、`type_override.json`、`handling.json`、`wenyi.json`；`config/` 下的 `near_groups.json`、`near_groups_drop.tsv`、`confusable_font_degraded.json`、`confusable_human.json`；`config/ids/` 两张形近对表；`config/dicts/variants.pairkind.tsv`、`config/hanzi/core/edges.tsv`。改了任何一张都要重跑 `scripts/build_near_groups_v2.py`（`--check` 校验）。读口 `open_guji_cv/groups/near_registry.py`。类型到 v2 只分 `variant`／`near` 两类。**改组表一律 `send.py CV3` 提**，不自己改；单格判定走网站待审。
 
 | 文件 | 在哪 | 管什么 | 谁改 |
 |---|---|---|---|
-| `config/near_groups/registry.json` | cv 仓 | 185 个注册组的成员、类型（`variant`／`near`，旧名 `near_form` 读成 near）、`veto_pairs` 否决对 | CV4，改了同步 `registry.py` 的 `DATA_SHA` |
-| `config/near_groups/handling.json` | cv 仓 | 每组处理方式：`methods`（允许的看图方法，`[]`＝不做字形区分）、`context`（收尾走不走文意）、`aspect`（宽高比一路）、`action`（`admit` 可放行／改字，`evidence` 只出证据）、`threshold` | CV4；`methods` 的方法实现归 CV3 |
+| `config/near_groups/registry.json` | cv 仓 | 格式 `flow_groups/1`：185 个注册组的成员、类型（这里仍写 `variant` 141／`near_form` 44，到 v2 才统一为 `near`）、`veto_pairs`／`veto_pair_groups` 否决对 | CV4，改了同步 `registry.py` 的 `DATA_SHA` |
+| `config/near_groups/handling.json` | cv 仓 | 只列约 25 组人定覆盖，其余按 `default_handling` 生成（组里有 flow 看图解法或 ADMIT_METHODS——cnn_small、rr/wu/hou/part/pair_shape、book_knn——就是 `admit`，否则 `evidence`）。每组处理方式：`methods`（允许的看图方法，`[]`＝不做字形区分）、`context`（收尾走不走文意）、`aspect`（宽高比一路）、`action`（`admit` 可放行／改字，`evidence` 只出证据）、`threshold` | CV4；`methods` 的方法实现归 CV3 |
 | `config/near_groups/v2.json` | cv 仓（**生成物，只读**） | 上面两份加字体形近表、人裁表、IDS 形近表合成的登记表，625 组／578 对；每对带 `dict.class`（same／veto／one／related／none）和 `scope` | `scripts/build_near_groups_v2.py` 生成，`python -m open_guji_cv.groups.catalog` 刷新总表与组卡 |
 | `config/near_groups/shape_pairs.json` | cv 仓 | 刻形判法字对；新成员先加这里（要进 `guji family` 的族，成员两两须在登记表里） | CV3 |
-| `config/near_groups/near_groups.json`、`type_override.json` | cv 仓 | 字对来源表、类型覆盖 | CV3 |
+| `config/near_groups.json`（剔除 `config/near_groups_drop.tsv`）、`config/near_groups/type_override.json` | cv 仓 | 字对来源表、类型覆盖 | CV3 |
 | `config/near_groups/wenyi.json` | cv 仓 | 混用字组登记：`wenyi_kind`（mixed 只按文意、进 A 档；partial 先看图）、`layer`（global／series／book／vol，低层盖高层）、`human_page`、`uncertain`（human／llm_majority） | **新增混用组要用户拍板** |
 | `config/codepoints.yaml` | 中心库 | 同义异体的码位结局（照录刻形、真归一、暂归一） | 逐对用户点头；定了还要建 `cp_*` 码位组 |
 | `config/groups/pair_clf.json` | 中心库数据目录（书级） | 按对分类器：每对 tier（0 借／1 起步／2 可用／3 终判／context 归文意）、权重、`p_min`；`context` 人定归文意名单（己已 已巳 己巳 日曰 千干 天夭） | 重建见 cluster-label-train.md；退档拒绝登记 |
-| `config/groups/pair_attribution.yaml` | 中心库 | 一对字归刻形／文意／暂归一的总表（`guji pipeline pair-attr show|check`） | 人定；**还没有任何一步读它**，现在只做一致性校验 |
+| `config/groups/pair_attribution.yaml` | 中心库 | 一对字归刻形／文意／暂归一的总表（`guji pipeline pair-attr show|check`） | 人定。seed_admit 的 `pair_form`（缺省关；全唐文开着）读它（`groups/pair_attr.py`）：分类器给了字、这对又归刻形时改放那个字；**只有 `variant: true` 的对自动改字**，异字对只记证据 |
 | `config/groups/<组>/` | cv 仓或数据目录 | 文意规则 `rules.yaml`、L2 提示词 `prompt.md`、IDS 模板 `ids_bank.json`、本书 HOG 模板 `ids/<组>.json`、U-Net | 各组卡写怎么生成；数据目录的优先于仓里 |
 
 ## 2. cv 管线里
@@ -29,7 +28,7 @@
 - 只跑 `handling.methods` 允许的方法：`cnn_small`（官宫宮）、`rr_shape`（入人八）、`wu_shape`（嗚鳴）、`hou_shape`、`part_shape`（剌刺）、`pair_shape`（大太、王玉、還遺）、`book_knn`（门族、辶族）、`stroke_veto`（于千子干）、`flow_shape`、`pair_clf`、`group_disc`、`family_clf`（K 类＋他，隷组、寇𡨥；**只出证据、不放字**）。书级不许放宽 `methods`。放不放行归收尾（cv 4d，CV4）。
 
 **定字收尾 seed_admit 字组流程 → char_decide**
-- 三种模式：补放 `lift`、联合判 `joint`、复核 `review`。`action=admit` 的组看图结论过门槛可放；`evidence` 只出证据送审。**`handling.action` 要书配置开 `seed_admit.handling_read` 才生效**（全唐文没开，单改 handling 是空操作，CV3 12-05 查明）。
+- 三种模式：补放 `lift`、联合判 `joint`、复核 `review`。`action=admit` 的组看图结论过门槛可放；`evidence` 只出证据送审。`admit` 是现役行为，不用开任何开关；`handling_read` 只让 `evidence`、`context=false`、`aspect=false`、`methods` 限制这几种**收紧**生效，开它还必须同时开 `group_decision.enabled`。
 - 常用书级开关（缺省都不开或空，开了进参数指纹）：
 
 | 开关 | 做什么 | 例 |
@@ -40,7 +39,7 @@
 | `follow_ref_variants` | 整本书同义异体按参校本取字（只限高置信参校本） | 史記开，殿本不能开 |
 | `group_flow_abstain_ref_ok` | 同义组全弃权且放行字＝整理本时不降审等 | 史記 [jys, zh]（仅同义异体，红线同上） |
 | `follow_ref_seen`＋`_conflict` | 字形本来一样、只是码位不同的对按整理本字 | 殿本 七=𠤎 |
-| `handling_read` | 让 `handling.action` 生效 | 各书按需开 |
+| `handling_read`（须同开 `group_decision.enabled`） | 让 handling 里的收紧项（evidence、context/aspect 关、methods 限制）生效 | 各书按需开 |
 | `final_pairs`（cv #2610） | 人定可在 5a 直接放的对 | 隷组暂不放 |
 | `family_clf: {path, group, sim}` | 挂字族 K 类分类器 | 全唐文 隷、寇𡨥 |
 

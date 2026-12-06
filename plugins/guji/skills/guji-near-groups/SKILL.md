@@ -33,7 +33,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 ## 遇到一个字对，走哪条路
 
 1. **先排除假形近**：库认不出、库里 0 例、切分坏、参校缺字或异文，不是字组问题，回 2b／2c／4d。脚本 [`templates/near-groups/pending_near_scan.py`](../../templates/near-groups/pending_near_scan.py) 会先分出这类（F）。
-2. **查登记**：在登记表里（R 类）→ 查为什么没放（action=evidence、`handling_read` 没开、分类器档位不够、入口被陪衬字挡、闸没过）；不在（U 类）→ 按三问定类。
+2. **查登记**：在登记表里（R 类）→ 查为什么没放（action=evidence、书没跑到看图证据、分类器档位不够或 final 没开、入口被陪衬字挡、放行闸没过）；不在（U 类）→ 按三问定类。
 3. **按类选办法**：分类与每类对策见 [references/classify.md](references/classify.md)。最常用的一条是**聚类—标注—训练**：[references/cluster-label-train.md](references/cluster-label-train.md)；其余办法（码位结局、照录参校、`follow_ref_seen`、几何量、文意两路、单边倒批裁、回头重判）见 [references/other-methods.md](references/other-methods.md)。
 4. **上线前验证**：金标只收人裁事件（`level=human`，后写盖先写，用 `u` 解析现行格号）；按册留出 0 错；再抽 30 格（不足全抽）≥1 倍原图逐格看 0 错。
 5. **登记与回灌**：改登记表或书配置；v0.1 之后的册不重跑，走待审单事件改字；下一波册直接生效。
@@ -46,7 +46,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 | 特有做法 | 新书迁移逐项判断、陪衬字、本书刻形模板、跑批开头重建 `pair_clf` 看升降档 | 待审格挖字对（[4a 页](../../knowledge/4-反馈迭代/形近字组-从待审格分析.md)）、批裁事件、多数票档写事件、前移登记、波末三张表 |
 | 共用 | 三问、登记表、聚类—标注—训练流水、验证门槛、写事件与推库规矩（本 skill） | 同左 |
 
-改书配置开关（开 `pair`、`final:true`、`handling_read`、`follow_ref_variants` 等）先问用户；改组表一律 `send.py CV3` 提（真源是 cv `config/near_groups/` 输入表，`v2.json` 是生成物不直接改；新成员先进 `shape_pairs.json`）；`guji family` 不改组表。
+改书配置开关（开 `pair`、`final:true`、`handling_read`＋`group_decision`、`follow_ref_variants` 等）先问用户；改组表一律 `send.py CV3` 提（真源是 cv `config/near_groups/` 输入表，`v2.json` 是生成物不直接改；新成员先进 `shape_pairs.json`）；`guji family` 不改组表。
 
 ## 必须停下来问用户
 

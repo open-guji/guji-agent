@@ -61,7 +61,7 @@
 1. **人裁事件**：`family_flow.py emit --cluster` 写 H- 批事件（`level=human`、`channel=console`、带 `anchor.u`）；对账「标签数 vs 已写事件数」补漏（寇𡨥 曾漏 35 格）。金标当天进 open-guji-dataset。推库前 `db pull`＋`push --dry-run`（无成批删除），推后读回。
 2. **pair_clf**：`guji family register <书> <族>` 只把本族的对并进现行 `pair_clf.json`；**任一对退档就拒绝（exit 1）**。只用新金标重建样本会变少、会退档（隷隸 档 2→归文意），先补旧刻例再建。
 3. **family_clf**：书配置挂 `family_clf: {path, group, sim}`，先只出证据。
-4. **放字**：先 `action=evidence`；decide-bench 放错 0（CV4）后改 `admit`，书配置开 `handling_read`；或进 `final_pairs`。这两步是书配置开关，先问用户。
+4. **放字**：先 `action=evidence`；decide-bench 放错 0（CV4）后改 `admit`（`admit` 是现役行为，不用另开开关）；或进 `final_pairs`／`pair.final`。书配置开关先问用户。
 5. **回灌**：已出 v0.1 的册不重跑。分类器给字、与现行字不同、把握过门槛的格：抽 30 格看图 0 错后，按事件改字（level 如实写，不冒充人裁）；没过的出页让人点。下一波册跑包时直接生效。
 
 ## 五、每段的验收数
