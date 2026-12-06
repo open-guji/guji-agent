@@ -36,7 +36,11 @@
 - 给用户的页走 Book 排队，每批 ≤15 分钟；在消息里写清格数、类数和预计时间。
 - **重新聚类后必须重新出页再发**：`guji family` 用 `cluster_id`／`page_cluster_id` 卡住（不一致 exit 3）。12-06 曾把旧页当新页发，用户全点了「都不是」。
 
-**网站入口（12-06 接口草案，Web 已同意，「清理第四步文档」线定稿；上线前以那边为准）**：网站「按簇批量判」读 `clusters.json`（`{key, label, options, cells:[{key, u, img}]}`），用户在网站上一簇点一次、点红剔除个别格；票进 `web_inbox`，`kind=cluster_vote`，键 `cl:<书>:<族>:<簇>:<voter>`，`payload={choice, excluded:[u…]}`；manager 一条命令按 `u` 落人裁事件。上线后聚类定名优先走网站（不用发 artifact、不用 `declare_capabilities`），`items.json` 转 `clusters.json` 时每格必须带 `u`。
+**网站入口：按簇批量判（定稿 ai-team `domain/GM/GM2/family-votes定稿-2026-12-06.md`，GM2 实现，排在寇𡨥试跑后；以定稿为准）**
+- `guji family cluster` 出 `clusters.json`：顶层 `cluster_id`（同 `family_state.json`）、`book`、`family`、`clusters:[{key,label,options,n,cells:[{book,key,u,img}]}]`；`cells` 只放页上展示的格（每簇 ≤48），其余格不写事件；没有 `u` 的格不上页。
+- 网站票 `kind=cluster_vote`，键 `cl:<书>:<族>:<cluster_id>:<簇>:<voter>`，`payload={choice, excluded:["册#u",…]}`；`choice` 须是该簇 `options` 之一；`cluster_id` 对不上＝旧簇票作废（exit 3）。
+- 落事件：`guji family votes <书> <族> --from-inbox [--dry-run]`（校验→dry-run→写→读回）。只认会员票和用户本人号；事件 `level=human`、`channel=web`、`by` 写原 voter、`source=family_cluster_vote`。同一 voter 取最后一票；已落库后改票不自动撤事件，只列「需人裁作废」清单。读 web_inbox 复用 GM4 的 `--from-inbox` 读函数。
+- 上线后聚类定名优先走网站；artifact 页只作过渡。
 
 收票（artifact 页）：`family_flow.py ingest --picks picks.json [--outs out.json]` → `gold_cluster.json`（选了本族字的类）＋`remix.json`（混杂类和点红的格）。混杂类用 `cluster --remix`（小 k 重聚，类名前缀 R）再出一页。
 
