@@ -19,7 +19,7 @@
 
 规矩：标签只收独立证据（人点名的聚类、人逐格选字）；分类器自己的输出不回收。
 """
-import argparse, collections, datetime, glob, json, math, os, shutil, subprocess, sys
+import argparse, collections, datetime, glob, json, math, os, re, shutil, subprocess, sys, zlib
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -152,7 +152,7 @@ def stage_scan(a, spec):
 
 def stage_cluster(a, spec):
     """无金标候选格 → 嵌入 → kmeans(k≈n/12) → 每类 8 典型＋4 离群 → items.json（页型 pair_whitelist，每类自带选项＝本族字＋混杂＋都不是）。
-    预选 pre＝最近金标类心的字。再用 `guji review-pages build pair_whitelist --items items.json --book 995ejelvk0 --out page.html` 出页。"""
+    预选 pre＝最近金标类心的字。再用 `guji review-pages build pair_whitelist --items items.json --book <文本id> --out page.html` 出页。"""
     ws, work, droot = paths(a, spec)
     from sklearn.cluster import KMeans
     gold = json.load(open(f'{work}/gold.json'))
@@ -179,6 +179,7 @@ def stage_cluster(a, spec):
     json.dump({it['key']: [t[0] for t in it['tiles']] for it in items}, open(f'{work}/clusters_shown.json', 'w'), ensure_ascii=False)
     json.dump({ids[i]: f'类{km.labels_[i] + 1:02d}' for i in range(len(ids))}, open(f'{work}/cl_map.json', 'w'), ensure_ascii=False)
     print('聚类', len(items), '类，候选', len(ids), '→ items.json、cl_map.json')
+    print(f'下一步：guji review-pages build pair_whitelist --items {work}/items.json --book {a.text or a.wsid} --out {work}/page.html --per-page 3')
 
 
 def embed(work, src, dst, cvroot):
@@ -198,10 +199,18 @@ def stage_outsiders(a, spec):
     o = spec.get('outsiders') or {}
     chars = [c for c in o.get('chars', []) if c not in spec['chars']]
     db = sqlite3.connect(f'{ws}/output/glyph.db'); ids, bits = [], []
+    vol_of = {}   # source_id → 册号（留出折按册号%5，不用字符串哈希：哈希每个进程不同，留出不可复现，GM4 12-06）
+    try:
+        for sid, vol in db.execute('select source_id, volume from sources'):
+            m = re.search(r'\d+', str(vol or ''))
+            if m: vol_of[sid] = int(m.group())
+    except Exception as e:
+        print('警告：读不到 sources.volume，他类样本折用 crc32(instance_id)%5（可复现，但不是册号%5）:', e)
     for c in chars:
-        rows = db.execute("select instance_id,patch_png from instances where label=? and label_status='human' limit ?", (c, o.get('per_char', 12))).fetchall()
-        for iid, png in rows:
-            ids.append('X:' + iid + ':' + c); bits.append(normalize_patch(np.array(Image.open(io.BytesIO(png)).convert('L'))))
+        rows = db.execute("select instance_id,patch_png,source_id from instances where label=? and label_status='human' limit ?", (c, o.get('per_char', 12))).fetchall()
+        for iid, png, sid in rows:
+            v = vol_of.get(sid)
+            ids.append(f'X:v{v}:' + iid + ':' + c if v is not None else 'X:' + iid + ':' + c); bits.append(normalize_patch(np.array(Image.open(io.BytesIO(png)).convert('L'))))
         print(c, len(rows))
     if not ids: print('no outsiders'); return
     np.savez_compressed(f'{work}/cells_out.npz', ids=np.array(ids), bits=np.packbits(np.stack(bits).astype(bool), axis=1))
@@ -209,6 +218,12 @@ def stage_outsiders(a, spec):
 
 
 # ───────────── train ─────────────
+def _out_fold(i):
+    """他类样本的留出折：带来源册号（X:v<册>:…）取 册号%5，与本族格口径一致；没册号的旧嵌入用 crc32%5（跨进程稳定）。"""
+    m = re.match(r'X:v(\d+):', i)
+    return int(m.group(1)) % 5 if m else zlib.crc32(i.encode('utf-8')) % 5
+
+
 def stage_train(a, spec):
     ws, work, droot = paths(a, spec)
     from sklearn.linear_model import LogisticRegression
@@ -224,7 +239,7 @@ def stage_train(a, spec):
     if os.path.exists(f'{work}/emb_out.npz'):
         zo = np.load(f'{work}/emb_out.npz')
         for i, e in zip(zo['ids'], zo['E']):
-            X.append(e); y.append(len(classes)); fold.append(abs(hash(str(i))) % 5); allid.append(str(i))
+            X.append(e); y.append(len(classes)); fold.append(_out_fold(str(i))); allid.append(str(i))
     X = np.array(X); y = np.array(y); fold = np.array(fold); names = classes + ['他']
     C = float(os.environ.get('LR_C', '16')); P = np.zeros((len(y), len(names)))
     for f in range(5):
@@ -236,7 +251,8 @@ def stage_train(a, spec):
     hard = wrong & (pred != len(classes))
     lo = lambda p: math.log(p / (1 - p + 1e-12))
     worst = conf[hard].max() if hard.any() else 0
-    p_min = max(0.98, 1 / (1 + math.exp(-(lo(min(worst, 1 - 1e-6)) + 1)))) if hard.any() else 0.98
+    p_floor = float(spec.get('p_min', 0.98))
+    p_min = max(p_floor, 1 / (1 + math.exp(-(lo(min(worst, 1 - 1e-6)) + 1)))) if hard.any() else p_floor
     give = (conf >= p_min) & (pred < len(classes))
     held = {'n': int(len(y)), 'classes': names, 'err_hard': int(hard.sum()), 'give': int(give.sum()), 'give_err': int((give & wrong).sum()), 'p_min': round(p_min, 4),
             'per_class': {c: {'n': int((y == i).sum()), 'recall': round(float(((pred == y) & (y == i)).sum() / max(1, (y == i).sum())), 3), 'give': int(((y == i) & give).sum())} for i, c in enumerate(names)}}
@@ -307,7 +323,8 @@ def stage_register(a, spec):
         o = json.load(open(old_clf))['pairs']; n = json.load(open(new_clf))['pairs']; rank = lambda t: -1 if t == 'context' else int(t)
         bad = [k for k in n if k in o and rank(n[k]['tier']) < rank(o[k]['tier'])]
         if bad:
-            print('拒绝登记 pair_clf：这些对比现行版退档（样本比现行少，多半是 gold 没带齐旧刻例）:', bad, '——补齐标签后重建，或 --force'); new_clf = None
+            print('拒绝登记 pair_clf：这些对比现行版退档（样本比现行少，多半是 gold 没带齐旧刻例）:', bad, '——补齐标签后重建，或 --force', file=sys.stderr)
+            sys.exit(1)   # 非零退出，不拷任何文件（GM2 12-06：guji family register 靠它判退档）
     for src, name in ((new_clf, 'pair_clf.json'), (f'{work}/model.json', f'family/{spec["name"]}.json') if a.with_family else (None, '')):
         if src and os.path.exists(src):
             os.makedirs(os.path.dirname(f'{dst}/{name}'), exist_ok=True); shutil.copy(src, f'{dst}/{name}'); print('copied', name)
@@ -319,7 +336,7 @@ STAGES = {'gold': stage_gold, 'scan': stage_scan, 'cluster': stage_cluster, 'cro
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('stage', choices=list(STAGES)); ap.add_argument('spec')
-    ap.add_argument('--ws', default=os.environ.get('GUJI_WORKSPACE', '.')); ap.add_argument('--wsid', default='995ejelvk0')
+    ap.add_argument('--ws', default=os.environ.get('GUJI_WORKSPACE', '.')); ap.add_argument('--wsid', default='995ejelvk0'); ap.add_argument('--text', default=None, help='文本 id（与 guji feedback 各命令同义；缺省同 --wsid），用在打印的出页命令里')
     ap.add_argument('--work'); ap.add_argument('--cv', default=os.environ.get('GUJI_CV_ROOT', '/home/user/open-guji-cv'))
     ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch')
     a = ap.parse_args(); STAGES[a.stage](a, load_spec(a.spec))
