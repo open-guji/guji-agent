@@ -1,0 +1,11 @@
+# 隷隸𨽾（𨽻𨽹）刻形字族。Sheldon 11-05：左上 士=隷、上=𨽾、木=隸；12-05：𨽻、𨽹 是另外的字（样本少，先作弃权类）。
+name: li
+chars: [隷, 隸, 𨽾, 𨽻, 𨽹]
+abstain: [𨽻, 𨽹]          # 样本 <min_train 的类：训练里留着当「别的字」，运行时不给字
+min_train: 8               # 某类 ≥ 此数才当正式类
+# 组外护栏：库里人裁过、形近但不是本组的字（每字取 per_char 例，来自字形库 patch，不用拉原图）
+outsiders: {chars: [隶, 逮, 隷, 肄, 康, 隸], per_char: 12, exclude_family: true}
+cand_score: 0.93   # scan：前3候选里本族字得分 ≥ 此值才算候选（0.9 以下 90% 是别的字）
+sim_model: a6afa658f5f4
+sim_model_path: models/glyph_sim_qtw_v2/model.pt
+pair_clf_context: [己已, 已巳, 己巳, 日曰, 千干, 天夭]
