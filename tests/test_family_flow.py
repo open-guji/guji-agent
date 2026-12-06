@@ -2,6 +2,11 @@ import importlib.util
 import pathlib
 import unittest
 
+try:
+    import numpy  # noqa: F401
+except ImportError:          # CI 没装 numpy：整文件跳过（不改 CI 依赖）
+    raise unittest.SkipTest("需要 numpy")
+
 P = pathlib.Path(__file__).parents[1] / "plugins/guji/templates/shape-family/family_flow.py"
 spec = importlib.util.spec_from_file_location("family_flow", P)
 ff = importlib.util.module_from_spec(spec)
