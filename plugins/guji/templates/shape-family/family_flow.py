@@ -19,8 +19,11 @@
 
 规矩：标签只收独立证据（人点名的聚类、人逐格选字）；分类器自己的输出不回收。
 """
-import argparse, collections, datetime, glob, json, math, os, re, shutil, subprocess, sys, zlib
-import numpy as np
+import argparse, collections, datetime, glob, json, math, os, re, shutil, subprocess, sys
+try:
+    import numpy as np
+except ImportError:   # 只做 register／检查时不需要 numpy（guji family 包装与测试）
+    np = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get('GUJI_DATA_ROOT', '/root/.guji-data/main')
@@ -219,9 +222,9 @@ def stage_outsiders(a, spec):
 
 # ───────────── train ─────────────
 def _out_fold(i):
-    """他类样本的留出折：带来源册号（X:v<册>:…）取 册号%5，与本族格口径一致；没册号的旧嵌入用 crc32%5（跨进程稳定）。"""
+    """他类样本的留出折：带来源册号（X:v<册>:…）取 册号%5，与本族格口径一致；没册号的（旧嵌入）返回 -1＝不进任何留出折、全进训练（口径不同会泄漏，CV3 12-06），report 里写明个数。"""
     m = re.match(r'X:v(\d+):', i)
-    return int(m.group(1)) % 5 if m else zlib.crc32(i.encode('utf-8')) % 5
+    return int(m.group(1)) % 5 if m else -1
 
 
 def stage_train(a, spec):
@@ -243,19 +246,22 @@ def stage_train(a, spec):
     X = np.array(X); y = np.array(y); fold = np.array(fold); names = classes + ['他']
     C = float(os.environ.get('LR_C', '16')); P = np.zeros((len(y), len(names)))
     for f in range(5):
-        tr = fold != f; te = ~tr
+        tr = fold != f; te = fold == f
+        if not te.any(): continue
         m = LogisticRegression(C=C, max_iter=3000, class_weight='balanced').fit(X[tr], y[tr])
         pp = np.zeros((te.sum(), len(names))); pp[:, m.classes_] = m.predict_proba(te and X[te]) if False else m.predict_proba(X[te]); P[te] = pp
-    pred = P.argmax(1); conf = P.max(1); wrong = pred != y
+    ev = fold >= 0   # 没册号的他类样本不进留出折，也不进留出统计
+    pred = P.argmax(1); conf = P.max(1); wrong = (pred != y) & ev
     # 「错」只算把一个正式类判成另一个正式类；把正式类判成「他」＝弃权，不算错
     hard = wrong & (pred != len(classes))
     lo = lambda p: math.log(p / (1 - p + 1e-12))
     worst = conf[hard].max() if hard.any() else 0
     p_floor = float(spec.get('p_min', 0.98))
     p_min = max(p_floor, 1 / (1 + math.exp(-(lo(min(worst, 1 - 1e-6)) + 1)))) if hard.any() else p_floor
-    give = (conf >= p_min) & (pred < len(classes))
-    held = {'n': int(len(y)), 'classes': names, 'err_hard': int(hard.sum()), 'give': int(give.sum()), 'give_err': int((give & wrong).sum()), 'p_min': round(p_min, 4),
-            'per_class': {c: {'n': int((y == i).sum()), 'recall': round(float(((pred == y) & (y == i)).sum() / max(1, (y == i).sum())), 3), 'give': int(((y == i) & give).sum())} for i, c in enumerate(names)}}
+    give = (conf >= p_min) & (pred < len(classes)) & ev
+    n_out_novol = int(sum(1 for k in allid if k.startswith('X:') and _out_fold(k) < 0))
+    held = {'n': int(ev.sum()), 'out_no_vol': n_out_novol, 'classes': names, 'err_hard': int(hard.sum()), 'give': int(give.sum()), 'give_err': int((give & wrong).sum()), 'p_min': round(p_min, 4),
+            'per_class': {c: {'n': int(((y == i) & ev).sum()), 'recall': round(float(((pred == y) & (y == i) & ev).sum() / max(1, ((y == i) & ev).sum())), 3), 'give': int(((y == i) & give).sum())} for i, c in enumerate(names)}}
     with open(f'{work}/heldout.tsv', 'w') as f:
         f.write('格\t标签\t留出预测\t把握\n')
         for i, k in enumerate(allid): f.write(f'{k}\t{names[y[i]]}\t{names[pred[i]]}\t{conf[i]:.3f}\n')
@@ -266,7 +272,7 @@ def stage_train(a, spec):
     m = LogisticRegression(C=C, max_iter=3000, class_weight='balanced').fit(X, y)
     W = np.zeros((len(names), X.shape[1])); B = np.zeros(len(names))
     for r, c in enumerate(m.classes_): W[c] = m.coef_[r]; B[c] = m.intercept_[r]
-    model = {'schema': 'shape_family/1', 'family': spec['name'], 'classes': names, 'abstain_chars': other, 'sim_model': spec['sim_model'], 'p_min': round(p_min, 4),
+    model = {'schema': 'shape_family/1', 'family': spec['name'], 'classes': names, 'abstain_chars': other, 'sim_model': spec['sim_model'], 'norm_stroke': spec.get('norm_stroke'), 'p_min': round(p_min, 4),
              'held': held, 'w': W.round(5).tolist(), 'b': B.round(5).tolist(), 'n_train': {c: int((y == i).sum()) for i, c in enumerate(names)}}
     json.dump(model, open(f'{work}/model.json', 'w'), ensure_ascii=False)
     print(json.dumps(held, ensure_ascii=False, indent=1))
@@ -292,7 +298,7 @@ def stage_clf(a, spec):
 def stage_report(a, spec):
     ws, work, droot = paths(a, spec)
     m = json.load(open(f'{work}/model.json')); h = m['held']
-    lines = [f'# {spec["name"]} 字族报告 {datetime.date.today()}\n', f'留出 {h["n"]} 格，正式类间硬错 {h["err_hard"]}，给字 {h["give"]}（错 {h["give_err"]}），门槛 {h["p_min"]}\n', '| 类 | 格数 | 召回 | 给字 |', '|---|---|---|---|']
+    lines = [f'# {spec["name"]} 字族报告 {datetime.date.today()}\n', f'留出 {h["n"]} 格（含他类；其中 {h.get("out_no_vol", 0)} 个他类样本没来源册号，不进留出折、全进训练），正式类间硬错 {h["err_hard"]}，给字 {h["give"]}（错 {h["give_err"]}），门槛 {h["p_min"]}\n', '| 类 | 格数 | 召回 | 给字 |', '|---|---|---|---|']
     for c, v in h['per_class'].items(): lines.append(f'| {c} | {v["n"]} | {v["recall"]} | {v["give"]} |')
     low = [c for c in spec['chars'] if c not in m['classes'][:-1]]
     if low: lines.append(f'\n弃权类（样本不足，需补样本到 ≥{spec["min_train"]} 才升正式类）：{"、".join(low)}')
@@ -315,19 +321,64 @@ def stage_emit(a, spec):
     print('events', n, '→', f'{work}/events.jsonl（批 {batch}，未落库；已在库的金标不必重发）')
 
 
+_RANK = {'context': -1, 'borrowed': 0}
+
+
+def _rank(t):
+    return _RANK[t] if t in _RANK else int(t)
+
+
+def family_keys(chars):
+    """本族字两两对的键（与 stage_clf 同序：按码位排好的 a+b）。"""
+    cs = sorted(set(chars), key=ord)
+    return {a + b for i, a in enumerate(cs) for b in cs[i + 1:]}
+
+
+def family_regress(new, old, chars):
+    """本族键集合内：现行有而新版缺，或新版 tier 比现行低，都算退档。"""
+    o, n = old.get('pairs', {}), new.get('pairs', {})
+    return sorted(k for k in family_keys(chars) if k in o and (k not in n or _rank(n[k]['tier']) < _rank(o[k]['tier'])))
+
+
+def merge_pair_clf(new, old, chars, context=()):
+    """把新版里本族的 C(n,2) 个键并进现行 pair_clf：其余对、snapshot、别的顶层段保持；context 取现行∪新版∪spec；version＝现行+1。
+    pair_clf.new.json 只用本族 gold 建，直接覆盖会丢整本书其余的对（CV3 12-06）。"""
+    if not old:
+        return new
+    out = dict(old)
+    pairs = dict(old.get('pairs', {}))
+    for k in family_keys(chars):
+        if k in new.get('pairs', {}):
+            pairs[k] = new['pairs'][k]
+    out['pairs'] = pairs
+    out['context'] = sorted(set(old.get('context') or []) | set(new.get('context') or []) | set(context or []))
+    out['version'] = int(old.get('version', 0)) + 1
+    return out
+
+
 def stage_register(a, spec):
     ws, work, droot = paths(a, spec)
     dst = f'{droot}/config/groups'
     new_clf = f'{work}/pair_clf.new.json'; old_clf = f'{dst}/pair_clf.json'
-    if os.path.exists(new_clf) and os.path.exists(old_clf) and not a.force:
-        o = json.load(open(old_clf))['pairs']; n = json.load(open(new_clf))['pairs']; rank = lambda t: -1 if t == 'context' else int(t)
-        bad = [k for k in n if k in o and rank(n[k]['tier']) < rank(o[k]['tier'])]
-        if bad:
-            print('拒绝登记 pair_clf：这些对比现行版退档（样本比现行少，多半是 gold 没带齐旧刻例）:', bad, '——补齐标签后重建，或 --force', file=sys.stderr)
-            sys.exit(1)   # 非零退出，不拷任何文件（GM2 12-06：guji family register 靠它判退档）
-    for src, name in ((new_clf, 'pair_clf.json'), (f'{work}/model.json', f'family/{spec["name"]}.json') if a.with_family else (None, '')):
-        if src and os.path.exists(src):
-            os.makedirs(os.path.dirname(f'{dst}/{name}'), exist_ok=True); shutil.copy(src, f'{dst}/{name}'); print('copied', name)
+    chars = spec['chars']; merged = None
+    if os.path.exists(new_clf):
+        new = json.load(open(new_clf)); old = json.load(open(old_clf)) if os.path.exists(old_clf) else None
+        if old:
+            osm, nsm = str(old.get('sim_model') or '').lower(), str(new.get('sim_model') or spec.get('sim_model') or '').lower()
+            if osm and nsm and not (osm.startswith(nsm) or nsm.startswith(osm)):
+                print(f'✗ 现行 pair_clf 的 sim_model={osm} 与新版 {nsm} 不一致（cv #1852 起不一致拒跑），不登记', file=sys.stderr); sys.exit(2)
+            bad = family_regress(new, old, chars)
+            if bad and not a.force:
+                print('拒绝登记 pair_clf：本族这些对比现行版退档或缺失（样本比现行少，多半是 gold 没带齐旧刻例）:', bad, '——补齐标签后重建，或 --force', file=sys.stderr)
+                sys.exit(1)   # 非零退出，不拷任何文件（GM2 12-06：guji family register 靠它判退档）
+        merged = merge_pair_clf(new, old, chars, spec.get('pair_clf_context'))
+    if getattr(a, 'dry_run', False):
+        print('[dry-run] 无退档；会写', old_clf, '（本族', len(family_keys(chars)), '个键并入现行，其余对不动）' + ('；另 family/' + spec['name'] + '.json' if a.with_family else '')); return
+    if merged is not None:
+        os.makedirs(dst, exist_ok=True)
+        open(old_clf, 'w', encoding='utf-8').write(json.dumps(merged, ensure_ascii=False, separators=(',', ':'))); print('merged pair_clf.json（版本', merged.get('version'), '）')
+    if a.with_family and os.path.exists(f'{work}/model.json'):
+        name = f'family/{spec["name"]}.json'; os.makedirs(os.path.dirname(f'{dst}/{name}'), exist_ok=True); shutil.copy(f'{work}/model.json', f'{dst}/{name}'); print('copied', name)
     print(f'下一步（人手/总览）：cd {ws} && guji db pull --force -w . && guji db push --dry-run -w . --only config/groups/{spec["name"]} ... 确认只增不删后推，推后再 dry-run 读回 0 改动')
 
 
@@ -338,5 +389,5 @@ if __name__ == '__main__':
     ap.add_argument('stage', choices=list(STAGES)); ap.add_argument('spec')
     ap.add_argument('--ws', default=os.environ.get('GUJI_WORKSPACE', '.')); ap.add_argument('--wsid', default='995ejelvk0'); ap.add_argument('--text', default=None, help='文本 id（与 guji feedback 各命令同义；缺省同 --wsid），用在打印的出页命令里')
     ap.add_argument('--work'); ap.add_argument('--cv', default=os.environ.get('GUJI_CV_ROOT', '/home/user/open-guji-cv'))
-    ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch')
+    ap.add_argument('--force', action='store_true'); ap.add_argument('--dry-run', action='store_true', help='register：只做检查，不写文件'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch')
     a = ap.parse_args(); STAGES[a.stage](a, load_spec(a.spec))
