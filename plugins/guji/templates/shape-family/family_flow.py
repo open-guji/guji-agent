@@ -156,12 +156,18 @@ def stage_cluster(a, spec):
     ws, work, droot = paths(a, spec)
     from sklearn.cluster import KMeans
     gold = json.load(open(f'{work}/gold.json'))
-    keys = [l.split('\t')[0] for l in open(f'{work}/cands.tsv').read().splitlines()[1:] if l.split('\t')[4] == '']
-    if not os.path.exists(f'{work}/emb_cands.npz'): crop_keys(a, spec, keys, 'cands')
-    z = np.load(f'{work}/emb_cands.npz'); ids = [str(i) for i in z['ids']]; E = z['E']
+    ec = 'emb_cands.npz'; pre_k = ''
+    if a.remix:   # 上一轮标「混杂」或点红剔除的格：小 k 重聚，页上类名前缀 R
+        keys = json.load(open(f'{work}/remix.json')); ec = 'emb_cands.npz'; pre_k = 'R'
+    else:
+        keys = [l.split('\t')[0] for l in open(f'{work}/cands.tsv').read().splitlines()[1:] if l.split('\t')[4] == '']
+    if not os.path.exists(f'{work}/{ec}'): crop_keys(a, spec, keys, 'cands')
+    z = np.load(f'{work}/{ec}'); ids = [str(i) for i in z['ids']]; E = z['E']
     g = np.load(f'{work}/emb.npz'); gid = [str(i) for i in g['ids']]; GE = g['E']
     cent = {c: GE[[i for i, k in enumerate(gid) if gold[k]['char'] == c]].mean(0) for c in set(v['char'] for v in gold.values())}
-    k = max(2, round(len(ids) / 12)); km = KMeans(k, n_init=10, random_state=0).fit(E)
+    if a.remix:
+        keep = [i for i, x in enumerate(ids) if x in set(keys)]; ids = [ids[i] for i in keep]; E = E[keep]
+    k = max(2, round(len(ids) / (5 if a.remix else 12))); km = KMeans(k, n_init=10, random_state=0).fit(E)
     max_tiles = int(spec.get('cluster_max_tiles', 48))
     opts = list(spec['chars']) + ['混杂（要拆）', '都不是本族字', '看不清']
     items = []
@@ -173,11 +179,11 @@ def stage_cluster(a, spec):
         if len(o) > max_tiles: pick = list(o[:max_tiles - 8]) + list(o[-8:])
         near = max(cent, key=lambda c: float(km.cluster_centers_[ci] @ cent[c]) / (np.linalg.norm(cent[c]) * np.linalg.norm(km.cluster_centers_[ci]) + 1e-9))
         tiles = [[ids[m[j]], f'{work}/png/{ids[m[j]].replace(":", "_")}.png', ('近类心' if n < len(pick) - 8 else '离群') + ' ' + ids[m[j]]] for n, j in enumerate(pick)]
-        items.append({'key': f'类{ci + 1:02d}', 'label': f'类{ci + 1:02d}（{len(m)} 格）', 'n': int(len(m)), 'pre': near if near in spec['chars'] else None,
+        items.append({'key': f'{pre_k}类{ci + 1:02d}', 'label': f'{pre_k}类{ci + 1:02d}（{len(m)} 格）', 'n': int(len(m)), 'pre': near if near in spec['chars'] else None,
                       'hint': '这一类是哪个字？本类全部格都列出（由近类心到离群）。个别混进别字的格：点一下变红＝剔除；整类都乱就选「混杂」', 'options': opts, 'tiles': tiles})
-    json.dump(items, open(f'{work}/items.json', 'w'), ensure_ascii=False)
-    json.dump({it['key']: [t[0] for t in it['tiles']] for it in items}, open(f'{work}/clusters_shown.json', 'w'), ensure_ascii=False)
-    json.dump({ids[i]: f'类{km.labels_[i] + 1:02d}' for i in range(len(ids))}, open(f'{work}/cl_map.json', 'w'), ensure_ascii=False)
+    json.dump(items, open(f'{work}/items{pre_k}.json', 'w'), ensure_ascii=False)
+    json.dump({it['key']: [t[0] for t in it['tiles']] for it in items}, open(f'{work}/clusters_shown{pre_k}.json', 'w'), ensure_ascii=False)
+    json.dump({ids[i]: f'{pre_k}类{km.labels_[i] + 1:02d}' for i in range(len(ids))}, open(f'{work}/cl_map{pre_k}.json', 'w'), ensure_ascii=False)
     print('聚类', len(items), '类，候选', len(ids), '→ items.json、cl_map.json')
 
 
@@ -213,6 +219,9 @@ def stage_train(a, spec):
     ws, work, droot = paths(a, spec)
     from sklearn.linear_model import LogisticRegression
     gold = json.load(open(f'{work}/gold.json')); z = np.load(f'{work}/emb.npz'); ids = [str(i) for i in z['ids']]; E = z['E']
+    if os.path.exists(f'{work}/gold_cluster.json') and os.path.exists(f'{work}/emb_cands.npz'):
+        for k, v in json.load(open(f'{work}/gold_cluster.json')).items(): gold.setdefault(k, v)
+        zc = np.load(f'{work}/emb_cands.npz'); ids = ids + [str(i) for i in zc['ids']]; E = np.concatenate([E, zc['E']])
     ix = {i: n for n, i in enumerate(ids)}
     cnt = collections.Counter(v['char'] for k, v in gold.items() if k in ix)
     classes = [c for c in spec['chars'] if cnt.get(c, 0) >= spec['min_train'] and c not in spec['abstain']]
@@ -261,16 +270,39 @@ def stage_clf(a, spec):
     ws, work, droot = paths(a, spec)
     gold = json.load(open(f'{work}/gold.json')); chars = spec['chars']
     import itertools
+    if os.path.exists(f'{work}/gold_cluster.json') and os.path.exists(f'{work}/emb_cands.npz'):   # 并入聚类标签与候选嵌入
+        for k, v in json.load(open(f'{work}/gold_cluster.json')).items(): gold.setdefault(k, v)
+        z0 = np.load(f'{work}/emb.npz'); z1 = np.load(f'{work}/emb_cands.npz')
+        np.savez(f'{work}/emb_all.npz', ids=np.concatenate([z0['ids'], z1['ids']]), E=np.concatenate([z0['E'], z1['E']]))
+        emb_file = 'emb_all.npz'
+    else: emb_file = 'emb.npz'
     labels = collections.defaultdict(dict)
     for k, v in gold.items():
         for x, y in itertools.combinations(sorted(chars, key=ord), 2):
             if v['char'] in (x, y): labels[x + y][k] = v['char']
     json.dump(labels, open(f'{work}/pair_labels.json', 'w'), ensure_ascii=False)
     prev = f'{droot}/config/groups/pair_clf.json'
-    cmd = [sys.executable, f'{a.cv}/scripts/build_pair_clf.py', '--labels', f'{work}/pair_labels.json', '--emb', f'{work}/emb.npz',
+    cmd = [sys.executable, f'{a.cv}/scripts/build_pair_clf.py', '--labels', f'{work}/pair_labels.json', '--emb', f'{work}/{emb_file}',
            '--out', f'{work}/pair_clf.new.json', '--context', *spec['pair_clf_context'], '--sim-model', spec['sim_model']]
     if os.path.exists(prev): cmd += ['--prev', prev, '--keep-prev-on-regress']  # 只用本族 gold 重建会让样本更少的对退档，退步的沿用旧版
     print(' '.join(cmd)); subprocess.run(cmd, check=True)
+
+
+def stage_ingest(a, spec):
+    """聚类定名页结果 → 格标签。--picks picks.json（{类: 字|都不是|混杂|看不清}）＋cl_map.json（格→类）＋可选 --outs out.json（点红剔除的格）。
+    产出 gold_cluster.json（格→{char,u,batch}，只含选了本族字的类）、remix.json（混杂类的格，下一轮拆开重聚）。
+    train 会自动并入 gold_cluster.json；留出审标签：聚类标签与留出预测相反的格进 audit.tsv，先看图再写事件。"""
+    ws, work, droot = paths(a, spec)
+    picks = json.load(open(a.picks)); cl = json.load(open(f'{work}/cl_map.json')); outs = set(json.load(open(a.outs))) if a.outs else set()
+    gc, remix, skipped = {}, [], collections.Counter()
+    for k, c in cl.items():
+        p = picks.get(c)
+        if k in outs: remix.append(k); continue
+        if p in spec['chars']: gc[k] = {'char': spec['merge'].get(p, p), 'u': None, 'batch': 'cluster-' + datetime.date.today().strftime('%Y%m%d'), 'cluster': c}
+        elif p == '混杂': remix.append(k)
+        else: skipped[p] += 1
+    json.dump(gc, open(f'{work}/gold_cluster.json', 'w'), ensure_ascii=False); json.dump(remix, open(f'{work}/remix.json', 'w'))
+    print('聚类标签', len(gc), dict(collections.Counter(v['char'] for v in gc.values())), '混杂/剔除', len(remix), '非本族/看不清', dict(skipped))
 
 
 def stage_report(a, spec):
@@ -285,17 +317,28 @@ def stage_report(a, spec):
 
 def stage_emit(a, spec):
     ws, work, droot = paths(a, spec)
-    gold = json.load(open(f'{work}/gold.json')); ts = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    gold = json.load(open(f'{work}/gold.json'))
+    if a.cluster:   # 并入聚类定名页的标签（人在页上点名的类；留出审标签有分歧的格不写，进 hold.json 先看图）
+        from guji_manager.cell_ref import cell_ref
+        hold = {l.split('\t')[0] for l in open(f'{work}/audit.tsv').read().splitlines()[1:]}
+        hl = {}
+        for k, v in json.load(open(f'{work}/gold_cluster.json')).items():
+            if k in gold: continue
+            if k in hold: hl[k] = v; continue
+            u = cell_ref(k, root=f'{droot}/feedback/uid'); v = dict(v, u=u if isinstance(u, int) else None); gold[k] = v
+        json.dump(hl, open(f'{work}/hold.json', 'w'), ensure_ascii=False); print('留出分歧暂扣', len(hl))
+        gold = {k: v for k, v in gold.items() if v.get('batch', '').startswith('cluster')}
+    ts = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     batch = a.batch or f'H-{a.by}-qtw-{spec["name"]}-{datetime.date.today():%Y%m%d}'
     n = 0
     with open(f'{work}/events.jsonl', 'w') as f:
         for k, v in gold.items():
             if not v.get('u'): continue
-            n += 1; b, pg, col, sl = k.split(':')
+            n += 1; b, pg, col, sl = k.split(':'); sub = not sl.isdigit()   # 夹注 a/b 格：col/page/slot 写 null（同 AI-qtw-audit 批）
             f.write(json.dumps({'actor': 'user', 'batch': batch, 'id': f'evt_{batch}_{n:06d}', 'kind': 'confirm',
-                                'payload': {'by': a.by, 'channel': 'console', 'level': 'human', 'shape': v['char'], 'source': 'family_flow_gold', 'v': 'confirm', 'why': f'{spec["name"]} 族金标（family_flow gold 重发）'},
+                                'payload': {'by': a.by, 'channel': 'console', 'level': 'human', 'shape': v['char'], 'source': 'family_flow_gold', 'v': 'confirm', 'why': a.why or f'{spec["name"]} 族金标（family_flow gold 重发）'},
                                 'reviewer': a.by, 'seq': n, 'source_format': None,
-                                'target': {'anchor': {'u': v['u']}, 'book': b, 'col': int(col), 'key': k, 'page': int(pg), 'slot': int(sl), 'step': 'seed_admit', 'unit': 'cell'}, 'ts': ts}, ensure_ascii=False) + '\n')
+                                'target': {'anchor': {'u': v['u']}, 'book': b, 'col': None if sub else int(col), 'key': k, 'page': None if sub else int(pg), 'slot': None if sub else int(sl), 'step': 'seed_admit', 'unit': 'cell'}, 'ts': ts}, ensure_ascii=False) + '\n')
     print('events', n, '→', f'{work}/events.jsonl（批 {batch}，未落库；已在库的金标不必重发）')
 
 
@@ -314,12 +357,12 @@ def stage_register(a, spec):
     print(f'下一步（人手/总览）：cd {ws} && guji db pull --force -w . && guji db push --dry-run -w . --only config/groups/{spec["name"]} ... 确认只增不删后推，推后再 dry-run 读回 0 改动')
 
 
-STAGES = {'gold': stage_gold, 'scan': stage_scan, 'cluster': stage_cluster, 'crops': stage_crops, 'outsiders': stage_outsiders, 'train': stage_train, 'clf': stage_clf, 'report': stage_report, 'emit': stage_emit, 'register': stage_register}
+STAGES = {'gold': stage_gold, 'ingest': stage_ingest, 'scan': stage_scan, 'cluster': stage_cluster, 'crops': stage_crops, 'outsiders': stage_outsiders, 'train': stage_train, 'clf': stage_clf, 'report': stage_report, 'emit': stage_emit, 'register': stage_register}
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('stage', choices=list(STAGES)); ap.add_argument('spec')
     ap.add_argument('--ws', default=os.environ.get('GUJI_WORKSPACE', '.')); ap.add_argument('--wsid', default='995ejelvk0')
     ap.add_argument('--work'); ap.add_argument('--cv', default=os.environ.get('GUJI_CV_ROOT', '/home/user/open-guji-cv'))
-    ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch')
+    ap.add_argument('--why'); ap.add_argument('--remix', action='store_true'); ap.add_argument('--cluster', action='store_true'); ap.add_argument('--picks'); ap.add_argument('--outs'); ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch')
     a = ap.parse_args(); STAGES[a.stage](a, load_spec(a.spec))
