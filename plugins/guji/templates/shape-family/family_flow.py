@@ -351,7 +351,9 @@ def merge_pair_clf(new, old, chars, context=()):
         if k in new.get('pairs', {}):
             pairs[k] = new['pairs'][k]
     out['pairs'] = pairs
-    out['context'] = sorted(set(old.get('context') or []) | set(new.get('context') or []) | set(context or []))
+    ctx = set(old.get('context') or []) | set(new.get('context') or []) | set(context or [])
+    ctx -= {k for k in family_keys(chars) if str(new.get('pairs', {}).get(k, {}).get('tier')) in '0123'}   # 新版已有数字档的本族对不再算人定归文意
+    out['context'] = sorted(ctx)
     out['version'] = int(old.get('version', 0)) + 1
     return out
 
