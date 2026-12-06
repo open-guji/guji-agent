@@ -119,7 +119,10 @@ class ApiTest(unittest.TestCase):
 
     def test_child_gets_only_read_credentials(self):
         managerapi.call("job_list")
-        env = {k.upper(): v for k, v in self.sent()["env"].items()}
+        sent = self.sent()["env"]
+        # 外层环境可能同时带小写 https_proxy（如云端代理）；大小写同名时以大写为准，别让小写覆盖
+        env = {k.upper(): v for k, v in sent.items()}
+        env.update({k: v for k, v in sent.items() if k == k.upper()})
         self.assertEqual(env["GUJI_DATA_TOKEN_READ"], READ_TOKEN)
         self.assertEqual(env["JOBSDB_TOKEN_RO"], JOBS_TOKEN)
         self.assertEqual(env["GUJI_DATA_URL"], "https://example.invalid")

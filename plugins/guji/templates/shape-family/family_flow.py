@@ -233,7 +233,7 @@ def stage_train(a, spec):
     if os.path.exists(f'{work}/emb_out.npz'):
         zo = np.load(f'{work}/emb_out.npz')
         for i, e in zip(zo['ids'], zo['E']):
-            X.append(e); y.append(len(classes)); fold.append(abs(hash(str(i))) % 5); allid.append(str(i))
+            X.append(e); y.append(len(classes)); fold.append(_out_fold(str(i)) if _out_fold(str(i)) >= 0 else __import__('zlib').crc32(str(i).encode()) % 5); allid.append(str(i))
     X = np.array(X); y = np.array(y); fold = np.array(fold); names = classes + ['他']
     C = float(os.environ.get('LR_C', '16')); P = np.zeros((len(y), len(names)))
     for f in range(5):
@@ -342,24 +342,65 @@ def stage_emit(a, spec):
     print('events', n, '→', f'{work}/events.jsonl（批 {batch}，未落库；已在库的金标不必重发）')
 
 
+def _out_fold(k):
+    """组外陪衬格的留出折：按册号 %5，和本族格同口径、可复现（不用 hash()，它每次进程不同）。
+    id 形如 X:v12:abc:隶（v 后是册）或 X:v2:<册>:<页>:<列>:<格>:隶（v2 是版本，册在第三段）；认不出册返回 -1。"""
+    import re
+    parts = str(k).split(':')
+    m = re.match(r'^v(\d+)$', parts[1]) if len(parts) >= 3 and parts[0] == 'X' else None
+    if not m: return -1
+    if len(parts) >= 7 and parts[2].isdigit(): return int(parts[2]) % 5
+    return int(m.group(1)) % 5
+
+
+def merge_pair_clf(new, old, chars, context_add=()):
+    """合并：以现行 pair_clf 为底，只换本族（两字都在 chars 里）的对，别的对原样保留；version 取新文件的（缺省旧+1），
+    snapshot 沿用旧的；context 为 context_add、旧、新三者去重并集（前者在前）。"""
+    m = json.loads(json.dumps(old)); cs = set(chars)
+    for k, v in new.get('pairs', {}).items():
+        if len(k) == 2 and all(c in cs for c in k) and v.get('tier') != 0: m.setdefault('pairs', {})[k] = v
+    m['version'] = new.get('version', old.get('version', 0) + 1)
+    ctx = []
+    for c in list(context_add) + list(old.get('context', [])) + list(new.get('context', [])):
+        if c not in ctx: ctx.append(c)
+    if ctx or 'context' in old: m['context'] = ctx
+    return m
+
+
+def family_regress(new, old, chars):
+    """本族的对里，新文件缺了或档位比现行低的（context 档排最低）→ 排序后的对列表；空＝没退档。"""
+    cs = set(chars); rank = lambda t: -1 if t == 'context' else int(t)
+    out = []
+    for k, v in old.get('pairs', {}).items():
+        if len(k) == 2 and all(c in cs for c in k):
+            n = new.get('pairs', {}).get(k)
+            if n is None or rank(n['tier']) < rank(v['tier']): out.append(k)
+    return sorted(out)
+
+
 def stage_register(a, spec):
     ws, work, droot = paths(a, spec)
     dst = f'{droot}/config/groups'
+    dry = getattr(a, 'dry_run', False)
     new_clf = f'{work}/pair_clf.new.json'; old_clf = f'{dst}/pair_clf.json'
-    if os.path.exists(new_clf) and os.path.exists(old_clf):   # 合并：以中心库现行文件为底，只换本族的对（新文件只含本族对，直接替换会丢掉别的对，12-06 总览发现）
-        o = json.load(open(old_clf)); n = json.load(open(new_clf)); m = json.loads(json.dumps(o)); m['version'] = o['version'] + 1
-        m['snapshot'] = f"{o.get('snapshot', '')}+{spec['name']}{datetime.date.today():%m%d}"
-        for k, v in n['pairs'].items():
-            if v['tier'] != 0 and min(sum(1 for _ in v.get('n', [])), 2) and min(v.get('n', [0, 0])) >= spec.get('min_pair_n', 2): m['pairs'][k] = v
-        json.dump(m, open(f'{work}/pair_clf.merged.json', 'w'), ensure_ascii=False); new_clf = f'{work}/pair_clf.merged.json'
-        print('合并版', len(o['pairs']), '→', len(m['pairs']), '对，写 pair_clf.merged.json')
-    if os.path.exists(new_clf) and os.path.exists(old_clf) and not a.force:
-        o = json.load(open(old_clf))['pairs']; n = json.load(open(new_clf))['pairs']; rank = lambda t: -1 if t == 'context' else int(t)
-        bad = [k for k in n if k in o and rank(n[k]['tier']) < rank(o[k]['tier'])]
-        if bad:
-            print('拒绝登记 pair_clf：这些对比现行版退档（样本比现行少，多半是 gold 没带齐旧刻例）:', bad, '——补齐标签后重建，或 --force'); new_clf = None
-    for src, name in ((new_clf, 'pair_clf.json'), (f'{work}/model.json', f'family/{spec["name"]}.json') if a.with_family else (None, '')):
+    if os.path.exists(new_clf) and os.path.exists(old_clf):
+        o = json.load(open(old_clf)); n = json.load(open(new_clf))
+        if not a.force:   # 先查退档：样本比现行少，多半是 gold 没带齐旧刻例
+            bad = family_regress(n, o, spec['chars'])
+            if bad:
+                print('拒绝登记 pair_clf：这些对比现行版退档或缺失（多半 gold 没带齐旧刻例）:', bad, '——补齐标签后重建，或 --force'); new_clf = None
+        if new_clf:    # 合并：以中心库现行文件为底，只换本族的对（新文件只含本族对，直接替换会丢别的对，12-06 总览发现）
+            mn = spec.get('min_pair_n', 2)   # 样本太薄的对不进合并（有 n 才查）
+            n = dict(n, pairs={k: v for k, v in n.get('pairs', {}).items() if not v.get('n') or min(v['n']) >= mn})
+            m = merge_pair_clf(n, o, spec['chars'], spec.get('pair_clf_context', []))
+            m['snapshot'] = f"{o.get('snapshot', '')}+{spec['name']}{datetime.date.today():%m%d}"
+            new_clf = f'{work}/pair_clf.merged.json'
+            json.dump(m, open(new_clf, 'w'), ensure_ascii=False)
+            print('合并版', len(o.get('pairs', {})), '→', len(m['pairs']), '对，写 pair_clf.merged.json')
+    jobs = ((new_clf, 'pair_clf.json'), (f'{work}/model.json', f'family/{spec["name"]}.json') if a.with_family else (None, ''))
+    for src, name in jobs:
         if src and os.path.exists(src):
+            if dry: print('（干跑，不拷）', name); continue
             os.makedirs(os.path.dirname(f'{dst}/{name}'), exist_ok=True); shutil.copy(src, f'{dst}/{name}'); print('copied', name)
     print(f'下一步（人手/总览）：cd {ws} && guji db pull --force -w . && guji db push --dry-run -w . --only config/groups/{spec["name"]} ... 确认只增不删后推，推后再 dry-run 读回 0 改动')
 
@@ -371,5 +412,5 @@ if __name__ == '__main__':
     ap.add_argument('stage', choices=list(STAGES)); ap.add_argument('spec')
     ap.add_argument('--ws', default=os.environ.get('GUJI_WORKSPACE', '.')); ap.add_argument('--wsid', default='995ejelvk0')
     ap.add_argument('--work'); ap.add_argument('--cv', default=os.environ.get('GUJI_CV_ROOT', '/home/user/open-guji-cv'))
-    ap.add_argument('--why'); ap.add_argument('--remix', action='store_true'); ap.add_argument('--cluster', action='store_true'); ap.add_argument('--picks'); ap.add_argument('--outs'); ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch')
+    ap.add_argument('--why'); ap.add_argument('--remix', action='store_true'); ap.add_argument('--cluster', action='store_true'); ap.add_argument('--picks'); ap.add_argument('--outs'); ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch'); ap.add_argument('--dry-run', action='store_true', help='register：只打印不拷')
     a = ap.parse_args(); STAGES[a.stage](a, load_spec(a.spec))
