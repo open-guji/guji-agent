@@ -36,9 +36,9 @@ class T(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             data = os.path.join(t, "data", "b"); work = os.path.join(t, "ws", "experiments", "family-x")
             os.makedirs(data + "/config/groups"); os.makedirs(work)
-            old = json.dumps({"version": 1, "pairs": {"甲乙": {"tier": 1}}})
+            old = json.dumps({"version": 1, "pairs": {"乙甲": {"tier": 1}}})
             open(data + "/config/groups/pair_clf.json", "w").write(old)
-            open(work + "/pair_clf.new.json", "w").write(json.dumps({"pairs": {"甲乙": {"tier": 2}}}))
+            open(work + "/pair_clf.new.json", "w").write(json.dumps({"pairs": {"乙甲": {"tier": 2}}}))
             open(work + "/model.json", "w").write("{}")
             ff.DATA = os.path.join(t, "data")
             a = argparse.Namespace(ws=os.path.join(t, "ws"), work=work, wsid="b", force=False, with_family=True, dry_run=True)
@@ -47,7 +47,7 @@ class T(unittest.TestCase):
             self.assertFalse(os.path.exists(data + "/config/groups/family"))
             a.dry_run = False; a.with_family = False
             ff.stage_register(a, {"name": "x", "chars": ["甲", "乙"], "pair_clf_context": []})
-            self.assertEqual(json.load(open(data + "/config/groups/pair_clf.json"))["pairs"]["甲乙"]["tier"], 2)
+            self.assertEqual(json.load(open(data + "/config/groups/pair_clf.json"))["pairs"]["乙甲"]["tier"], 2)
 
 
 if __name__ == "__main__":
