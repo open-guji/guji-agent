@@ -7,6 +7,10 @@
 用法：
   python3 pending_near_scan.py --cv <open-guji-cv 仓根> --book 995ejelvk0 --book 96mid1ogzk --out <目录>
   # 已有缓存（<out>/pend/<书>-<册>.json）就不重取；--refresh 强制重取
+  # 上站前（出 v0.1 前）用候选包的逐格待审表，不取网站：
+  python3 pending_near_scan.py --cv <open-guji-cv 仓根> --cells <册>/cells.tsv [--cells …] --out <目录> --min-cells 5
+  #   cells.tsv 来自 `guji pipeline round-check`（任务结果 pending_cells）或 `guji feedback pending-stats`，
+  #   用其中 ref（参校字）与 top（库首位字）两列当「争的字对」；没有库分与 AI 列，R1/R2/RW 照常，U/F 只作参考。
 输出：
   <out>/cells.tsv   逐格：书 册 格 u 原因 类 争的字对 登记组 type action 库前4 参校 AI(置信)
   <out>/pairs.tsv   按字对：格数 册数 书数 类 登记组 dict(variant/near/none) 字体形近分 人/参校/AI 各偏哪边
@@ -124,22 +128,50 @@ def classify(x, cvdata):
     return "F", None, None
 
 
+def cells_from_tsv(paths):
+    """round-check／pending-stats 的 cells.tsv → 与网站卡片同形的格（只取单字 ref、top 都有且不同的格）。"""
+    import csv
+    out = []
+    for p in paths:
+        with open(p, encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh, delimiter="\t"):
+                top, ref = (r.get("top") or "").strip(), (r.get("ref") or "").strip()
+                if len(top) == 1 and len(ref) == 1 and top != ref:
+                    vol = r.get("vol") or ""
+                    out.append((str(p), vol.zfill(3) if vol.isdigit() else vol,
+                                {"cell": r.get("cell"), "u": "", "pending_reason": r.get("pending_reason"),
+                                 "lib_top": [{"c": top, "s": 1.0}], "refc": ref, "_pair": frozenset((top, ref))}))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cv", required=True, type=Path)
-    ap.add_argument("--book", action="append", required=True)
+    ap.add_argument("--book", action="append", default=[])
+    ap.add_argument("--cells", action="append", default=[], type=Path, help="上站前：逐格待审表 cells.tsv，可多个")
+    ap.add_argument("--min-cells", type=int, default=0, help="同一字对不少于这个格数的列入「先按对修」清单（出 v0.1 前建议 5）")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--refresh", action="store_true")
     a = ap.parse_args()
+    if not a.book and not a.cells:
+        ap.error("要 --book（网站）或 --cells（上站前）")
     cache = a.out / "pend"; cache.mkdir(parents=True, exist_ok=True)
     cvdata = load_cv(a.cv)
     _, _, font, _, var = cvdata
     rows = []
+    srcs = []
     for b in a.book:
         for f in fetch_book(b, cache, a.refresh):
-            vol = f.stem.split("-", 1)[1]
-            for x in json.loads(f.read_text(encoding="utf-8")).get("cells", []):
+            srcs.append((b, f.stem.split("-", 1)[1], json.loads(f.read_text(encoding="utf-8")).get("cells", [])))
+    if a.cells:
+        for path, vol, x in cells_from_tsv(a.cells):
+            srcs.append((Path(path).parent.name or "cells", vol, [x]))
+    for b, vol, cells in srcs:
+        if True:
+            for x in cells:
                 k, p, g = classify(x, cvdata)
+                if p is None and x.get("_pair"):   # 上站前模式：没分上类也要按字对计数（类仍记 F，只作参考）
+                    p = x["_pair"]
                 lt = x.get("lib_top") or []
                 aio = x.get("ai") or {}
                 rows.append(dict(book=b, vol=vol, cell=x.get("cell"), u=x.get("u"), reason=x.get("pending_reason") or "",
@@ -165,6 +197,14 @@ def main():
                                          rs[0]["cls"], rs[0]["grp"], "variant" if var[fp] >= 2 else ("variant?" if var[fp] else "none"),
                                          font.get(fp, ""), side("refc"), side("ai"),
                                          "".join(f"{c}{n}" for c, n in collections.Counter(r['lib'][:1] for r in rs if r['lib'][:1] and r['lib'][:1] in p).most_common())])) + "\n")
+    if a.min_cells:
+        fix = [(p, rs) for p, rs in sorted(by.items(), key=lambda t: -len(t[1])) if len(rs) >= a.min_cells]
+        with (a.out / "fix_by_pair.tsv").open("w", encoding="utf-8") as fo:
+            fo.write("pair\tcells\tvols\tcls\tgrp\treasons\n")
+            for p, rs in fix:
+                fo.write("\t".join(map(str, [p, len(rs), len({(r['book'], r['vol']) for r in rs}), rs[0]["cls"], rs[0]["grp"],
+                                             ",".join(f"{k}{n}" for k, n in collections.Counter(r["reason"] for r in rs).most_common())])) + "\n")
+        print(f"同一字对 ≥{a.min_cells} 格：{len(fix)} 对（fix_by_pair.tsv），共 {sum(len(rs) for _, rs in fix)} 格")
     cnt = collections.Counter(r["cls"] for r in rows)
     lines = [f"# 待审格形近归类（{time.strftime('%Y-%m-%d %H:%M')}，{len(rows)} 格）", "", "| 类 | 格数 |", "|---|---:|"]
     lines += [f"| {k} | {cnt[k]} |" for k in sorted(cnt)]

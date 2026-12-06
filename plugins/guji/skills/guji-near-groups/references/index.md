@@ -42,7 +42,7 @@
 
 | 东西 | 在哪 | 做什么 |
 |---|---|---|
-| `pending_near_scan.py` | [templates/near-groups/](../../../templates/near-groups/README.md) | 待审格按 R/U/F 归类（只读公开接口） |
+| `pending_near_scan.py` | [templates/near-groups/](../../../templates/near-groups/README.md) | 待审格按 R/U/F 归类（只读）；上站后读公开接口，**上站前（出 v0.1 前）用 `--cells <候选包 cells.tsv> --min-cells 5` 列出同一字对 ≥5 格的清单，先按对修再上站**（2e 清单项，全唐文 061 起试点） |
 | 字族找数据→聚类→训练脚本与页模板 | [templates/shape-family/](../../../templates/shape-family/README.md) | 聚类定名页、训练 |
 | `guji family` | manager [形近字族命令](https://github.com/open-guji/guji-manager/blob/dev/doc/2-自动化流程/形近字族命令.md) | 字族数据与证据（不改组表） |
 | 对分类器 `pair_clf` | manager [5a 形近字对分类器](https://github.com/open-guji/guji-manager/blob/dev/doc/参考/5a形近字对分类器.md)；cv `groups/pair_clf.py` | 按对给档位；档 3＋`final` 才终判，且只管库判 same 的格 |
@@ -56,7 +56,7 @@
 
 | 书（ws） | 该书特有的设置与结论 | 已提通用的 | 书仓／案例页 |
 |---|---|---|---|
-| 全唐文（995ejelvk0） | `pair_clf` v7（124 对，档 3 共 69 对）；归属表：寇𡨥、遙遥、䕶護、纏纒、曡疊 照刻；码位：卽→即、簡→𥳑、候→𠋫、勳→勲、慎→愼、巿→市、雟→巂；望朢 都录望；隷隸 分开；千干**不**按纯文意（开了会误拦 12 格）；031–060 钉 cv 0.9.4，新机制不生效 | 进组全弃权补文意裁定（R1 案例）；零刻例借部件对照（簡𥳑 借 間閒） | [开书经验](../../../knowledge/案例/开书经验/全唐文.md)、[形近字迁移](../../../knowledge/案例/开书经验/全唐文-形近字迁移.md) |
+| 全唐文（995ejelvk0） | **第二步上站前扫描（12-06 起试点，061–120）**：出 v0.1 前对候选包待审跑 `pending_near_scan.py --cells`，≥5 格的同一字对先按对修（R1 查为何没放、U1 定码位结局、RW 走 3a、U2/U3 登记组），效果看上站后首轮同类字对数；`pair_clf` v7（124 对，档 3 共 69 对）；归属表：寇𡨥、遙遥、䕶護、纏纒、曡疊 照刻；码位：卽→即、簡→𥳑、候→𠋫、勳→勲、慎→愼、巿→市、雟→巂；望朢 都录望；隷隸 分开；千干**不**按纯文意（开了会误拦 12 格）；031–060 钉 cv 0.9.4，新机制不生效 | 进组全弃权补文意裁定（R1 案例）；零刻例借部件对照（簡𥳑 借 間閒） | [开书经验](../../../knowledge/案例/开书经验/全唐文.md)、[形近字迁移](../../../knowledge/案例/开书经验/全唐文-形近字迁移.md) |
 | 殿本四库总目（96mid1ogzk，ws siku-zongmu） | 组级模型多出自殿本（ids_bank 72 组、rr_clf 入人八）；官宫 CNN 12-06 关；码位：慎→愼 | ids_bank、rr_clf 被他书借用（**未在写本上量错率**） | [殿本四库总目](../../../knowledge/案例/殿本四库总目.md) |
 | 史記文淵閣（988g3f0wsu） | 写本，借殿本组模型；出过「山判成出」；03 册有金标可量借来模型的错率 | — | [史记文渊阁](../../../knowledge/案例/史记文渊阁.md)、[2d 材料](../../../knowledge/案例/史记-第二步材料/2d-形近字与人审.md) |
 | 脉经（99k3i35yww） | 书层：`pure_meaning_pairs: [千干]`、`context_lib_dissent_gap_book: 0.02`、`ref_ctx_lib_dissent: true`、`ref_error_table: {榖: 穀}`、本书相似度模型；胃胄（1:25:3:12）争议待定 | — | 书仓 `docs/第2册迭代经验-2026-11.md`（待迁 `经验/`） |
