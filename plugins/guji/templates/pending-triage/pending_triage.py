@@ -79,7 +79,16 @@ def route(c, page_n, page_min):
     aic, aik = one(ai.get("c")), ai.get("k")
     half = bool(re.search(r"[ab]$", c["cell"]))
     if page_n >= page_min:
-        return "P", f"本页待审 {page_n} 格"
+        # 成片页分子类（GM4 12-06 看原图实测，见分诊文档第五节）
+        if rs in ("seg_page_unaligned", "seg_col_unaligned", "ref_gap"):
+            return "P", f"本页 {page_n} 格·对位失败（框多半是好的）→1d 整页重对位"
+        if rs in ("ref_ocr_diff", "ref_final_diff"):
+            return "P", f"本页 {page_n} 格·参校差异成片→先核定字=参校的比例，高则 2c 补库／借库重跑"
+        if rs in SEG:
+            return "P", f"本页 {page_n} 格·切分／钉子→2b"
+        if rs in LIB and not ref:
+            return "P", f"本页 {page_n} 格·无参校小字→留人，库首选预填（实测约 82% 对）"
+        return "P", f"本页 {page_n} 格·混在页内→按原因另走"
     if rs in NEAR:
         return "N", rs
     if rs == "ref_ocr_diff" and aic and aic == ref and aik == "high" and s >= 0.99:
