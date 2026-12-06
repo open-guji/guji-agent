@@ -2,7 +2,7 @@
 
 适用：**刻形能分**的一组字（同义两形都有，或不同义但看图有规律），样本不够或现有判法有错，要用本书人标把它训成能放行的分类器。首例全唐文 寇𡨥（12-03，2,103 格留出 0 错）、隷隸𨽾（12-06）。要读文意才能定的（日曰、己已巳）不走本流程，归 3a。
 
-命令有两层：书仓脚本 `family_flow.py`（[templates/shape-family](../../../templates/shape-family/README.md)，十二个阶段）和 manager 包装 `guji family`（[形近字族命令](https://github.com/open-guji/guji-manager/blob/dev/doc/2-自动化流程/形近字族命令.md)，四个子命令，带状态检查和退出码）。**优先用 `guji family`**；它没包的阶段（`ingest`、`emit`、`--remix`）直接调 `family_flow.py`。
+命令有两层：书仓脚本 `family_flow.py`（[templates/shape-family](../../../templates/shape-family/README.md)，十二个阶段）和 manager 包装 `guji family`（[形近字族命令](https://github.com/open-guji/guji-manager/blob/dev/doc/2-自动化流程/形近字族命令.md)，四个子命令，带状态检查和退出码）。**`guji family`（manager #1983）只是训练／登记流水，不改组表**：族的成员、类型要先由 CV3 在 cv `shape_pairs.json` 等输入表里加好（`send.py CV3` 提）。**优先用 `guji family`**；它没包的阶段（`ingest`、`emit`、`--remix`）直接调 `family_flow.py`。
 
 ## 零、准备：写 spec
 

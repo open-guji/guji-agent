@@ -46,7 +46,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 | 特有做法 | 新书迁移逐项判断、陪衬字、本书刻形模板、跑批开头重建 `pair_clf` 看升降档 | 待审格挖字对（[4a 页](../../knowledge/4-反馈迭代/形近字组-从待审格分析.md)）、批裁事件、多数票档写事件、前移登记、波末三张表 |
 | 共用 | 三问、登记表、聚类—标注—训练流水、验证门槛、写事件与推库规矩（本 skill） | 同左 |
 
-改书配置开关（开 `pair`、`final:true`、`handling_read`、`follow_ref_variants` 等）先问用户；改登记表走 cv PR（CV4/CV3 审）。
+改书配置开关（开 `pair`、`final:true`、`handling_read`、`follow_ref_variants` 等）先问用户；改组表一律 `send.py CV3` 提（真源是 cv `config/near_groups/` 输入表，`v2.json` 是生成物不直接改；新成员先进 `shape_pairs.json`）；`guji family` 不改组表。
 
 ## 必须停下来问用户
 
