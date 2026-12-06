@@ -1,3 +1,10 @@
+---
+step: 4e
+applies_to: 0.7.104
+updated: 2026-12-06
+source: GM4 待审对账
+---
+
 # 待审对账（pending-settle）怎么定时跑（GM4 12-06）
 
 **问题**：裁定事件进库后，中心库里条目（pending_items）仍 open，网站读时现算藏掉了，pending-stats 与网站数就对不上。要把 `guji pending-settle` 定时化，只关「格已有人裁/已放行落定事件」的条目。
