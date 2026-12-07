@@ -6,6 +6,7 @@
 
 用法：
   python3 pending_near_scan.py --cv <open-guji-cv 仓根> --book 995ejelvk0 --book 96mid1ogzk --out <目录>
+  python3 pending_near_scan.py --cv <cv 根> --pack <产物根>/061 --out <目录> --min-cells 5   # round-check 跑不通时直接读包
   # 已有缓存（<out>/pend/<书>-<册>.json）就不重取；--refresh 强制重取
   # 上站前（出 v0.1 前）用候选包的逐格待审表，不取网站：
   python3 pending_near_scan.py --cv <open-guji-cv 仓根> --cells <册>/cells.tsv [--cells …] --out <目录> --min-cells 5
@@ -144,17 +145,47 @@ def cells_from_tsv(paths):
     return out
 
 
+def cells_from_pack(paths):
+    """上站前：直接读产物包目录（含 char_decide／align_ref／glyph_match）→ 未放的格（只取参校、库首位都有且不同的）。
+    用于 round-check 跑不通（如缺语料文件）时；目录名当册号。"""
+    import glob
+    out = []
+    for root in paths:
+        root = Path(root); vol = root.name
+        ref, top = {}, {}
+        for f in glob.glob(str(root / "align_ref" / "p*.json")):
+            for e in json.load(open(f, encoding="utf-8"))["align_ref"].get("chars", []):
+                ref[e["id"]] = e.get("align_char") or ""
+        for f in glob.glob(str(root / "glyph_match" / "p*.json")):
+            for col in json.load(open(f, encoding="utf-8"))["glyph_match"].get("columns") or []:
+                for e in col.get("chars", []):
+                    c = e.get("candidates") or []
+                    top[e["id"]] = c[0][0] if c else ""
+        for f in sorted(glob.glob(str(root / "char_decide" / "p*.json"))):
+            for col in json.load(open(f, encoding="utf-8"))["char_decide"]["columns"]:
+                for e in col["chars"]:
+                    if e.get("admit"):
+                        continue
+                    t, r = top.get(e["id"], ""), ref.get(e["id"], "")
+                    if len(t) == 1 and len(r) == 1 and t != r:
+                        out.append((str(root), vol.zfill(3) if vol.isdigit() else vol,
+                                    {"cell": e["id"].split(":", 1)[1], "u": "", "pending_reason": e.get("reason") or "",
+                                     "lib_top": [{"c": t, "s": 1.0}], "refc": r, "_pair": frozenset((t, r))}))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cv", required=True, type=Path)
     ap.add_argument("--book", action="append", default=[])
     ap.add_argument("--cells", action="append", default=[], type=Path, help="上站前：逐格待审表 cells.tsv，可多个")
+    ap.add_argument("--pack", action="append", default=[], type=Path, help="上站前：产物包册目录（guji products pack fetch --to 解出的 <根>/<册>），可多个")
     ap.add_argument("--min-cells", type=int, default=0, help="同一字对不少于这个格数的列入「先按对修」清单（出 v0.1 前建议 5）")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--refresh", action="store_true")
     a = ap.parse_args()
-    if not a.book and not a.cells:
-        ap.error("要 --book（网站）或 --cells（上站前）")
+    if not a.book and not a.cells and not a.pack:
+        ap.error("要 --book（网站）或 --cells／--pack（上站前）")
     cache = a.out / "pend"; cache.mkdir(parents=True, exist_ok=True)
     cvdata = load_cv(a.cv)
     _, _, font, _, var = cvdata
@@ -166,6 +197,9 @@ def main():
     if a.cells:
         for path, vol, x in cells_from_tsv(a.cells):
             srcs.append((Path(path).parent.name or "cells", vol, [x]))
+    if a.pack:
+        for path, vol, x in cells_from_pack(a.pack):
+            srcs.append((Path(path).name, vol, [x]))
     for b, vol, cells in srcs:
         if True:
             for x in cells:
