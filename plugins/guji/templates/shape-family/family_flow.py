@@ -131,7 +131,7 @@ def stage_scan(a, spec):
     ws, work, droot = paths(a, spec)
     F = set(spec['chars']); gold = json.load(open(f'{work}/gold.json')) if os.path.exists(f'{work}/gold.json') else {}
     rows = []
-    for vd in sorted(glob.glob(f'{ws}/products/[0-9][0-9][0-9]')):
+    for vd in sorted(glob.glob(f'{ws}/products/[0-9][0-9]*')):
         v = os.path.basename(vd); sa = {}
         for f in glob.glob(f'{vd}/seed_admit/p*.json'):
             for col in json.load(open(f))['seed_admit']['columns']:
@@ -163,8 +163,10 @@ def stage_cluster(a, spec):
         keys = [l.split('\t')[0] for l in open(f'{work}/cands.tsv').read().splitlines()[1:] if l.split('\t')[4] == '']
     if not os.path.exists(f'{work}/{ec}'): crop_keys(a, spec, keys, 'cands')
     z = np.load(f'{work}/{ec}'); ids = [str(i) for i in z['ids']]; E = z['E']
-    g = np.load(f'{work}/emb.npz'); gid = [str(i) for i in g['ids']]; GE = g['E']
-    cent = {c: GE[[i for i, k in enumerate(gid) if gold[k]['char'] == c]].mean(0) for c in set(v['char'] for v in gold.values())}
+    if os.path.exists(f'{work}/emb.npz'):
+        g = np.load(f'{work}/emb.npz'); gid = [str(i) for i in g['ids']]; GE = g['E']
+        cent = {c: GE[[i for i, k in enumerate(gid) if gold[k]['char'] == c]].mean(0) for c in set(v['char'] for v in gold.values())}
+    else: cent = {}   # 没有旧金标（如史記陰隂首轮）：不预选
     if a.remix:
         keep = [i for i, x in enumerate(ids) if x in set(keys)]; ids = [ids[i] for i in keep]; E = E[keep]
     k = max(2, round(len(ids) / (5 if a.remix else 12))); km = KMeans(k, n_init=10, random_state=0).fit(E)
@@ -177,7 +179,7 @@ def stage_cluster(a, spec):
         d = np.linalg.norm(E[m] - km.cluster_centers_[ci], axis=1); o = np.argsort(d)
         pick = list(o[:max_tiles])   # 全列（按离类心由近到远），点一格＝剔除；超过 max_tiles 的尾部是最离群的，也要看，故取头尾
         if len(o) > max_tiles: pick = list(o[:max_tiles - 8]) + list(o[-8:])
-        near = max(cent, key=lambda c: float(km.cluster_centers_[ci] @ cent[c]) / (np.linalg.norm(cent[c]) * np.linalg.norm(km.cluster_centers_[ci]) + 1e-9))
+        near = None if not cent else max(cent, key=lambda c: float(km.cluster_centers_[ci] @ cent[c]) / (np.linalg.norm(cent[c]) * np.linalg.norm(km.cluster_centers_[ci]) + 1e-9))
         tiles = [[ids[m[j]], f'{work}/png/{ids[m[j]].replace(":", "_")}.png', ('近类心' if n < len(pick) - 8 else '离群') + ' ' + ids[m[j]]] for n, j in enumerate(pick)]
         items.append({'key': f'{pre_k}类{ci + 1:02d}', 'label': f'{pre_k}类{ci + 1:02d}（{len(m)} 格）', 'n': int(len(m)), 'pre': near if near in spec['chars'] else None,
                       'hint': '这一类是哪个字？本类全部格都列出（由近类心到离群）。个别混进别字的格：点一下变红＝剔除；整类都乱就选「混杂」', 'options': opts, 'tiles': tiles})
@@ -210,11 +212,12 @@ def build_clusters_json(items, book, family, cluster_id, u_of):
     return {'cluster_id': cluster_id, 'book': book, 'family': family, 'clusters': out}, dropped
 
 
+SIM_PATH = 'models/glyph_sim_qtw_v2/model.pt'   # main() 按 spec.sim_model_path 覆盖（史記用 models/glyph_sim_wyg/model.pt）
 def embed(work, src, dst, cvroot):
     import torch
     from open_guji_cv.clustering import sim_cnn
     z = np.load(f'{work}/{src}'); X = np.unpackbits(z['bits'], axis=1).astype(np.uint8)
-    net = sim_cnn.load_net(f'{cvroot}/models/glyph_sim_qtw_v2/model.pt')
+    net = sim_cnn.load_net(f'{cvroot}/{SIM_PATH}')
     E = sim_cnn.embed(net, X)
     np.savez(f'{work}/{dst}', ids=z['ids'], E=E.astype(np.float32)); print(dst, E.shape)
 
@@ -436,4 +439,7 @@ if __name__ == '__main__':
     ap.add_argument('--ws', default=os.environ.get('GUJI_WORKSPACE', '.')); ap.add_argument('--wsid', default='995ejelvk0')
     ap.add_argument('--work'); ap.add_argument('--cv', default=os.environ.get('GUJI_CV_ROOT', '/home/user/open-guji-cv'))
     ap.add_argument('--why'); ap.add_argument('--remix', action='store_true'); ap.add_argument('--cluster', action='store_true'); ap.add_argument('--picks'); ap.add_argument('--outs'); ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch'); ap.add_argument('--dry-run', action='store_true', help='register：只打印不拷')
-    a = ap.parse_args(); STAGES[a.stage](a, load_spec(a.spec))
+    ap.add_argument('--text', help='guji family 传入的文本书 id（本脚本不用）')
+    a = ap.parse_args(); sp = load_spec(a.spec)
+    if sp.get('sim_model_path'): SIM_PATH = sp['sim_model_path']
+    STAGES[a.stage](a, sp)
