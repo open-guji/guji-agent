@@ -200,8 +200,39 @@ def _step(what: str, cmd: list, env: dict) -> None:
         raise RuntimeLockError(f"{what}失败（退出码 {p.returncode}）：{(p.stderr or p.stdout).strip()[-1500:]}")
 
 
+def _latest_version() -> str | None:
+    """GitHub 上 guji-manager 最新正式版号；联不上（离线、限流）返回 None，不影响安装。
+    GUJI_NO_LATEST_CHECK=1 关闭。"""
+    if os.environ.get("GUJI_NO_LATEST_CHECK") == "1":
+        return None
+    req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                 headers={"User-Agent": "guji-plugin", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            tag = str(json.loads(resp.read().decode("utf-8")).get("tag_name", "")).lstrip("v")
+    except (OSError, ValueError):
+        return None
+    return tag if re.fullmatch(r"\d+\.\d+\.\d+", tag) else None
+
+
+def stale_note(lock: dict) -> str:
+    """锁落后于最新正式版时的提醒（空串＝没落后或查不到）。
+    起因 12-07：锁停在 0.7.38，新版字形库读法不认，借库报 sha 不符。各个 package 一定要及时用 latest。"""
+    latest = _latest_version()
+    if latest and tuple(map(int, latest.split("."))) > tuple(map(int, lock["version"].split("."))):
+        return (f"\n⚠ 锁定的 guji-manager {lock['version']} 落后于最新正式版 {latest}。旧版可能读不了新写入的库数据"
+                f"（例：字形库借库报「还原后 sha 不符」）。先更新锁：python3 scripts/update_lock.py {latest}，再 setup；"
+                f"在没有这个仓的环境里，拉最新插件，或把 manager 升到 {latest}。")
+    return ""
+
+
 def setup(lock: dict | None = None) -> str:
-    """装好锁定版本。已装好就只核对，不联网。"""
+    """装好锁定版本。已装好就只核对；另会联网查一次最新版号，落后就在返回文字末尾提醒。"""
+    note = stale_note(lock or load_lock())
+    return _setup(lock) + note
+
+
+def _setup(lock: dict | None = None) -> str:
     lock = lock or load_lock()
     env_dir = runtime_dir(lock)
     if sys.version_info < MIN_PYTHON:
