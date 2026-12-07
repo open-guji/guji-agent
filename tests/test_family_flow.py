@@ -54,6 +54,15 @@ class T(unittest.TestCase):
             ff.stage_register(a, {"name": "x", "chars": ["甲", "乙"], "pair_clf_context": []})
             self.assertEqual(json.load(open(data + "/config/groups/pair_clf.json", encoding="utf-8"))["pairs"]["乙甲"]["tier"], 2)
 
+    def test_clusters_json_only_shown_cells_with_u(self):
+        items = [{'key': '类01', 'label': 'x', 'n': 100, 'options': ['寇', '𡨥'],
+                  'tiles': [['058:1:1:1', '/w/png/058_1_1_1.png', ''], ['058:1:1:2', '/w/png/058_1_1_2.png', '']]}]
+        cj, dropped = ff.build_clusters_json(items, 'b', 'kou', 'abc', lambda k: 7 if k.endswith('1') else None)
+        self.assertEqual(dropped, 1)
+        self.assertEqual(cj['cluster_id'], 'abc')
+        c = cj['clusters'][0]['cells']
+        self.assertEqual(c, [{'book': '058', 'key': '058:1:1:1', 'u': 7, 'img': 'png/058_1_1_1.png', 'tail': False}])
+
 
 if __name__ == "__main__":
     unittest.main()
