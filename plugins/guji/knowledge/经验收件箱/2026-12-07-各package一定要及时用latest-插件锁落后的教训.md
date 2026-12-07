@@ -1,5 +1,5 @@
 ---
-step: all
+step: 1a
 applies_to: all
 updated: 2026-12-07
 source: sheldon 12-07 指示；全上古三代秦漢三國六朝文借库失败复盘
