@@ -17,8 +17,7 @@ REPO = Path(__file__).resolve().parent.parent
 PLUGIN = REPO / "plugins" / "guji"
 errors = []
 
-for p in [REPO / ".claude-plugin/marketplace.json", PLUGIN / ".claude-plugin/plugin.json", PLUGIN / ".mcp.json",
-          PLUGIN / "runtime.lock.json"]:
+for p in [REPO / ".claude-plugin/marketplace.json", PLUGIN / ".claude-plugin/plugin.json", PLUGIN / ".mcp.json"]:
     try:
         json.loads(p.read_text(encoding="utf-8"))
     except Exception as e:
@@ -31,10 +30,8 @@ import runtime  # noqa: E402
 sys.path.insert(0, str(REPO / "scripts"))
 from knowledge_check import check_knowledge  # noqa: E402
 
-try:
-    print(f"锁定 guji-manager {runtime.load_lock()['version']}")
-except runtime.RuntimeLockError as e:
-    errors.append(str(e))
+if runtime.LATEST_TTL <= 0:  # 版本不再锁定（12-07 用户定）：自检不连网，只确认模块能读
+    errors.append("runtime.LATEST_TTL 不对")
 
 # 三个部分各是一个插件：marketplace 登记的与 plugins/ 下的一一对应，各自有 plugin.json
 market = json.loads((REPO / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))

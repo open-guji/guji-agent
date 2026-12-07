@@ -7,7 +7,7 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 
 本 skill 讲顺序、判断和停下来问人的点。命令参数、字段和验收细则会随版本变，用到时去查（见[怎么查](#怎么查)），不凭记忆写。
 
-小步号（1a–1f、2a–2e …）与 manager 一致，总表见 `guji-overview`；cv 管线步名（layout、cut、read、decide）与小步号互不影响。本 skill 里的 `doc/`、`wiki/` 路径按 manager 小步号版（PR 1371）核对过；锁定版本若路径对不上，用 `guji_doc_search` 按关键词找，并告诉用户。资料基于插件锁定的 guji-manager v0.7.38，锁文件换版后，以查到的文档为准。查到的文档带“来源”一行，应是锁定的版本和提交；显示 `@dev` 等别的版本时告诉用户（插件多半是旧版），两边不一致的内容不当现有功能。
+小步号（1a–1f、2a–2e …）与 manager 一致，总表见 `guji-overview`；cv 管线步名（layout、cut、read、decide）与小步号互不影响。本 skill 里的 `doc/`、`wiki/` 路径按 manager 小步号版（PR 1371）核对过；锁定版本若路径对不上，用 `guji_doc_search` 按关键词找，并告诉用户。资料基于 guji-manager 最新正式版（插件不再锁版本），以查到的文档为准。查到的文档带“来源”一行，应是当时最新正式版和它的 tag；显示 `@dev` 等别的版本时告诉用户（插件多半是旧版），两边不一致的内容不当现有功能。
 
 ## 1. 先弄清书走到哪了
 
@@ -41,7 +41,7 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 
 ## 2. 开工前提
 
-- **manager**：先用 `guji_runtime_status` 看锁定版本装没装好；没有这个工具时用 `mcp/runtime.py status`（插件目录是本 skill 目录往上两级）。要装时先问用户。
+- **manager**：先用 `guji_runtime_status` 看锁定版本装没装好（输出末尾若有「落后于最新正式版」提醒，先拉最新插件／升到最新再开工，各 package 一定要用 latest）；没有这个工具时用 `mcp/runtime.py status`（插件目录是本 skill 目录往上两级）。要装时先问用户。
 - **cv**：`guji <步> …` 命令由 cv 提供，要装进插件的锁定环境，插件不装。只用 pip 装 cv 的 wheel 不够，还要按 cv 发行说明装资源包（装完 `guji version` 能跑才算）。装哪个版本：钉过版本的书按册配置 `cv_version`；新书没钉过，问用户。没装好就告诉用户，不换用别处的版本。
 - **怎么跑**：本 skill 里的 `guji …` 一律用插件目录的 `mcp/runtime.py guji -- …`。
 - **令牌**（只看变量名在不在，不打印、不写进仓或聊天）：读用 `GUJI_DATA_TOKEN_READ`；写正式库用 `GUJI_DATA_TOKEN_PROD`；任务库用 `JOBSDB_TOKEN`；国内书影另要 `COS_*`。用法见 `doc/00-总览/环境与令牌.md`。

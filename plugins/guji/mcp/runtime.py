@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""按 runtime.lock.json 安装、核对、调用 guji-manager 发行版（只用标准库）。
+"""安装、核对、调用最新正式版 guji-manager（只用标准库；12-07 起不再锁版本，总是 GitHub 上的 latest）。
 
-    python runtime.py status            # 锁的是哪版、装没装好、cv 能不能用（不联网、不改东西）
-    python runtime.py setup             # 下载锁定的 wheel，核对 sha256，装进独立环境
-    python runtime.py run -- <参数…>    # 用锁定版本跑 guji-manager
-    python runtime.py guji -- <参数…>   # 跑锁定环境里的 guji（cv 装进这个环境才有）
+    python runtime.py status            # 最新版是哪版、装没装好、cv 能不能用（不改东西）
+    python runtime.py setup             # 下载最新正式版的 wheel，核对 sha256，装进独立环境
+    python runtime.py run -- <参数…>    # 用最新版跑 guji-manager
+    python runtime.py guji -- <参数…>   # 跑环境里的 guji（cv 装进这个环境才有）
 
-- 每个版本一个环境：<GUJI_RUNTIME_HOME，缺省 ~/.guji/runtimes>/manager-<版本>-<sha 前 12 位>/。
-  旧环境不删，所以锁文件退回旧版后不用重新下载。
-- 只锁 manager。cv（open-guji-cv）单独安装，用哪版由 manager 的依赖声明决定；
+- 每个版本一个环境：<GUJI_RUNTIME_HOME，缺省 ~/.guji/runtimes>/manager-<版本>-<sha 前 12 位>/。旧环境不删。
+- 「最新」＝ GitHub releases/latest 的正式版，结果缓存在 <runtime home>/latest.json（1 小时）；查不到时用缓存，
+  缓存也没有就用本机已装的最高版本。wheel 的 sha256 取自该版 Release 的 SHA256SUMS（防下载损坏）。
+  GUJI_MANAGER_VERSION=X.Y.Z 可临时钉某一版（排查用）。
+- 只管 manager。cv（open-guji-cv）单独安装，用哪版由 manager 的依赖声明决定；
   装 manager 时照常解析依赖（不加 --no-deps），这里只报告 cv 的状态，不装也不换 cv。
 - 没装好或版本不符就报错，不会改用 PATH 上的其他版本。
 """
@@ -28,7 +30,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 REPO = "open-guji/guji-manager"
-LOCK_FILE = Path(__file__).resolve().parent.parent / "runtime.lock.json"
+LATEST_TTL = 3600
 MARKER = ".guji-runtime.json"  # 装完、核对过才写；没有它就当没装好
 MAX_WHEEL = 100 * 1024 * 1024
 MIN_PYTHON = (3, 10)  # guji-manager 的 requires-python
@@ -39,23 +41,116 @@ class RuntimeLockError(Exception):
     """给用户看的错误。"""
 
 
-# ---------- 锁文件 ----------
+# ---------- 版本（不再锁死，取最新正式版） ----------
+
+_RULES = {"version": r"\d+\.\d+\.\d+", "wheel_sha256": r"[0-9a-f]{64}", "commit": r"\S+"}
+
+
+def _check_fields(m: dict, where: str) -> dict:
+    for key, pat in _RULES.items():
+        if not isinstance(m.get(key), str) or not re.fullmatch(pat, m[key]):
+            raise RuntimeLockError(f"{where} 的 manager.{key} 不对：{m.get(key)!r}（只收正式版）")
+    return {k: m[k] for k in _RULES}
+
+
+def _api_json(path: str):
+    req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/{path}",
+                                 headers={"User-Agent": "guji-plugin", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _fetch_text(url: str) -> str:
+    with tempfile.TemporaryDirectory(prefix="guji-sums-") as tmp:
+        dest = Path(tmp) / "f"
+        _download(url, dest)
+        return dest.read_text(encoding="utf-8")
+
+
+def fetch_version(version: str) -> dict:
+    """联网取某个正式版的 {version, wheel_sha256, commit}；sha256 来自该版 Release 的 SHA256SUMS。"""
+    sums = _fetch_text(wheel_url(version).rsplit("/", 1)[0] + "/SHA256SUMS")
+    listed = {ln.split()[-1].lstrip("*"): ln.split()[0] for ln in sums.splitlines() if ln.strip()}
+    sha = listed.get(wheel_name(version))
+    if not sha:
+        raise RuntimeLockError(f"v{version} 的 SHA256SUMS 里没有 {wheel_name(version)}")
+    return _check_fields({"version": version, "wheel_sha256": sha, "commit": f"refs/tags/v{version}"}, f"v{version}")
+
+
+def latest_version() -> str | None:
+    """GitHub 上 guji-manager 最新正式版号；联不上返回 None。"""
+    try:
+        tag = str(_api_json("releases/latest").get("tag_name", "")).lstrip("v")
+    except (OSError, ValueError):
+        return None
+    return tag if re.fullmatch(r"\d+\.\d+\.\d+", tag) else None
+
+
+def _installed_best() -> dict | None:
+    best = None
+    for mark in home().glob(f"manager-*/{MARKER}"):
+        try:
+            m = _check_fields(json.loads(mark.read_text(encoding="utf-8")), str(mark))
+        except (OSError, ValueError, RuntimeLockError):
+            continue
+        if best is None or ver_tuple(m["version"]) > ver_tuple(best["version"]):
+            best = m
+    return best
+
+
+def ver_tuple(v: str) -> tuple:
+    return tuple(int(x) for x in v.split("."))
+
 
 def load_lock(path: Path | None = None) -> dict:
-    """读锁文件并核对格式，返回 {version, wheel_sha256, commit}。下载地址由版本号推出，不写进锁文件。"""
-    path = path or LOCK_FILE
+    """要用哪一版 → {version, wheel_sha256, commit}。名字沿用旧的，但已不是「锁」：
+
+    - 给了 path：读那个文件（测试用）；
+    - 设了 GUJI_MANAGER_VERSION：钉那一版（排查用）；
+    - 否则取 GitHub 最新正式版（缓存 1 小时）；联不上用缓存，再不行用本机已装的最高版。"""
+    if path is not None:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            raise RuntimeLockError(f"读不了文件 {path}：{e}") from e
+        if not isinstance(data, dict) or not isinstance(data.get("manager"), dict):
+            raise RuntimeLockError(f"{path} 格式不对：要有 manager")
+        return _check_fields(data["manager"], str(path))
+    cache = home() / "latest.json"
+    pinned = os.environ.get("GUJI_MANAGER_VERSION")
+    want = pinned
+    cached = None
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        raise RuntimeLockError(f"读不了锁文件 {path}：{e}") from e
-    if not isinstance(data, dict) or data.get("lock_version") != 1 or not isinstance(data.get("manager"), dict):
-        raise RuntimeLockError(f"{path} 格式不对：要有 lock_version=1 和 manager")
-    m = data["manager"]
-    rules = {"version": r"\d+\.\d+\.\d+", "wheel_sha256": r"[0-9a-f]{64}", "commit": r"[0-9a-f]{40}"}
-    for key, pat in rules.items():
-        if not isinstance(m.get(key), str) or not re.fullmatch(pat, m[key]):
-            raise RuntimeLockError(f"{path} 的 manager.{key} 不对：{m.get(key)!r}（只收正式版）")
-    return {k: m[k] for k in rules}
+        cached = json.loads(cache.read_text(encoding="utf-8"))
+        _check_fields(cached["manager"], str(cache))
+    except (OSError, ValueError, KeyError, RuntimeLockError):
+        cached = None
+    if cached and not pinned and time.time() - float(cached.get("at", 0)) < LATEST_TTL:
+        return cached["manager"]
+    if not want:
+        want = latest_version()
+    try:
+        if not want:
+            raise OSError("查不到最新版号")
+        if cached and cached["manager"]["version"] == want:
+            got = cached["manager"]
+        else:
+            got = fetch_version(want)
+    except (OSError, RuntimeLockError) as e:
+        if cached and not pinned:
+            return cached["manager"]
+        best = _installed_best()
+        if best and not pinned:
+            return best
+        raise RuntimeLockError(f"取不到 guji-manager 最新版（{e}），本机也没有已装的版本；联网后重试"
+                               f"（或设 GUJI_MANAGER_VERSION=X.Y.Z）") from e
+    if not pinned:
+        try:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps({"at": time.time(), "manager": got}), encoding="utf-8")
+        except OSError:
+            pass
+    return got
 
 
 def wheel_name(version: str) -> str:
@@ -81,7 +176,7 @@ def _bin(env_dir: Path, name: str) -> Path:
 
 
 def child_env(env_dir: Path) -> dict:
-    """子进程环境：不让外面的设置混进锁定环境。"""
+    """子进程环境：不让外面的设置混进 manager 环境。"""
     env = dict(os.environ)
     # cv 的 ensure_manager 会把 manager 换成 main。Python 入口认 GUJI_NO_ENSURE_MANAGER；
     # ensure_manager.sh 不认，它装进 GUJI_MANAGER_PY，所以去掉这个变量，免得指到本环境。
@@ -121,17 +216,17 @@ def _probe(env_dir: Path) -> dict:
             raise ValueError(p.stderr.strip()[-300:])
         return json.loads(p.stdout)
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
-        raise RuntimeLockError(f"锁定环境 {env_dir} 里的 Python 跑不起来：{e}") from e
+        raise RuntimeLockError(f"环境 {env_dir} 里的 Python 跑不起来：{e}") from e
 
 
 def _verify(lock: dict, env_dir: Path) -> dict:
-    """核对环境里实际装的就是锁定版本；返回探测结果。"""
+    """核对环境里实际装的就是要用的版本；返回探测结果。"""
     got = _probe(env_dir)
     if got["manager"] != lock["version"]:
         raise RuntimeLockError(f"锁定环境里的 guji-manager 是 {got['manager']}，应为 {lock['version']}")
     origin = Path(got["file"] or "").resolve()
     if env_dir.resolve() not in origin.parents:  # 被换成了 editable 安装
-        raise RuntimeLockError(f"guji_manager 不在锁定环境里：{origin}")
+        raise RuntimeLockError(f"guji_manager 不在 manager 环境里：{origin}")
     return got
 
 
@@ -201,7 +296,7 @@ def _step(what: str, cmd: list, env: dict) -> None:
 
 
 def setup(lock: dict | None = None) -> str:
-    """装好锁定版本。已装好就只核对，不联网。"""
+    """装好最新正式版。已装好就只核对，不重装。"""
     lock = lock or load_lock()
     env_dir = runtime_dir(lock)
     if sys.version_info < MIN_PYTHON:
@@ -224,7 +319,7 @@ def setup(lock: dict | None = None) -> str:
             got = sha256_file(whl)
             if got != lock["wheel_sha256"]:
                 raise RuntimeLockError(f"sha256 不符，拒绝安装 {whl.name}：应为 {lock['wheel_sha256']}，实际 {got}")
-            # 下载、核对都过了才动旧目录；目录名固定由锁文件推出，只会是本模块建的环境
+            # 下载、核对都过了才动旧目录；目录名固定由版本号和 sha256 推出，只会是本模块建的环境
             if env_dir.exists():
                 shutil.rmtree(env_dir)
             try:
@@ -266,7 +361,7 @@ def _cv_status(env_dir: Path, probe: dict) -> dict:
 def status(lock: dict | None = None) -> dict:
     lock = lock or load_lock()
     env_dir = runtime_dir(lock)
-    out = {"locked": lock, "runtime": str(env_dir), "ready": False}
+    out = {"version": lock, "runtime": str(env_dir), "ready": False}
     if env_dir.parent.is_dir():
         out["installed"] = sorted(p.parent.name for p in env_dir.parent.glob(f"manager-*/{MARKER}"))
     try:
@@ -278,15 +373,15 @@ def status(lock: dict | None = None) -> dict:
 
 
 def guji_command() -> tuple[str, dict]:
-    """返回 (guji 路径, 环境变量)。guji 命令由 cv 提供，要和锁定的 manager 装在同一个环境里才算数。"""
+    """返回 (guji 路径, 环境变量)。guji 命令由 cv 提供，要和 manager 装在同一个环境里才算数。"""
     override = os.environ.get("GUJI_BIN")
-    if override:  # 用户明确指定，不受锁定约束
+    if override:  # 用户明确指定，不受版本约束
         return override, dict(os.environ)
     env_dir, _ = ensure_ready()
     exe = _bin(env_dir, "guji")
     if not exe.is_file():
-        raise RuntimeLockError("锁定环境里没有 guji 命令：它由 open-guji-cv 提供，cv 还没装进这个环境。"
-                               "只查命令用法可以用 guji_command_lookup；要用别处装好的 guji，设 GUJI_BIN（不受版本锁定约束）。")
+        raise RuntimeLockError("manager 环境里没有 guji 命令：它由 open-guji-cv 提供，cv 还没装进这个环境。"
+                               "只查命令用法可以用 guji_command_lookup；要用别处装好的 guji，设 GUJI_BIN（不受版本约束）。")
     return str(exe), child_env(env_dir)
 
 

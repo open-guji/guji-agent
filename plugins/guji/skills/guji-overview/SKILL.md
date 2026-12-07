@@ -50,7 +50,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 流程、标准、字段、踩过的坑 | `guji_doc_search` 找到后用 `guji_doc_read` 读 |
 | 某件事用哪个命令 | `guji_command_lookup` |
 | 某个待审原因怎么处理 | `guji_pending_reason` |
-| 锁定的是哪版 manager、装没装好、cv 能不能用 | `guji_runtime_status` |
+| 锁定的是哪版 manager、装没装好、cv 能不能用（开工先调；末尾有「落后于最新正式版」就先升） | `guji_runtime_status` |
 | 线上现状：各册进度与版本、产物包和现行 main、待审、任务 | `guji_api_read` |
 
 各 skill 里引用的 `doc/`、`wiki/` 路径按 manager 的小步号版本（PR 1371／1372）写成。插件锁定的版本若还没带这次改名，路径会查不到：改用 `guji_doc_search` 按关键词找，并告诉用户锁文件该升了。
@@ -70,4 +70,4 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 1. 命令：先看 `doc/00-总览/命令速查.md`；装了 guji-manager 的机器上跑 `guji <步> commands`、`guji <步> <命令> -h`。MCP 工具 `guji_commands` 也能列。
 2. 待审原因（`pending_reason`）：`doc/参考/待审原因/<原因>/`。
 3. 数据库与表：`doc/数据库/`。
-4. 文档不在手边时，先 `add_repo` open-guji/guji-manager，切到插件目录里 `runtime.lock.json` 的 `commit` 再读，不凭记忆答。
+4. 文档不在手边时，先 `add_repo` open-guji/guji-manager，切到 guji-manager 最新正式版的 tag（`guji_runtime_status` 里的 version）再读，不凭记忆答。

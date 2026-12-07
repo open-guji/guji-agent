@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""经锁定环境调 `guji-manager api`（只读 JSON 接口，只用标准库）。
+"""经manager 环境调 `guji-manager api`（只读 JSON 接口，只用标准库）。
 
 约定见 guji-manager 仓 `doc/参考/api只读接口.md`。这里只做插件该做的：操作白名单、请求外形、
 子进程环境（只带只读凭据）、按 api_version 和退出码认返回。参数的取值由 manager 校验，读库也在 manager。
@@ -38,14 +38,14 @@ _SECRET_NAME = re.compile(r"TOKEN|SECRET|PASSWORD|PASSWD|_KEY|DSN|AUTH", re.I)  
 _BEARER = re.compile(r"Bearer\s+[^\s\"\\]+", re.I)
 
 HINTS = {
-    "unknown_operation": "锁定版本的 manager 没有这个操作；用 op=describe 看它支持哪些。",
+    "unknown_operation": "当前版本的 manager 没有这个操作；用 op=describe 看它支持哪些。",
     "invalid_params": "用 op=describe、params={\"name\": 操作名} 查参数。",
     "credential_missing": "在启动 Claude 的环境里设 details.env 指的只读变量，再重启 Claude。"
                           "不要拿可写令牌代替，也不要把令牌贴进对话。",
     "credential_not_readonly": "details.env 里放的不是只读令牌；换成只读的，再重启 Claude。",
     "credential_rejected": "检查 details.env 指的只读令牌是否过期、复制是否完整。不要把令牌贴进对话。",
     "config_error": "检查本机连库配置（GUJI_DB_CONFIG、~/.config/guji/databases.toml、GUJI_DATA_URL 等）。",
-    "dependency_missing": "这个操作要可用的 open-guji-cv 装在锁定环境里；用 guji_runtime_status 看 cv 状态。插件不装 cv。",
+    "dependency_missing": "这个操作要可用的 open-guji-cv 装在manager 环境里；用 guji_runtime_status 看 cv 状态。插件不装 cv。",
     "upstream_unavailable": "可以过一会儿重试，别连续猛试。",
 }
 
@@ -55,7 +55,7 @@ class ApiCallError(Exception):
 
 
 def child_env(env_dir: Path) -> dict:
-    """`guji-manager api` 子进程的环境：锁定环境的设置 + 放行名单 + 两个只读令牌变量。"""
+    """`guji-manager api` 子进程的环境：manager 环境的设置 + 放行名单 + 两个只读令牌变量。"""
     out = {}
     for key, value in runtime.child_env(env_dir).items():
         name = key.upper()
@@ -121,15 +121,15 @@ def call(op, params=None) -> tuple[str, bool]:
         env_dir, probe = runtime.ensure_ready(lock)
         if not (Path(probe["file"]).parent / "api" / "cli.py").is_file():
             raise ApiCallError(
-                f"插件锁定的 guji-manager {lock['version']} 没有 `api` 子命令，只读接口还用不了。"
-                "要等插件把锁升到带它的版本（更新插件并重载，再用 guji_runtime_setup 安装）；不要改用别处装的版本。")
+                f"要用的 guji-manager {lock['version']} 没有 `api` 子命令，只读接口还用不了。"
+                "最新正式版应已带它：用 guji_runtime_setup 安装最新版；不要改用别处装的版本。")
         env = child_env(env_dir)
         try:
-            # input= 另开管道，子进程读不到 MCP 的 stdin；cwd 固定在锁定环境，不受调用时所在目录影响
+            # input= 另开管道，子进程读不到 MCP 的 stdin；cwd 固定在manager 环境，不受调用时所在目录影响
             p = subprocess.run([str(runtime._bin(env_dir, "guji-manager")), "api", op, "--input", "-", "--json"],
                                input=request, capture_output=True, env=env, cwd=env_dir, timeout=TIMEOUT)
         except OSError as e:
-            raise ApiCallError(f"跑不起来锁定环境里的 guji-manager：{type(e).__name__}") from None
+            raise ApiCallError(f"跑不起来manager 环境里的 guji-manager：{type(e).__name__}") from None
         except subprocess.TimeoutExpired:
             raise ApiCallError(f"guji-manager api {op} {TIMEOUT} 秒没返回，已停止。过一会儿再试。") from None
         body = _parse(p.stdout, p.returncode, op)
