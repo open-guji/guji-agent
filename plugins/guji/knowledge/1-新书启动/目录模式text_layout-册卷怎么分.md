@@ -1,6 +1,6 @@
 ---
 step: 1c
-applies_to: guji-manager 2066+、book-index-ui 0.66.20+
+applies_to: all
 updated: 2026-12-06
 source: 全上古三代秦漢三國六朝文（SGW）册→卷分层，sheldon 12-06 定
 ---
