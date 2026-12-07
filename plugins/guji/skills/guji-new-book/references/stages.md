@@ -71,7 +71,7 @@
 文档：`wiki/新书启动/先行册试跑与冷启动.md`；`wiki/自动化流程/字形快速入库.md`（四种快审页的唯一准绳）、`wiki/新书启动/冷启动快审入库.md`、`wiki/快审分流.md`、`wiki/新书启动/终审判读与开关建议.md`；入库、快照钉号细节在 `wiki/自动化流程/少见字入库与OCR候选.md`。
 
 1. **借库首跑**：`guji pipeline cache warm`，跑到 `seed_admit`。放行率很低（约 20% 以下）时不要原样重跑，回头查借库、页钉位、切分。
-2. **出快审页**：先分流（`guji pipeline triage`），再按层出页（`guji review-pages`：`layer`、`char sheet`、`cold-items`、`cold-pages`、`hard-items`）。发布页面前问用户。
+2. **出快审页**：先分流（`guji pipeline triage`），再按层出页（`guji review-pages`：`layer`、`char sheet`、`cold-items`、`cold-pages`、`hard-items`）。页面出好直接发布给用户，不先问（人要做的事合成一次发，见 people）。
 3. **四种快审页从上到下**：快速审阅单 → 高置信 → 低置信 → 难认字。各页的选字和验收线照文档。快速审阅单整批标红超过 2% 或单页超过 5% 就停，查选字条件。
 4. **收结果**：审了多少收多少。写成事件后 `guji events lint`。人点过的才记成人裁；机器判断不能写成用户裁。
 5. **进字形库**（写）：裁定事件推上库不会自动进库。`events route` 先 `--dry-run`，`unbound` 和 `errors` 应为 0；之后按文档同步。`db push` 缺省**不推**字形库账本，要推得加 `--with-glyph`（推前备份本机 `glyph_store` 和 `glyph.db`）；`db sync` 缺省会导出并推账本，还把待落库的人裁落进字形库（`--no-glyph` 不碰）。**route 之后不要跑 `glyph-db rebuild --no-replay`。**
@@ -94,7 +94,7 @@
 
 **2e 出 v0.1**：
 
-1. 判停三问和收口单：剩余格只有「放行／留人审／算法再处理」三种去向。还有「算法再处理」就不出。用户确认收口单。
+1. 判停三问和收口单：剩余格只有「放行／留人审／算法再处理」三种去向。还有「算法再处理」就不出。收口单自己按判停三问核，数字写进收口单；用户只在 G2 首发卡上一并看，不单独确认。
 2. 判停：`guji launch prepare <册> -w <工作区> --label <main 包> --gate-only`。只取包到沙箱、出清单（`reports/<册>/_v01/`）；还有「算法再处理」时退出码 2。
 3. 导出：去掉 `--gate-only`，加 `--book-text <检出> --title <章题>`。出交接单、导出、直接改这个 book-text 检出（先确认它干净、在 `dev` 上）、跑本地检查。
    - 它不推东西；但 `--promote "<理由>"` 会把包标 main，要单独同意。
