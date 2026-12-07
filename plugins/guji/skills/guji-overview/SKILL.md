@@ -70,4 +70,4 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 1. 命令：先看 `doc/00-总览/命令速查.md`；装了 guji-manager 的机器上跑 `guji <步> commands`、`guji <步> <命令> -h`。MCP 工具 `guji_commands` 也能列。
 2. 待审原因（`pending_reason`）：`doc/参考/待审原因/<原因>/`。
 3. 数据库与表：`doc/数据库/`。
-4. 文档不在手边时，先 `add_repo` open-guji/guji-manager，切到插件目录里 `runtime.lock.json` 的 `commit` 再读，不凭记忆答。
+4. 文档不在手边时，先 `add_repo` open-guji/guji-manager，切到 guji-manager 最新正式版的 tag（`guji_runtime_status` 里的 version）再读，不凭记忆答。

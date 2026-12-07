@@ -40,17 +40,15 @@ guji-agent/
 ├── .claude-plugin/marketplace.json   本仓同时是一个 marketplace（名 open-guji），收录插件 guji
 ├── plugins/guji/
 │   ├── .claude-plugin/plugin.json    插件清单；故意不写 version → 版本＝提交号，推一次就算新版
-│   ├── runtime.lock.json            锁定的 guji-manager 版本（版本号、wheel 的 sha256、tag 的提交）
 │   ├── STAMP                         版本戳（整数），测更新用
 │   ├── skills/<skill>/SKILL.md       skill
 │   ├── knowledge/                    经验仓：整理好的经验页、案例、收件箱（约定见其 README）
 │   ├── commands/*.md                 斜杠命令（/guji:version、/guji:note）
 │   ├── .mcp.json                     MCP 服务器登记
-│   └── mcp/                          MCP 服务器（server.py，stdio，只用标准库）、文档查询（docs.py）、锁定环境（runtime.py）、只读接口（managerapi.py）
+│   └── mcp/                          MCP 服务器（server.py，stdio，只用标准库）、文档查询（docs.py）、manager 环境（runtime.py）、只读接口（managerapi.py）
 ├── tests/                            离线测试：安装、回退、哈希不符、断网、文档来源、只读接口（替身）
 └── scripts/
-    ├── check.py                      提交前自检（JSON、锁文件、frontmatter、MCP 握手、戳一致）
-    ├── update_lock.py                把锁文件换到某个正式版
+    ├── check.py                      提交前自检（JSON、frontmatter、MCP 握手、戳一致）
     └── bump_stamp.py                 戳 +1
 ```
 
@@ -72,12 +70,12 @@ guji-agent/
 先读 plugins/guji/skills/ 下对应的 SKILL.md 再做事。
 ```
 
-### 锁定的 guji-manager
+### guji-manager 总是最新正式版
 
-插件只用 `plugins/guji/runtime.lock.json` 里锁定的正式版，不追 `latest`、`main` 或 `dev`。
+不再锁版本（sheldon 12-07 定：各个 package 一定要及时用 latest）。`setup` 取 GitHub releases/latest 的正式版，wheel 的 sha256 对 Release 的 SHA256SUMS；结果缓存 1 小时，离线用缓存或本机已装的最高版。不追 `main`／`dev`。排查时可设 `GUJI_MANAGER_VERSION=X.Y.Z` 临时钉一版。
 
 ```
-python3 plugins/guji/mcp/runtime.py status            # 查状态，不联网
+python3 plugins/guji/mcp/runtime.py status            # 查状态
 python3 plugins/guji/mcp/runtime.py setup             # 下载 wheel、核对 sha256、装进独立环境
 python3 plugins/guji/mcp/runtime.py run -- version    # 用锁定版本跑 guji-manager
 python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 guji（要先装 cv）
@@ -93,8 +91,7 @@ python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 gu
 - **不跟 `main`：** cv 的 `ensure_manager` 会把 manager 更新到 `main`。锁定环境的子进程设 `GUJI_NO_ENSURE_MANAGER=1`，并去掉 `GUJI_MANAGER_PY`、`GUJI_MANAGER_DIR`（`ensure_manager.sh` 不认前一个变量）。
 - **执行机不受影响：** 它们照旧跟 manager `main`，版本可能和插件不同。
 
-升级：`python3 scripts/update_lock.py X.Y.Z` → `python3 scripts/check.py` 和 `python3 -m unittest discover -s tests` → `runtime.py setup` 实装 → 提交。
-回退：撤销改锁文件的那次提交，更新插件并重载。旧环境还在就直接用，不用重新下载。
+升级：无需操作，`guji_runtime_setup` 装最新正式版；旧环境不删。回退或排查：设 `GUJI_MANAGER_VERSION=X.Y.Z`。
 
 ### MCP 服务器
 

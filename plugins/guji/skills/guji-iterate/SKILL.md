@@ -9,7 +9,7 @@ description: 迭代一本已经开起来的古籍（guji-manager）：出 v0.1 �
 
 ## 开始前
 
-资料基于插件锁定的 guji-manager v0.7.106；锁文件换版后以查到的文档和 `-h` 为准。本 skill 与参考页里的 `doc/`、`wiki/` 路径按 manager 小步号版（PR 1371）核对过；锁定版本若还是旧路径，用 `guji_doc_search` 按关键词找，并告诉用户。
+资料基于 guji-manager 最新正式版（插件不再锁版本）；以查到的文档和 `-h` 为准。本 skill 与参考页里的 `doc/`、`wiki/` 路径按 manager 小步号版（PR 1371）核对过；锁定版本若还是旧路径，用 `guji_doc_search` 按关键词找，并告诉用户。
 
 | 要查什么 | 工具 |
 |---|---|

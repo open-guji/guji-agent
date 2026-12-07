@@ -1,13 +1,13 @@
 """guji-manager 文档的只读查询：全文搜、读文件、查命令、查待审原因。
 
 文档来源（只读，不写盘）：
-- 设了 GUJI_DOCS_DIR：读本地检出（不用 GUJI_MANAGER_DIR：cv 拿它指跟随 main 的 manager 目录，会绕过锁定版本）；
+- 设了 GUJI_DOCS_DIR：读本地检出（不用 GUJI_MANAGER_DIR：cv 拿它指跟随 main 的 manager 目录，会绕过最新正式版）；
 - 设了 GUJI_DOCS_REF：读这个分支（如 dev），缓存 10 分钟，刷新失败时沿用旧缓存并注明；
-- 都没设：读 runtime.lock.json 锁定版本的那个提交，和安装的 manager 同版；内容不会变，下载一次一直用。
+- 都没设：读最新正式版的 tag，和安装的 manager 同版；内容不会变，下载一次一直用。
 都只在内存里留 Markdown。
 本插件不复制 manager 的文档内容，规格与事实以 guji-manager 仓为准。
 
-第二来源：本插件自带的 knowledge/（经验正文，CLAUDE_PLUGIN_ROOT/knowledge），读当前磁盘版本，不联网、不看锁定提交
+第二来源：本插件自带的 knowledge/（经验正文，CLAUDE_PLUGIN_ROOT/knowledge），读当前磁盘版本，不联网、不看版本
 （见文末 knowledge_search／knowledge_read）。结果里分别注明来源与版本。
 """
 from __future__ import annotations
@@ -72,13 +72,13 @@ def load() -> tuple[dict[str, str], str]:
         return _load_local(Path(local)), f"本地检出 {local}"
     branch = os.environ.get("GUJI_DOCS_REF")
     if branch:
-        ref, label = f"refs/heads/{branch}", f"{REPO}@{branch}（没按锁定版本，GUJI_DOCS_REF 指定）"
+        ref, label = f"refs/heads/{branch}", f"{REPO}@{branch}（没按最新正式版，GUJI_DOCS_REF 指定）"
     else:
         try:
             lock = runtime.load_lock()
         except runtime.RuntimeLockError as e:
             raise DocsError(str(e)) from e
-        ref, label = lock["commit"], f"{REPO}@v{lock['version']}（{lock['commit'][:12]}）"
+        ref, label = lock["commit"], f"{REPO}@v{lock['version']}"
     hit = _cache.get(ref)
     if hit and (not branch or time.monotonic() - hit[0] < TTL):
         return hit[1], hit[2]
@@ -222,7 +222,7 @@ def _knowledge_source() -> str:
         stamp = (KNOWLEDGE_DIR.parent / "STAMP").read_text(encoding="utf-8").strip()
     except OSError:
         stamp = "unknown"
-    return f"本插件 knowledge/（磁盘当前版本，插件戳 {stamp}；未按 manager 锁定提交）"
+    return f"本插件 knowledge/（磁盘当前版本，插件戳 {stamp}；未按 manager 版本）"
 
 
 def _knowledge_root() -> Path:
