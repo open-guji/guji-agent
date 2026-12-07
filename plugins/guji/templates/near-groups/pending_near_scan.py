@@ -198,7 +198,13 @@ def main():
         for path, vol, x in cells_from_tsv(a.cells):
             srcs.append((Path(path).parent.name or "cells", vol, [x]))
     if a.pack:
-        for path, vol, x in cells_from_pack(a.pack):
+        packed = cells_from_pack(a.pack)
+        with (a.out / "pack_cells.tsv").open("w", encoding="utf-8") as fo:   # 与 --cells 输入同列，可直接复用
+            fo.write("vol\tcell\tpending_reason\tref\ttop\tsrc\n")
+            for path, vol, x in packed:
+                t = next(iter(x["lib_top"]))["c"]
+                fo.write(f"{vol}\t{x['cell']}\t{x['pending_reason']}\t{x['refc']}\t{t}\tpack:{path}\n")
+        for path, vol, x in packed:
             srcs.append((Path(path).name, vol, [x]))
     for b, vol, cells in srcs:
         if True:
