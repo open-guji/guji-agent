@@ -185,6 +185,29 @@ def stage_cluster(a, spec):
     json.dump({it['key']: [t[0] for t in it['tiles']] for it in items}, open(f'{work}/clusters_shown{pre_k}.json', 'w'), ensure_ascii=False)
     json.dump({ids[i]: f'{pre_k}类{km.labels_[i] + 1:02d}' for i in range(len(ids))}, open(f'{work}/cl_map{pre_k}.json', 'w'), ensure_ascii=False)
     print('聚类', len(items), '类，候选', len(ids), '→ items.json、cl_map.json')
+    import hashlib
+    from guji_manager.cell_ref import cell_ref, is_uid
+    def u_of(k):
+        try: r = cell_ref(k, root=f'{droot}/feedback/uid'); return r if is_uid(r) else None
+        except Exception: return None
+    cid = hashlib.sha256(open(f'{work}/items.json', 'rb').read()).hexdigest()[:12]
+    cj, dropped = build_clusters_json(items, a.text or a.wsid, spec['name'], cid, u_of)
+    json.dump(cj, open(f'{work}/clusters.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    print(f'clusters.json cluster_id={cid}（无 u 不上页 {dropped} 格）；发布到 COS proof/{a.text or a.wsid}/family/{spec["name"]}/{cid}/，图（png/）与 json 同目录，不带令牌或签名地址')
+
+
+def build_clusters_json(items, book, family, cluster_id, u_of):
+    """网站按簇批量判用的 clusters.json（GM2 定稿 12-06）：带 cluster_id 的对象；cells 只放页上展示的格（≤48），没有 u 的格不上页。
+    img 是相对本文件所在目录的路径（png/…）；u_of(格号)→u 或 None。返回 (对象, 无 u 被丢的格数)。"""
+    dropped, out = 0, []
+    for it in items:
+        cells = []
+        for key, png, note in it['tiles']:
+            u = u_of(key)
+            if u is None: dropped += 1; continue
+            cells.append({'book': key.split(':')[0], 'key': key, 'u': u, 'img': 'png/' + os.path.basename(png), 'tail': str(note).startswith('离群')})
+        out.append({'key': it['key'], 'label': it['label'], 'options': it['options'], 'n': it['n'], 'cells': cells})
+    return {'cluster_id': cluster_id, 'book': book, 'family': family, 'clusters': out}, dropped
 
 
 def embed(work, src, dst, cvroot):
