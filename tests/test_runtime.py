@@ -19,8 +19,6 @@ sys.path.insert(0, str(ROOT / "plugins" / "guji" / "mcp"))
 import docs  # noqa: E402
 import runtime  # noqa: E402
 
-os.environ.setdefault("GUJI_NO_LATEST_CHECK", "1")  # 测试不连网查最新版
-
 COMMIT = "a" * 40
 
 
@@ -105,13 +103,32 @@ class RuntimeTest(Base):
             runtime.setup(lock)
         self.assertEqual(list(self.home.iterdir()), [])  # 没有环境，安装锁也放掉了
 
-    def test_stale_note(self):
-        lock = {"version": "0.7.38"}
-        with mock.patch.object(runtime, "_latest_version", return_value="0.7.106"):
-            self.assertIn("落后于最新正式版 0.7.106", runtime.stale_note(lock))
-        for latest in ("0.7.38", "0.7.2", None):
-            with mock.patch.object(runtime, "_latest_version", return_value=latest):
-                self.assertEqual(runtime.stale_note(lock), "")
+    def test_load_lock_resolves_latest(self):
+        """不再锁版本：默认取最新正式版，缓存 1 小时；离线用缓存，缓存也没有就用本机已装最高版。"""
+        v1, v2 = self.lock("1.0.0"), self.lock("1.1.0")
+        with mock.patch.object(runtime, "latest_version", return_value="1.1.0") as lv, \
+                mock.patch.object(runtime, "fetch_version", return_value=v2) as fv:
+            self.assertEqual(runtime.load_lock()["version"], "1.1.0")
+            self.assertEqual(runtime.load_lock()["version"], "1.1.0")  # 第二次走缓存
+            self.assertEqual((lv.call_count, fv.call_count), (1, 1))
+        cache = runtime.home() / "latest.json"
+        data = json.loads(cache.read_text())
+        data["at"] = 0  # 缓存过期，又联不上网：用旧缓存
+        cache.write_text(json.dumps(data))
+        with mock.patch.object(runtime, "latest_version", return_value=None):
+            self.assertEqual(runtime.load_lock()["version"], "1.1.0")
+        cache.unlink()  # 缓存也没有：用本机已装的最高版
+        d = runtime.runtime_dir(v1)
+        d.mkdir(parents=True)
+        (d / runtime.MARKER).write_text(json.dumps(v1))
+        with mock.patch.object(runtime, "latest_version", return_value=None):
+            self.assertEqual(runtime.load_lock()["version"], "1.0.0")
+        shutil.rmtree(d)
+        with mock.patch.object(runtime, "latest_version", return_value=None), self.assertRaises(runtime.RuntimeLockError):
+            runtime.load_lock()
+        with mock.patch.dict(os.environ, {"GUJI_MANAGER_VERSION": "1.0.0"}), \
+                mock.patch.object(runtime, "fetch_version", return_value=v1):
+            self.assertEqual(runtime.load_lock()["version"], "1.0.0")  # 钉版本不看缓存
 
     def test_offline(self):
         lock = self.lock("1.0.0")
@@ -173,9 +190,9 @@ class RuntimeTest(Base):
         f = self.tmp / "lock.json"
         f.write_text(json.dumps(good))
         self.assertEqual(runtime.load_lock(f)["version"], "1.0.0")
-        bad = [[], {**good, "lock_version": 2}, {**good, "manager": None}]
+        bad = [[], {**good, "manager": None}]
         bad += [{**good, "manager": {**good["manager"], k: v}} for k, v in
-                [("version", "1.0.0-rc.1"), ("version", "../x"), ("wheel_sha256", "abc"), ("commit", "dev")]]
+                [("version", "1.0.0-rc.1"), ("version", "../x"), ("wheel_sha256", "abc")]]
         for data in bad:
             f.write_text(json.dumps(data))
             with self.subTest(data=data), self.assertRaises(runtime.RuntimeLockError):
@@ -198,19 +215,20 @@ class DocsTest(Base):
     def url(self) -> str:
         return self.urlopen.call_args.args[0].full_url
 
-    def test_default_is_locked_commit_and_cached(self):
-        lock = runtime.load_lock()
-        with mock.patch.dict(os.environ, {"GUJI_MANAGER_DIR": str(self.tmp)}):  # cv 的变量，不能影响文档来源
+    def test_default_is_latest_tag_and_cached(self):
+        lock = {"version": "9.9.9", "wheel_sha256": "0" * 64, "commit": "refs/tags/v9.9.9"}
+        with mock.patch.object(runtime, "load_lock", return_value=lock), \
+                mock.patch.dict(os.environ, {"GUJI_MANAGER_DIR": str(self.tmp)}):  # cv 的变量，不能影响文档来源
             text = docs.read("doc/a")
-        self.assertTrue(self.url().endswith("/tar.gz/" + lock["commit"]))
-        self.assertIn(f"@v{lock['version']}", text)
-        with mock.patch.object(docs, "TTL", -1):  # 锁定的提交不会变，过了 TTL 也不重新下载
-            docs.read("doc/a")
+            self.assertTrue(self.url().endswith("/tar.gz/" + lock["commit"].replace("/", "%2F").replace("%2F", "/")))
+            self.assertIn("@v9.9.9", text)
+            with mock.patch.object(docs, "TTL", -1):  # tag 的内容不会变，过了 TTL 也不重新下载
+                docs.read("doc/a")
         self.assertEqual(self.urlopen.call_count, 1)
 
     def test_branch_override(self):
         with mock.patch.dict(os.environ, {"GUJI_DOCS_REF": "dev"}):
-            self.assertIn("没按锁定版本", docs.read("doc/a"))
+            self.assertIn("没按最新正式版", docs.read("doc/a"))
         self.assertTrue(self.url().endswith("/tar.gz/refs/heads/dev"))
 
 

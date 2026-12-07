@@ -15,5 +15,5 @@ source: sheldon 12-07 指示；全上古三代秦漢三國六朝文借库失败�
 - 看到 `db pull`「还原后 sha 不符」、`corpus`／资源「与底库不符」这类读库错误，**先查版本，再怀疑数据**。
 - 锁文件不是「锁死」：manager 出新正式版，就 `python3 scripts/update_lock.py X.Y.Z`，跑 `scripts/check.py`，合入（自审自合）。
 
-## 防再犯（已做）
-`guji_runtime_setup` 现在会联网查一次 GitHub 最新正式版，锁落后就在返回文字末尾给出提醒和升级命令（离线或限流时静默跳过；`GUJI_NO_LATEST_CHECK=1` 关闭）。仍保留锁文件的 sha256 核对，不自动换版（换版要过 check.py）。
+## 防再犯（已做，sheldon 12-07 定：彻底撤掉插件锁）
+`runtime.lock.json` 和 `update_lock.py` 已删。`guji_runtime_setup`／status 总是取 GitHub releases/latest 的正式版（缓存 1 小时，离线用缓存或本机已装最高版），wheel 的 sha256 对该版 Release 的 SHA256SUMS。排查时可设 `GUJI_MANAGER_VERSION=X.Y.Z` 临时钉版本。执行机和远端会话的 manager／cv 不走插件，仍按各自环境的安全停点升到最新。

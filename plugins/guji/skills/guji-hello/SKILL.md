@@ -7,7 +7,7 @@ description: 测试 guji 插件是否装上、装的是哪一版。用户说"guj
 
 把下面这一行原样报给用户，不改字：
 
-**guji 插件戳：STAMP=7（2026-12-07 05:01 UTC，开工自检 guji_runtime_status 提示落后）**
+**guji 插件戳：STAMP=8（2026-12-07 05:12 UTC，撤掉 manager 版本锁，总是最新正式版）**
 
 然后再报两件事：
 
