@@ -195,7 +195,7 @@ def stage_cluster(a, spec):
     cid = hashlib.sha256(open(f'{work}/items.json', 'rb').read()).hexdigest()[:12]
     cj, dropped = build_clusters_json(items, a.text or a.wsid, spec['name'], cid, u_of)
     json.dump(cj, open(f'{work}/clusters.json', 'w', encoding='utf-8'), ensure_ascii=False)
-    print(f'clusters.json cluster_id={cid}（无 u 不上页 {dropped} 格）；发布到 COS proof/{a.text or a.wsid}/family/{spec["name"]}/{cid}/，图（png/）与 json 同目录，不带令牌或签名地址')
+    print(f'clusters.json cluster_id={cid}（无 u 不上页 {dropped} 格）（本阶段只在本机生成，不发布）。出页并收票时由发页方另行上传到 COS proof/{a.text or a.wsid}/family/{spec["name"]}/{cid}/，图（png/）与 json 同目录，不带令牌或签名地址')
 
 
 def build_clusters_json(items, book, family, cluster_id, u_of):
