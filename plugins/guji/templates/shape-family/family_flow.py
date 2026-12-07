@@ -151,50 +151,63 @@ def stage_scan(a, spec):
 
 
 def stage_cluster(a, spec):
-    """无金标候选格 → 嵌入 → kmeans(k≈n/12) → 每类 8 典型＋4 离群 → items.json（页型 pair_whitelist，每类自带选项＝本族字＋混杂＋都不是）。
-    预选 pre＝最近金标类心的字。再用 `guji review-pages build pair_whitelist --items items.json --book 995ejelvk0 --out page.html` 出页。"""
+    """无金标候选格 → 嵌入 → kmeans(k≈n/cluster_size，缺省 40) → 每类 8 近类心＋4 离群 → items.json（页型 pair_whitelist，每类自带选项＝本族字＋混杂＋都不是）。
+    预选 pre＝spec.pre（主字）或最近金标类心的字；--no-pre 不预选、hint 写产物现判分布（第 2 轮找少数字用）。
+    --round N：只聚 gold_cluster.json 里还没标的格，文件带后缀 rN（itemsrN.json、cl_maprN.json），类名前缀 rN。
+    用户 12-07：簇要少、样例要少、点几页就训练；首批只出 ≤30 簇。再用 `guji review-pages build pair_whitelist --items items.json --book 995ejelvk0 --out page.html` 出页。"""
     ws, work, droot = paths(a, spec)
     from sklearn.cluster import KMeans
     gold = json.load(open(f'{work}/gold.json'))
     ec = 'emb_cands.npz'; pre_k = ''
+    cur = {l.split('\t')[0]: l.split('\t')[1] for l in open(f'{work}/cands.tsv').read().splitlines()[1:]}
     if a.remix:   # 上一轮标「混杂」或点红剔除的格：小 k 重聚，页上类名前缀 R
         keys = json.load(open(f'{work}/remix.json')); ec = 'emb_cands.npz'; pre_k = 'R'
     else:
         keys = [l.split('\t')[0] for l in open(f'{work}/cands.tsv').read().splitlines()[1:] if l.split('\t')[4] == '']
+        if a.round:   # 第 N 轮：只聚还没标的格
+            done = set(json.load(open(f'{work}/gold_cluster.json'))) if os.path.exists(f'{work}/gold_cluster.json') else set()
+            keys = [k for k in keys if k not in done]; pre_k = f'r{a.round}'
     if not os.path.exists(f'{work}/{ec}'): crop_keys(a, spec, keys, 'cands')
     z = np.load(f'{work}/{ec}'); ids = [str(i) for i in z['ids']]; E = z['E']
     if os.path.exists(f'{work}/emb.npz'):
         g = np.load(f'{work}/emb.npz'); gid = [str(i) for i in g['ids']]; GE = g['E']
         cent = {c: GE[[i for i, k in enumerate(gid) if gold[k]['char'] == c]].mean(0) for c in set(v['char'] for v in gold.values())}
     else: cent = {}   # 没有旧金标（如史記陰隂首轮）：不预选
-    if a.remix:
-        keep = [i for i, x in enumerate(ids) if x in set(keys)]; ids = [ids[i] for i in keep]; E = E[keep]
-    k = max(2, round(len(ids) / (5 if a.remix else 12))); km = KMeans(k, n_init=10, random_state=0).fit(E)
-    max_tiles = int(spec.get('cluster_max_tiles', 48))
+    if a.remix or a.round:
+        ks = set(keys); keep = [i for i, x in enumerate(ids) if x in ks]; ids = [ids[i] for i in keep]; E = E[keep]
+    size = int(os.environ.get('CL_SIZE') or spec.get('cluster_size', 40))
+    k = int(a.k) if a.k else max(2, round(len(ids) / (5 if a.remix else size))); km = KMeans(k, n_init=10, random_state=0).fit(E)
+    max_tiles = int(spec.get('cluster_max_tiles', 12)); tail = int(spec.get('cluster_tail', 4))
     opts = list(spec['chars']) + ['混杂（要拆）', '都不是本族字', '看不清']
     items = []
     for ci in range(k):
         m = np.where(km.labels_ == ci)[0]
         if len(m) == 0: continue
         d = np.linalg.norm(E[m] - km.cluster_centers_[ci], axis=1); o = np.argsort(d)
-        pick = list(o[:max_tiles])   # 全列（按离类心由近到远），点一格＝剔除；超过 max_tiles 的尾部是最离群的，也要看，故取头尾
-        if len(o) > max_tiles: pick = list(o[:max_tiles - 8]) + list(o[-8:])
+        pick = list(o[:max_tiles])   # 按离类心由近到远，点一格＝剔除；超过 max_tiles 时取头（近类心）尾（最离群）
+        nt = 0
+        if len(o) > max_tiles: pick = list(o[:max_tiles - tail]) + list(o[-tail:]); nt = tail
         near = None if not cent else max(cent, key=lambda c: float(km.cluster_centers_[ci] @ cent[c]) / (np.linalg.norm(cent[c]) * np.linalg.norm(km.cluster_centers_[ci]) + 1e-9))
-        tiles = [[ids[m[j]], f'{work}/png/{ids[m[j]].replace(":", "_")}.png', ('近类心' if n < len(pick) - 8 else '离群') + ' ' + ids[m[j]]] for n, j in enumerate(pick)]
-        items.append({'key': f'{pre_k}类{ci + 1:02d}', 'label': f'{pre_k}类{ci + 1:02d}（{len(m)} 格）', 'n': int(len(m)), 'pre': near if near in spec['chars'] else None,
-                      'hint': '这一类是哪个字？本类全部格都列出（由近类心到离群）。个别混进别字的格：点一下变红＝剔除；整类都乱就选「混杂」', 'options': opts, 'tiles': tiles})
+        pre = None if a.no_pre else (spec.get('pre') or (near if near in spec['chars'] else None))
+        dist = dict(collections.Counter(cur.get(ids[j], '') for j in m).most_common(4))
+        tiles = [[ids[m[j]], f'{work}/png/{ids[m[j]].replace(":", "_")}.png', ('近类心' if n < len(pick) - nt else '离群') + ' ' + ids[m[j]]] for n, j in enumerate(pick)]
+        items.append({'key': f'{pre_k}类{ci + 1:02d}', 'label': f'{pre_k}类{ci + 1:02d}（共 {len(m)} 格，展示 {len(pick)} 格）', 'n': int(len(m)), 'pre': pre,
+                      'hint': f'这一类是哪个字？（产物现判：{dist}）个别混进别字的格点一下变红＝剔除；整类都乱就选「混杂」', 'options': opts, 'tiles': tiles})
+    if a.first:   # 首批只出 N 簇：含少数字的簇优先，再按大小
+        minor = set(spec.get('minor', []))
+        items.sort(key=lambda it: (-sum(1 for t in it['tiles'] if cur.get(t[0]) in minor), -it['n'])); items = items[:int(a.first)]
     json.dump(items, open(f'{work}/items{pre_k}.json', 'w'), ensure_ascii=False)
     json.dump({it['key']: [t[0] for t in it['tiles']] for it in items}, open(f'{work}/clusters_shown{pre_k}.json', 'w'), ensure_ascii=False)
     json.dump({ids[i]: f'{pre_k}类{km.labels_[i] + 1:02d}' for i in range(len(ids))}, open(f'{work}/cl_map{pre_k}.json', 'w'), ensure_ascii=False)
-    print('聚类', len(items), '类，候选', len(ids), '→ items.json、cl_map.json')
+    print('聚类', k, '类，本页出', len(items), '类，候选', len(ids), f'→ items{pre_k}.json、cl_map{pre_k}.json')
     import hashlib
     from guji_manager.cell_ref import cell_ref, is_uid
     def u_of(k):
         try: r = cell_ref(k, root=f'{droot}/feedback/uid'); return r if is_uid(r) else None
         except Exception: return None
-    cid = hashlib.sha256(open(f'{work}/items.json', 'rb').read()).hexdigest()[:12]
+    cid = hashlib.sha256(open(f'{work}/items{pre_k}.json', 'rb').read()).hexdigest()[:12]
     cj, dropped = build_clusters_json(items, a.text or a.wsid, spec['name'], cid, u_of)
-    json.dump(cj, open(f'{work}/clusters.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    json.dump(cj, open(f'{work}/clusters{pre_k}.json', 'w', encoding='utf-8'), ensure_ascii=False)
     print(f'clusters.json cluster_id={cid}（无 u 不上页 {dropped} 格）（本阶段只在本机生成，不发布）。出页并收票时由发页方另行上传到 COS proof/{a.text or a.wsid}/family/{spec["name"]}/{cid}/，图（png/）与 json 同目录，不带令牌或签名地址')
 
 
@@ -319,13 +332,16 @@ def stage_ingest(a, spec):
     产出 gold_cluster.json（格→{char,u,batch}，只含选了本族字的类）、remix.json（混杂类的格，下一轮拆开重聚）。
     train 会自动并入 gold_cluster.json；留出审标签：聚类标签与留出预测相反的格进 audit.tsv，先看图再写事件。"""
     ws, work, droot = paths(a, spec)
-    picks = json.load(open(a.picks)); cl = json.load(open(f'{work}/cl_map.json')); outs = set(json.load(open(a.outs))) if a.outs else set()
+    picks = json.load(open(a.picks)); cl = json.load(open(a.map or f'{work}/cl_map.json')); outs = set(json.load(open(a.outs))) if a.outs else set()
     gc, remix, skipped = {}, [], collections.Counter()
+    if a.append and os.path.exists(f'{work}/gold_cluster.json'): gc = json.load(open(f'{work}/gold_cluster.json'))   # 多轮累加
     for k, c in cl.items():
         p = picks.get(c)
         if k in outs: remix.append(k); continue
         if p in spec['chars']: gc[k] = {'char': spec['merge'].get(p, p), 'u': None, 'batch': 'cluster-' + datetime.date.today().strftime('%Y%m%d'), 'cluster': c}
-        elif p == '混杂': remix.append(k)
+        elif p and p.startswith('混杂'): remix.append(k)
+        elif a.none_as_other and p and p.startswith('都不是'):   # 「都不是本族字」并进「他」类训练（ci 里混入大量 利；不并分类器不会拒绝）
+            gc[k] = {'char': '他', 'u': None, 'batch': 'cluster-' + datetime.date.today().strftime('%Y%m%d'), 'cluster': c}
         else: skipped[p] += 1
     json.dump(gc, open(f'{work}/gold_cluster.json', 'w'), ensure_ascii=False); json.dump(remix, open(f'{work}/remix.json', 'w'))
     print('聚类标签', len(gc), dict(collections.Counter(v['char'] for v in gc.values())), '混杂/剔除', len(remix), '非本族/看不清', dict(skipped))
@@ -349,7 +365,7 @@ def stage_emit(a, spec):
         hold = {l.split('\t')[0] for l in open(f'{work}/audit.tsv').read().splitlines()[1:]}
         hl = {}
         for k, v in json.load(open(f'{work}/gold_cluster.json')).items():
-            if k in gold: continue
+            if k in gold or v.get('char') == '他': continue   # 「都不是」并进他类的格只作训练陪衬，不写人裁事件
             if k in hold: hl[k] = v; continue
             u = cell_ref(k, root=f'{droot}/feedback/uid'); v = dict(v, u=u if isinstance(u, int) else None); gold[k] = v
         json.dump(hl, open(f'{work}/hold.json', 'w'), ensure_ascii=False); print('留出分歧暂扣', len(hl))
@@ -438,7 +454,7 @@ if __name__ == '__main__':
     ap.add_argument('stage', choices=list(STAGES)); ap.add_argument('spec')
     ap.add_argument('--ws', default=os.environ.get('GUJI_WORKSPACE', '.')); ap.add_argument('--wsid', default='995ejelvk0')
     ap.add_argument('--work'); ap.add_argument('--cv', default=os.environ.get('GUJI_CV_ROOT', '/home/user/open-guji-cv'))
-    ap.add_argument('--why'); ap.add_argument('--remix', action='store_true'); ap.add_argument('--cluster', action='store_true'); ap.add_argument('--picks'); ap.add_argument('--outs'); ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch'); ap.add_argument('--dry-run', action='store_true', help='register：只打印不拷')
+    ap.add_argument('--why'); ap.add_argument('--remix', action='store_true'); ap.add_argument('--cluster', action='store_true'); ap.add_argument('--picks'); ap.add_argument('--outs'); ap.add_argument('--map', help='ingest：簇映射文件（缺省 cl_map.json；第 N 轮用 cl_maprN.json）'); ap.add_argument('--append', action='store_true', help='ingest：并入已有 gold_cluster.json（多轮）'); ap.add_argument('--none-as-other', action='store_true', help='ingest：「都不是本族字」的簇当「他」类样本'); ap.add_argument('--round', type=int, help='cluster：第 N 轮只聚未标格'); ap.add_argument('--no-pre', action='store_true', help='cluster：不预选（找少数字）'); ap.add_argument('--first', type=int, help='cluster：首批只出 N 簇（少数字簇优先）'); ap.add_argument('-k', help='cluster：直接给簇数'); ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch'); ap.add_argument('--dry-run', action='store_true', help='register：只打印不拷')
     ap.add_argument('--text', help='guji family 传入的文本书 id（本脚本不用）')
     a = ap.parse_args(); sp = load_spec(a.spec)
     if sp.get('sim_model_path'): SIM_PATH = sp['sim_model_path']

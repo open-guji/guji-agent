@@ -5,8 +5,12 @@
 | 文件 | 用途 |
 |---|---|
 | `family_flow.py` | 一条流水：`gold`（人裁事件取金标）、`scan`（全书挖候选）、`outsiders`、`crops`、`cluster`（出聚类定名页 items）、`train`（K 类＋他，按册留出）、`clf`（重建 pair_clf）、`report`、`emit`、`register`。书仓里放 `tools/shape_family/`，spec 放 `families/<族>.yaml` |
+| `splitval.py` | 聚类定名后验收：`val`＝每字最远点采样 30 格（每册 ≤2）作验证集、其余训练；`k30`＝每类 k-center 30 格训练、其余测试。只读 |
+| `apply_scan.py` | 最终模型扫全书候选，出 高把握「未放行／与现判不同／现判组外／同」清单，交 3a 两路文意放行。只读 |
 | `li.example.yaml` | spec 样例（族内字、弃权类、候选分数门槛、组外陪衬字） |
 | `group_decide.tpl.html.ref` | 聚类定名页的页模板（guji-manager 页型 `pair_whitelist` ≥1.3.3 的模板副本，仅作参考；真源在 guji-manager `guji_manager/review_pages/templates/`） |
 
 出页：`guji-manager review-pages build pair_whitelist --items items.json --book <书id> --out page.html --per-page 3`，发布后要 `declare_capabilities {db:{},user:{}}`。
 依赖 guji-manager 含「每组自带 options」（#1970）和「点格剔除」（#1979）。
+
+**12-07 速通口径（cluster/ingest 新参数）**：`cluster` 缺省 k≈n/40（`CL_SIZE` 环境变量或 spec `cluster_size`）、每簇展示 12 格（8 近类心＋4 离群，spec `cluster_max_tiles`／`cluster_tail`）；`--first N` 首批只出 N 簇（spec `minor` 里少数字的簇优先）；spec `pre: <主字>` 预选主字；`--round 2 --no-pre` 只聚未标格、不预选，找少数字；`ingest --map cl_mapr2.json --append` 多轮累加，`--none-as-other` 把「都不是本族字」的簇并进他类训练（不写事件）。整套步骤见 skill guji-near-groups `references/fast-track.md`。
