@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """按 runtime.lock.json 安装、核对、调用 guji-manager 发行版（只用标准库）。
 
-    python runtime.py status            # 锁的是哪版、装没装好、cv 能不能用（不联网、不改东西）
+    python runtime.py status            # 锁的是哪版、装没装好、cv 能不能用（不改东西；MCP 工具版会联网查最新版并提醒落后）
     python runtime.py setup             # 下载锁定的 wheel，核对 sha256，装进独立环境
     python runtime.py run -- <参数…>    # 用锁定版本跑 guji-manager
     python runtime.py guji -- <参数…>   # 跑锁定环境里的 guji（cv 装进这个环境才有）

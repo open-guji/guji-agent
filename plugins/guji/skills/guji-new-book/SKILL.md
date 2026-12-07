@@ -41,7 +41,7 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 
 ## 2. 开工前提
 
-- **manager**：先用 `guji_runtime_status` 看锁定版本装没装好；没有这个工具时用 `mcp/runtime.py status`（插件目录是本 skill 目录往上两级）。要装时先问用户。
+- **manager**：先用 `guji_runtime_status` 看锁定版本装没装好（输出末尾若有「落后于最新正式版」提醒，先拉最新插件／升到最新再开工，各 package 一定要用 latest）；没有这个工具时用 `mcp/runtime.py status`（插件目录是本 skill 目录往上两级）。要装时先问用户。
 - **cv**：`guji <步> …` 命令由 cv 提供，要装进插件的锁定环境，插件不装。只用 pip 装 cv 的 wheel 不够，还要按 cv 发行说明装资源包（装完 `guji version` 能跑才算）。装哪个版本：钉过版本的书按册配置 `cv_version`；新书没钉过，问用户。没装好就告诉用户，不换用别处的版本。
 - **怎么跑**：本 skill 里的 `guji …` 一律用插件目录的 `mcp/runtime.py guji -- …`。
 - **令牌**（只看变量名在不在，不打印、不写进仓或聊天）：读用 `GUJI_DATA_TOKEN_READ`；写正式库用 `GUJI_DATA_TOKEN_PROD`；任务库用 `JOBSDB_TOKEN`；国内书影另要 `COS_*`。用法见 `doc/00-总览/环境与令牌.md`。

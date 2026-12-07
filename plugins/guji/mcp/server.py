@@ -65,7 +65,7 @@ TOOLS = [
     },
     {
         "name": "guji_runtime_status",
-        "description": "查插件锁定的 guji-manager 版本、有没有装好、实际版本对不对，以及 cv 是没装、不兼容还是兼容。不联网，不改东西。",
+        "description": "查插件锁定的 guji-manager 版本、有没有装好、实际版本对不对，以及 cv 是没装、不兼容还是兼容。不改东西；会联网查一次最新正式版，锁落后时在末尾提醒（离线静默）。开工先调它。",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         "annotations": {"readOnlyHint": True},
     },
@@ -216,7 +216,8 @@ def tool_api_read(args: dict) -> dict:
 
 def tool_runtime_status(_args: dict) -> dict:
     try:
-        return _text(json.dumps(runtime.status(), ensure_ascii=False, indent=2))
+        st = runtime.status()
+        return _text(json.dumps(st, ensure_ascii=False, indent=2) + runtime.stale_note(st["locked"]))
     except runtime.RuntimeLockError as e:
         return _text(str(e), True)
 

@@ -16,7 +16,7 @@ description: 迭代一本已经开起来的古籍（guji-manager）：出 v0.1 �
 | 流程、标准、字段、踩过的坑 | `guji_doc_search`、`guji_doc_read`（读插件锁定版本的文档） |
 | 某件事用哪个命令 | `guji_command_lookup`；装好后以 `guji <步> <命令> -h` 为准 |
 | 某个待审原因怎么处理 | `guji_pending_reason` |
-| manager 装没装好、cv 能不能用 | `guji_runtime_status` |
+| manager 装没装好、cv 能不能用（开工先调；末尾有「落后于最新正式版」就先升） | `guji_runtime_status` |
 
 - 文档结果里有“来源”一行：它应是锁定的版本和提交。显示 `@dev` 等别的版本时告诉用户；拿它和锁定版本不一致的地方不能当现有功能。
 - 只查资料、做判断不需要安装。要跑命令时先读 [references/running.md](references/running.md)：怎么调用锁定版本、**哪些命令默认就写**、连库的坑。
