@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / "plugins" / "guji" / "mcp"))
 import docs  # noqa: E402
 import runtime  # noqa: E402
 
+os.environ.setdefault("GUJI_NO_LATEST_CHECK", "1")  # 测试不连网查最新版
+
 COMMIT = "a" * 40
 
 
@@ -102,6 +104,14 @@ class RuntimeTest(Base):
         with self.serve(), self.assertRaisesRegex(runtime.RuntimeLockError, "sha256 不符"):
             runtime.setup(lock)
         self.assertEqual(list(self.home.iterdir()), [])  # 没有环境，安装锁也放掉了
+
+    def test_stale_note(self):
+        lock = {"version": "0.7.38"}
+        with mock.patch.object(runtime, "_latest_version", return_value="0.7.106"):
+            self.assertIn("落后于最新正式版 0.7.106", runtime.stale_note(lock))
+        for latest in ("0.7.38", "0.7.2", None):
+            with mock.patch.object(runtime, "_latest_version", return_value=latest):
+                self.assertEqual(runtime.stale_note(lock), "")
 
     def test_offline(self):
         lock = self.lock("1.0.0")
