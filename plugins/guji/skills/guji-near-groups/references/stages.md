@@ -22,7 +22,7 @@
 ## 2. cv 管线里
 
 **字形匹配 glyph_match（含 `pair` 阶段）**
-- 书配置 `params.glyph_match.stages.pair: {model: config/groups/pair_clf.json, final: false}`。不写不跑；`final:false` 只写证据 `stage.pair.lean`；`final:true` 时档 3 的对可在此直接定字（`via=pair:<对>`）。开 `pair`、改 `final` 都要先问用户。分类器文件进 `stages_sha`，换了第 5 步就过期，所以重建放在一轮开头。
+- 书配置 `params.glyph_match.stages.pair: {model: config/groups/pair_clf.json, final: false}`。不写不跑；`final:false` 只写证据 `stage.pair.lean`；`final:true` 时档 3 的对可在此直接定字（`via=pair:<对>`）。**缺省口径（用户 12-08 定）**：每本书都开 `pair`（`final:false`，只出证据），不再问用户；`final:true`／组 `action: admit` 不问用户，但必须过闸：decide-bench 放错 0，首轮放行每波抽 30 格看原图 0 错。已冻结的册不在冻结期改。分类器文件进 `stages_sha`，换了第 5 步就过期，所以重建放在一轮开头。
 
 **看图方法 glyph_near（cv 3b）**
 - 只跑 `handling.methods` 允许的方法：`cnn_small`（官宫宮）、`rr_shape`（入人八）、`wu_shape`（嗚鳴）、`hou_shape`、`part_shape`（剌刺）、`pair_shape`（大太、王玉、還遺）、`book_knn`（门族、辶族）、`stroke_veto`（于千子干）、`flow_shape`、`pair_clf`、`group_disc`、`family_clf`（K 类＋他，隷组、寇𡨥；**只出证据、不放字**）。书级不许放宽 `methods`。放不放行归收尾（cv 4d，CV4）。

@@ -19,6 +19,12 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 
 红线：零错优先，没把握就弃权送人审；**不同义的字绝不归一**；同义拆不开才有码位结局（照录刻形／真归一／暂归一／按参校本取字）。详见 cv [方法论总览](https://github.com/open-guji/open-guji-cv/blob/dev/doc/4-定字/字组/方法论/README.md)。
 
+## 通用缺省与开关（用户 12-08 定，各书一样；书特例只登记在 references/index.md 第 4 节）
+- **开**：书配置 `params.glyph_match.stages.pair: {model: config/groups/pair_clf.json, final: false}`（证据）、family_clf 证据、聚类定名产出的 pair_clf／family 文件登记；新书开工模板就带上，不再单独问用户。
+- **闸不松**：放字（`final:true`、组 `action: admit`）要 decide-bench 放错 0，首轮放行每波抽 30 格看原图 0 错；日曰、己已巳等文意组不在此列。
+- **不动 cv 代码缺省**：`stages.pair` 是书配置、进 `stages_sha`，改 cv 缺省会让所有书产物过期；所以「缺省开」落在新书模板和各书下次出包的配置上，冻结期的册等解冻后再开。
+- 新进字组批量流程见 `references/cluster-label-train.md` 第八节，脚本在 `templates/near-groups/`，不绑具体书。
+
 ## 一格形近字在各步经过哪里
 
 | 阶段 | 谁 | 在做什么 | 读哪些设置 |
