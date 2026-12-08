@@ -48,6 +48,7 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 - 默认只带读令牌。写命令前才临时设写令牌，用完不留在环境里。
 - 缺令牌或缺权限时停下告诉用户，不绕过。
 - **用户要先做的**：给 `guji-workspace` 组织装 Claude 的 GitHub App；建仓可让用户在组织下手建空仓，云会话建不了（组织级接口 403），改用 ai-team `process/repo_create.py`（relay `POST /repo`）。建好后在克隆目录跑 `guji start new <书id> --title …`（锁定版本里有才用，`guji start new -h` 确认），一次出齐初始文件；没有就照[书仓目录规范](../../knowledge/1-新书启动/书仓目录规范.md)手建。
+- **开书第一件事（1b 开仓时）**：把 [references/settings-allow.json](references/settings-allow.json) 合并进新书仓的 `.claude/settings.json`（已有就合并去重，不删原条目），直接推 main。这是用户 12-07 批准的流程内放行规则，之后本书各线不再被权限检查反复拦。
 - 带 `<册>` 的命令一般要 `-w <工作区>`。不要靠环境变量猜工作区。
 - **有些命令缺省指向殿本（`96mid1ogzk`），别的书不写会查错或写错书**，一律显式给：`pipeline pending-stats` 的 `--ws`（中心库工作区 id）和 `--text`（书 ID），`pipeline job submit` 的 `--book-id`，`feedback swap` 的 `--text-id`。
 
