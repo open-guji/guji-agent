@@ -103,3 +103,4 @@
 7. **聚类标签≠现判的格不写事件**（7/1455 格），留给网页单格审；其余整簇标签写 H- 批人裁事件，99% 与现判相同，作用是让未放行的格离开待审。
 8. **新组 action 缺省 evidence**：shape_pairs 登记后 pair_clf 只给证据，放字要 decide-bench（云端 4 核跑不动，走 `--job`）。
 9. **踩坑**：①裁字块前要 `guji model fetch`（在 cv 目录跑），否则找不到 glyph_sim；②shape_pairs 加对后要跑 `python -m open_guji_cv.groups.catalog` 重生成字组总表，否则 cv-tests 和 manager-suite 都挂；③推 pair_clf 前别用旧副本，库里别人可能改过（StaleBase），先 `db pull --force --only config/groups/pair_clf.json` 再合并；已有的对（并幷、兩雨）不换，因新样本比旧少；④`guji db push` 没有 -j 参数，全唐文写库窗口 :40–:44／:06–:09 内推；⑤artifact 页一次最多约 35 簇 7 页。
+⑥缺字块缓存时 `events route` 会静默 added=0，写完人裁事件要核对落库数（CV3 12-08 迥迴𮞉簇）；⑦decide-bench 单若被 corpus 清单挡（册钉的底库版本落后 cv 配置），找书层重钉 `guji corpus pin --vol <册> --global-ver <N>`，不要放宽护栏。
