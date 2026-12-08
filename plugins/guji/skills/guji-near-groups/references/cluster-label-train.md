@@ -91,3 +91,15 @@
 4. `guji family register --with-family` → decide-bench（`dyn.py`，史記 01/02/03；带与不带新 pair_clf 各跑一次逐格对比，要求无新增放错）→ `guji db push` 推 pair_clf＋family 文件，读回 0 改动。
 5. 删 codepoints 的 `X: Y` 映射、推 config/codepoints.yaml、读回；**文字层改写（book-text 里按刻形改字）仍按「改已出版文本」走事件，先出受影响格数与清单**。
 权限卡点：`guji db push` 会被自动权限检查拦，需在决定卡上让用户点一次；用户 12-07 起对这套流程不再逐步确认。
+
+## 八、新进字组批量走聚类定名（全唐文第2批 17 组，GM4 12-08 试通，约 3.5 小时含等页）
+脚本在 templates/near-groups/：sample_cands.py（候选压缩）、round3.py（找少数字簇）、mkgold.py（点选→gold_cluster）、evalfam.py（小样本留出）。
+1. **候选先压缩**：scan 对常用字（天、日、子、北）出上万格，crops 要几十分钟。每组压到 ≤450 格：待审格全留＋未放行／少数字优先＋其余等距抽样（sample_cands.py）。17 组 crops 3 路并行约 40 分钟。
+2. **页要小**：`CL_SIZE=30` 聚类（每组 ≤15 簇）、不预选、页头写现判分布。第1批只出含待审格 ≥2 的簇，一页点完即覆盖大部分待审格。
+3. **第2批补少数字，第3批用「最像已标少数字」挑簇**（round3.py）：少数字（夭、晝、柢、柝）靠随机簇找不到，靠已标样本的类心找近邻再聚类。
+4. **「都不是本族字」要让用户在注释写真字**：多数是别的常见字（此、書、盡、雖、爾、祇、抵、夫），并入「他」类；整簇都是别字的（迥迴 那簇是 𮞉、圅涌）说明候选收错，不是形近。
+5. **小样本够用（用户 12-08）**：每类训练 5／10 格（最远点）、其余全测，8 组留出硬错 0；但 p≥0.98 几乎不给字，放行用 p≥0.9。登记不必凑 30 格。少数字 <20 格的对（柢祗 8）暂不进 pair_clf。
+6. **文意优先的对不训练**：天夭、睢雎、汨汩、予子（用户 12-08 按日曰处理）；类𩔖 用户定暂归一。
+7. **聚类标签≠现判的格不写事件**（7/1455 格），留给网页单格审；其余整簇标签写 H- 批人裁事件，99% 与现判相同，作用是让未放行的格离开待审。
+8. **新组 action 缺省 evidence**：shape_pairs 登记后 pair_clf 只给证据，放字要 decide-bench（云端 4 核跑不动，走 `--job`）。
+9. **踩坑**：①裁字块前要 `guji model fetch`（在 cv 目录跑），否则找不到 glyph_sim；②shape_pairs 加对后要跑 `python -m open_guji_cv.groups.catalog` 重生成字组总表，否则 cv-tests 和 manager-suite 都挂；③推 pair_clf 前别用旧副本，库里别人可能改过（StaleBase），先 `db pull --force --only config/groups/pair_clf.json` 再合并；已有的对（并幷、兩雨）不换，因新样本比旧少；④`guji db push` 没有 -j 参数，全唐文写库窗口 :40–:44／:06–:09 内推；⑤artifact 页一次最多约 35 簇 7 页。
