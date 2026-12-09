@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(guji db sync:*)",
+      "Bash(guji db push:*)",
+      "Bash(guji db pull:*)",
+      "Bash(guji products pack promote:*)",
+      "Bash(GUJI_AUTO_ONLINE_LISTS=0 guji products pack promote:*)",
+      "Bash(GUJI_DATA_BRANCH=exp/* guji db *)",
+      "Bash(gh api repos/open-guji/*/pulls*)",
+      "Bash(gh api repos/open-guji-core/*/pulls*)",
+      "Bash(gh api repos/guji-workspace/*/pulls*)",
+      "Bash(gh api -X PUT repos/*/pulls/*/merge:*)",
+      "Bash(guji events route:*)",
+      "Bash(guji pack push:*)",
+      "Bash(guji pack promote:*)",
+      "Bash(guji products * pack push:*)",
+      "Bash(guji products * pack promote:*)",
+      "Bash(guji land:*)",
+      "Bash(guji job submit:*)",
+      "Bash(guji uid advance:*)",
+      "Bash(python3 -m guji_manager.datastore.ruling_void:*)",
+      "Bash(python3 -m guji_manager.ops.renumber:*)",
+      "Bash(bookget fetch:*)",
+      "Bash(python3 */guji-dev-secret/gsecrets.py export*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push origin HEAD:main:*)",
+      "Bash(git push origin dev:*)",
+      "Bash(git push origin HEAD:dev:*)",
+      "Bash(git tag:*)",
+      "Bash(git push origin v*:*)",
+      "Bash(guji seg:*)",
+      "Bash(guji events:*)",
+      "Bash(guji db:*)",
+      "Bash(guji job:*)",
+      "Bash(guji uid:*)",
+      "Bash(guji products:*)",
+      "Bash(guji glyph-db:*)",
+      "Bash(python3 process/send.py:*)",
+      "Bash(python3 */ai-team/process/send.py:*)"
+    ]
+  }
+}
