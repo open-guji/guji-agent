@@ -4,13 +4,15 @@
 #   bash wyg_first_run.sh <册号> prep        配置准备：组 wenyuange@N、册 cv_version、corpus 钉 b38（幂等）、db push；不交单
 #   bash wyg_first_run.sh <册号> [check]     只检查并打印要交的命令（缺省）
 #   bash wyg_first_run.sh <册号> submit      检查通过后交整册首跑单（任务库）
-#   bash wyg_first_run.sh <册号> promote <job号>   单成功后：取包标签、标 main、db push、书仓经验记一行并推 main
+#   bash wyg_first_run.sh <册号> pins        切分钉位自检：seg_pins_check 必须「可以推」才 db sync（后汉书 12-09 经验）
+#   bash wyg_first_run.sh <册号> roundcheck <job号>   整册单成功后：对该包交收轮检查单（roundcheck），看 gate/premain/放行字变
+#   bash wyg_first_run.sh <册号> promote <job号> [roundcheck单号]   标 main：有 roundcheck 单号时先核「gate 过、premain 过」才标；无单号只给首跑（册还没有 main 包可比时）
 # 环境：. /etc/guji_secrets.sh（令牌不写进仓）；GUJI_ACTOR、GUJI_JOBS_WHO 设自己的名字；guji 在 PATH 上。
-# 可调：CV_TAG（缺省 v0.10.40）、MGR_MIN（缺省 0.7.114）、GROUP_VER（缺省 11）、BASE_VER（缺省 38）、PRIO（缺省 150；汉书类优先的单给 10）。
+# 可调：CV_TAG（缺省 v0.10.50）、MGR_MIN（缺省 0.7.114）、GROUP_VER（缺省 15）、SEG_PINS_CHECK（cv 仓 scripts/seg_pins_check.py 路径）、RC_ALLOW（放行清单 TSV，缺省 经验/实验记录/2026-12-06-premain放行清单.tsv，有才带）、BASE_VER（缺省 38）、PRIO（缺省 150；汉书类优先的单给 10）。
 set -u
-VOL="${1:?册号，如 01}"; MODE="${2:-check}"; JOB="${3:-}"
+VOL="${1:?册号，如 01}"; MODE="${2:-check}"; JOB="${3:-}"; RCJOB="${4:-}"
 WS="$(pwd)"; BOOK_ID="$(basename "$WS" | cut -d- -f1)"; REPO="${GUJI_WS_REPO:-guji-workspace/$(basename "$WS")}"
-CV="${CV_TAG:-v0.10.40}"; MGR="${MGR_MIN:-0.7.114}"; GV="${GROUP_VER:-11}"; BV="${BASE_VER:-38}"; PRIO="${PRIO:-150}"
+CV="${CV_TAG:-v0.10.50}"; MGR="${MGR_MIN:-0.7.114}"; GV="${GROUP_VER:-15}"; BV="${BASE_VER:-38}"; PRIO="${PRIO:-150}"
 DATA="/root/.guji-data/main/$BOOK_ID"; Y="$DATA/books/$VOL.yaml"
 export GUJI_WORKSPACE="$WS" GUJI_ACTOR="${GUJI_ACTOR:-WYG}" GUJI_JOBS_WHO="${GUJI_JOBS_WHO:-${GUJI_ACTOR:-WYG}}"
 ok(){ echo "✓ $*"; }; bad(){ echo "✗ $*"; FAIL=1; }; FAIL=0
@@ -66,10 +68,28 @@ case "$MODE" in
     echo "$CMD"
     [ "$FAIL" = 1 ] && { echo "有 ✗，先改再交单"; exit 1; }
     [ "$MODE" = submit ] && eval "$CMD" || echo "(干跑：用 submit 才提交)";;
+  pins)
+    pull
+    SPC="${SEG_PINS_CHECK:-$HOME/cv/scripts/seg_pins_check.py}"
+    [ -f "$SPC" ] || { echo "✗ 找不到 seg_pins_check.py（设 SEG_PINS_CHECK=cv 仓 scripts/seg_pins_check.py）"; exit 1; }
+    OUTP=$(python3 "$SPC" 2>&1 | tail -5); echo "$OUTP"
+    echo "$OUTP" | grep -q "结论：可以推" || { echo "✗ 钉位自检没过，不 db sync（先改钉子）"; exit 1; }
+    guji db sync -w "$WS" 2>&1 | tail -3;;
+  roundcheck)
+    [ -n "$JOB" ] || { echo "用法：roundcheck <整册job号>"; exit 1; }
+    LABEL=$(guji job show "$JOB" 2>&1 | grep -E "已存包" | grep -oE "cv[0-9][^ （]*" | head -1)
+    [ -n "$LABEL" ] || { echo "✗ 单 #$JOB 没存包标签"; exit 1; }
+    ALLOW="${RC_ALLOW:-经验/实验记录/2026-12-06-premain放行清单.tsv}"
+    guji job submit --kind roundcheck --book "$VOL" --book-id "$BOOK_ID" --cv "$CV" --ws-repo "$REPO" --rc-pack "$LABEL" --rc-body ${ALLOW:+$([ -f "$ALLOW" ] && echo --rc-allow "$ALLOW")} --priority 5 2>&1 | tail -2
+    echo "· 提交后不排定时：单成功会有通知；没通知就去问 EXE2。出结果后看 gate/premain/放行字变，再 promote。";;
   promote)
     [ -n "$JOB" ] || { echo "用法：promote <job号>"; exit 1; }
     pull
-    LABEL=$(guji job show "$JOB" 2>&1 | grep -E "^  结果 pack" | awk '{print $3}')
+    if [ -n "$RCJOB" ]; then
+      RCL=$(guji job show "$RCJOB" 2>&1 | grep -E "收轮检查 $VOL .*(通过|不能标 main)" | head -1)
+      echo "$RCL" | grep -q "通过｜gate 过" && echo "$RCL" | grep -q "premain 过" || { echo "✗ roundcheck 未全过：$RCL"; echo "  premain 命中（TALL 等）→ 看图判是不是误报；放行字变 → 对比 char_decide id 看是否钉位后对位修正；确认后再人工 promote"; exit 1; }
+    fi
+    LABEL=$(guji job show "$JOB" 2>&1 | grep -E "^  结果 pack|已存包" | grep -oE "cv[0-9][^ （]*" | head -1)
     [ -n "$LABEL" ] || { echo "✗ 单 #$JOB 没有存包（未成功？）"; exit 1; }
     case "$LABEL" in *-c--*) echo "✗ 包标签含 c--（corpus 号为空），包没有参校语料，不标 main"; exit 1;; esac
     OUT=$(guji pipeline products pack promote "$VOL" --label "$LABEL" --why "$(basename "$WS") 册$VOL 任务库首跑 job$JOB cv$CV，按新书自动推进契约标main" -w "$WS" 2>&1); echo "$OUT" | tail -3
@@ -77,5 +97,5 @@ case "$MODE" in
     guji db push -w "$WS" 2>&1 | grep -E '"delete"|rror' | sort | uniq -c; git checkout -q workspace.yaml 2>/dev/null
     mkdir -p 经验; echo "- $(date -u +%F) 册$VOL 任务库 #$JOB cv$CV 整册首跑 $RATE，已标 main、推库。" >> 经验/开书经验.md
     git add 经验/开书经验.md; git commit -qm "册$VOL 任务库首跑记录"; git pull -q --rebase origin main; git push -q origin HEAD:main && echo "PUSHED $LABEL $RATE";;
-  *) echo "模式：prep | check | submit | promote <job号>"; exit 1;;
+  *) echo "模式：prep | pins | check | submit | roundcheck <job号> | promote <job号> [roundcheck单号]"; exit 1;;
 esac
