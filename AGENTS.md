@@ -11,7 +11,7 @@
 
 ## 怎么写回经验
 
-读 `plugins/guji/skills/guji-contribute/SKILL.md` 照做，要点：先搜已有；新经验先写进 `plugins/guji/knowledge/经验收件箱/`，按里面的模板，frontmatter 四字段（`step`、`applies_to`、`updated`、`source`）必填；写完跑 `python3 scripts/check.py`；提 PR 前先问用户，不自己合并。
+读 `plugins/guji/skills/guji-contribute/SKILL.md` 照做，要点：先搜已有；新经验先写进 `plugins/guji/knowledge/经验收件箱/`，按里面的模板，frontmatter 四字段（`step`、`applies_to`、`updated`、`source`）必填；写完跑 `python3 scripts/check.py`；不开 PR、不问用户，`git pull --rebase origin main` 后只 add 自己的文件直推 main（ai-team 通用/仓库操作规范.md，12-09）。
 
 ## 规矩
 

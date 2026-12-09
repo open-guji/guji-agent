@@ -10,3 +10,7 @@ description: 一小批待审格按文意判字（天夭、未末、日曰、己�
 顺序：取清单（册、u、机器首选、整理本字）→ 从 book-text 取前后各 25 字并遮格 → 两个独立子会话只看文意盲判（不给机器字、不联网；B 路别用倒序）→ 两路同字且都高把握、非专名、字＝机器首选或整理本字才进放行 → `ctx-ruling write`（先 dry-run）→ 放行格写 `kind=confirm`（level=ai）→ 52 格全写 ai_notes → `db sync --dry-run` 后推库 → 读回待审数、复读抽查。
 
 红线：有人裁的格不动；人名地名书名里的混用字不放行；G 档（字与机器首选、整理本都不同）须看图；大模型盲看图对形近字不可靠，不当第二路；撤销走 `ruling_void --kind confirm --batch`。碰到本文没写的问题，反馈 GM3。
+
+## 不等批准、产出给 sheldon 审的页（12-09 定）
+
+放行、写 confirm、写 ai_notes、推库、撤自己这批的 AI 事件，都属流程内，直接做，事后一行报数（批次名、格数、放行/留审各几格、怎么撤），**不挂卡、不等 Book**。拿不准的格留网站待审，不聊天里问。需要 sheldon 过目时，不贴文字清单：用 `templates/review-page-ctx/ctx_strips.py` 出带遮格上下文条的审阅页，套 Book 标注页标准格式（见 knowledge 4-反馈迭代「Book标注队列与标注页标准格式」），发布成 artifact 链接交审。脚本取数出图失败时自己改脚本、把改动与坑写回 `templates/wenyi-batch/` 和本 skill，不转 GM3。
