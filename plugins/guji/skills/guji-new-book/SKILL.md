@@ -60,7 +60,7 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 
 - 本书的 `guji db push`（含新工作区第一次进库）；
 - 产物包上传、新册首跑标 main；
-- 新书首次跑带 `GUJI_ALLOW_NO_EVENTS=1`；
+- 新书首次跑：任务库单不用再带 `GUJI_ALLOW_NO_EVENTS=1`（manager v0.7.115 起执行方自动兜，旧版才要手带）；
 - 本书书仓 `code/` 出新版并打 tag；
 - book-text、book-index 的提交、PR 和合并（含新书首次直推 book-text `dev`）；书仓、guji-agent、ai-team 的文档类提交**直接推 main，不开 PR**（用户 12-08 定，见「已定不用再问的模式化操作」）。
 
