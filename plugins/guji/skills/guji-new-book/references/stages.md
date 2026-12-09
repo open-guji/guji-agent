@@ -79,6 +79,12 @@
 7. **重跑**：从 `glyph_match` 起带 `--force`。库变了只标漂移，不会自己重跑。
 8. **第二轮**：只出还没放行的格。不对的多半是切分问题，先回 1e 修，再出页。快审后改过切分，人裁按 u 重绑，不按格号（见 [pitfalls](pitfalls.md#改切分)）。
 9. **开关建议**：`guji feedback pending-stats --ws <中心库工作区 id> --text <书 ID> --out <目录>` 出诊断信号，`guji start suggest --cells <目录>/cells.tsv --out <目录>` 出建议。建议不会自己写；用户点头才用 `--apply <册 yaml> --suggestions <文件> --accept <号>` 写，`sample` 类先抽样看图。
+**脚本化工具（templates/，SGW 全上古文验证；自己跑不到的流程先看这里，别重造）：**
+- **字形库冷启动一条龙**（选格→排除表→盲读闸→入库→snapshot→upload→verify，含「upload 前不要 GET、CDN 负缓存 4 小时」的坑；缺字批必须先形近聚类）：[templates/glyph-coldstart](../../../templates/glyph-coldstart/README.md)
+- **粗上框条 hint / 偏列页自动 vline_overrides**（整页错相、列线偏，书层自己修，不等 CV）：[templates/border-hints](../../../templates/border-hints/README.md)
+- **出口自判**（读整册包算放行率、正文率、原因码分桶、col_exact，对出口线并指出下一步修哪一桶）：[templates/exit-check](../../../templates/exit-check/README.md)
+- **G1 体检页**（exit.json → 自包含 HTML，作 Artifact 发用户）：[templates/g1-health](../../../templates/g1-health/README.md)
+
 10. **核第一步出口**（SKILL.md 第 1 节），发一条汇报（放行率表、每页型叠图、人审用时），不用等回复就铺开进 2a。
 
 ## 2a–2e 铺开到 v0.1
