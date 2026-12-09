@@ -26,6 +26,10 @@ GM4 云端收单（collect-all）连跑几趟都没落格：41、37 册推库被
 
 把这 743 条补记为「已消费」：`guji db sync -w . --only feedback/consumed/glyph_audit.jsonl --no-admit --no-glyph`。不改字形库、不动人裁；本地演练后重放归零、无作废。
 
+## 补账后的结果
+
+12-09 22:40Z 已补记 743 条（中心库 rev 2355972）；空目录单拉读回 consumed/glyph_audit 共 1328 行、743 条都在；dry-run 不再重放、无作废。推库命令被本机权限层拦时，按规矩等用户本人点头，不换命令绕。
+
 ## 下次怎么避免
 
 1. **凡是不走 collect、直接对库生效的撤库／改库事件（evict、rebind 回库撤、glyph_audit 一类），生效后必须同一步把事件写进 consumed 账并推库**，否则等于欠账，以后任何带自动落库的 sync 都会重放。
