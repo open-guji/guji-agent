@@ -35,4 +35,4 @@ GM4 云端收单（collect-all）连跑几趟都没落格：41、37 册推库被
 1. **凡是不走 collect、直接对库生效的撤库／改库事件（evict、rebind 回库撤、glyph_audit 一类），生效后必须同一步把事件写进 consumed 账并推库**，否则等于欠账，以后任何带自动落库的 sync 都会重放。
 2. 直接撤库做完，立刻在干净目录跑一次 `guji db sync --dry-run`（不加 `--approve-voids`），看有没有「作废人裁」；有就说明账没补齐。
 3. 看到「作废 N 格人裁」一律不强推：先查这批事件的来源和 consumed 账，判断是旧账重放还是真要作废；真要作废人裁才是要用户点头的事。
-4. 工具层应该做的（待发 manager）：直接撤库命令自己写 consumed 记录；`db sync` 自动落库遇到「事件早于现行库状态、且会作废人裁」时默认跳过并告警，而不是等闸拦。
+4. 工具层已防住（GM2，manager dev d21070e，随下次 manager 发版生效）：`rebind-audit --apply` 撤库时同步写 evict 事件并记 consumed；`db sync` 自动落库遇到「早于现行库、且会作废人裁」的旧撤库事件时跳过并告警，不再等闸拦。旧版 manager 上仍要按上面 1–3 手工防。
