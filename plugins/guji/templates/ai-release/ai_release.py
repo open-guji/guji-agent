@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""AI 放行一条龙：tsv → 校验 → 写 level=ai 裁定事件 → 自测落定 → 推库 → route → 对账 → 读回。
+
+用法（在书工作区跑，先 eval 令牌、export GUJI_ACTOR）：
+  /opt/guji-venv/bin/python ai_release.py --ws <书id> --batch <批名> --in rows.tsv [--by claude-XX] [--apply]
+
+rows.tsv 列（有表头）：册  u  key(册:页:列:格)  字  依据
+- 只收：待审条目 open、u 对得上 key 的格号、该 (册,u) 没有人裁事件。
+- 事件写法按 guji-agent「AI放行口径与留痕」：kind=confirm、level=ai、channel=llm、by=线名，**不写 payload.source**
+  （写 source=llm 会被 manager 当「模型判断」，不扣待审——脉经 12-09 坑）。每条用 manager levels.settles_cell 自测。
+- 不加 --apply 只报不写；--apply 写事件 → guji db push --only → guji events route → pending-settle --apply --sync。
+"""
+import argparse, csv, glob, json, os, subprocess, sys
+from datetime import datetime, timezone
+from guji_manager.feedback import levels as L
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--ws', required=True); ap.add_argument('--batch', required=True)
+ap.add_argument('--in', dest='inp', required=True); ap.add_argument('--by', default='claude')
+ap.add_argument('--data', default=os.path.expanduser('~/.guji-data/main'))
+ap.add_argument('--workspace', default=os.environ.get('GUJI_WORKSPACE', '.'))
+ap.add_argument('--apply', action='store_true')
+a = ap.parse_args()
+fb = f'{a.data}/{a.ws}/feedback'
+human = set()
+for f in glob.glob(f'{fb}/events/*.jsonl'):
+    for l in open(f):
+        try: e = json.loads(l)
+        except Exception: continue
+        if L.event_level(e) == 'human':
+            t = e.get('target') or {}; human.add((str(t.get('book')).lstrip('0'), (t.get('anchor') or {}).get('u')))
+items = {}
+for f in glob.glob(f'{fb}/lists/pending/{a.ws}/*.items.jsonl'):
+    v = os.path.basename(f).split('.')[0].lstrip('0')
+    for l in open(f):
+        x = json.loads(l)
+        if 'u' in x: items[(v, x['u'])] = x
+ts = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'); out, bad = [], []
+for r in csv.DictReader(open(a.inp), delimiter='\t'):
+    v, u, key, ch, why = r['册'].lstrip('0'), int(r['u']), r['key'], r['字'], r['依据']
+    it = items.get((v, u))
+    if not it or it['state'] != 'open': bad.append((key, '条目不开')); continue
+    if it['cell'] != key.split(':', 1)[1]: bad.append((key, f"格号变 {it['cell']}")); continue
+    if (v, u) in human: bad.append((key, '已有人裁')); continue
+    _, p, c, k = key.split(':', 3)
+    e = {"actor": "model", "batch": a.batch, "id": f"evt_{a.batch}_{len(out)+1:06d}", "kind": "confirm",
+         "payload": {"level": "ai", "channel": "llm", "by": a.by, "model": "claude", "shape": ch, "v": "confirm", "note": why, "why": why},
+         "reviewer": None, "seq": len(out)+1, "source_format": None,
+         "target": {"anchor": {"u": u}, "book": v, "col": int(c), "key": key, "page": int(p),
+                    "slot": int(''.join(d for d in k if d.isdigit())), "step": "seed_admit", "unit": "cell"}, "ts": ts}
+    assert L.settles_cell(e), e
+    out.append(e)
+print(f'可写 {len(out)}，拦下 {len(bad)}'); [print('  ', *b) for b in bad]
+if not a.apply or not out: sys.exit(0)
+rel = f'feedback/events/{a.batch}.jsonl'
+with open(f'{a.data}/{a.ws}/{rel}', 'w') as f:
+    for e in out: f.write(json.dumps(e, ensure_ascii=False) + '\n')
+for cmd in (['guji', 'db', 'push', '--only', rel], ['guji', 'events', 'route', a.batch],
+            ['guji', 'feedback', 'pending-settle', '-w', a.workspace, '--apply', '--sync']):
+    print('$', ' '.join(cmd)); rc = subprocess.run(cmd, cwd=a.workspace).returncode
+    if rc: sys.exit(f'失败：{" ".join(cmd)}')
