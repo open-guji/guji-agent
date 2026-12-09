@@ -8,7 +8,8 @@ from pathlib import Path
 PLAN = {"shiji": ("42", "988g3f0wsu"), "maijing": ("1", "99k3i35yww"), "qtw": ("053", "995ejelvk0")}
 
 ap = argparse.ArgumentParser(); ap.add_argument("--dataset", required=True)
-ap.add_argument("--per-book", type=int, default=8); ap.add_argument("--seed", type=int, default=20261209)
+ap.add_argument("--per-book", type=int, default=8)
+ap.add_argument("--jiazhu", action="store_true", help="挑含雙行小注（jiazhu_a/b）的列，供 segments 口径校准"); ap.add_argument("--seed", type=int, default=20261209)
 a = ap.parse_args(); base = Path(a.dataset); rng = random.Random(a.seed); out = {}
 for b, (vol, bid) in PLAN.items():
     bench = json.loads((base / b / "bench.json").read_text(encoding="utf-8"))
@@ -23,8 +24,10 @@ for b, (vol, bid) in PLAN.items():
             continue
         for line in f.read_text(encoding="utf-8").splitlines():
             d = json.loads(line)
-            if "cells" in d and d["label_origin"] in ("human", "checked") and d["status"] == "active" \
-                    and d["n"] >= 5 and all(k == "char" for k in d["kinds"]) and not any(c.get("sub") for c in d["cells"]):
+            if "cells" not in d or d["label_origin"] not in ("human", "checked") or d["status"] != "active" or d["n"] < 5:
+                continue
+            has_jz = any(c.get("sub") for c in d["cells"])
+            if a.jiazhu == has_jz and (has_jz or all(k == "char" for k in d["kinds"])):
                 pool.append((p, d["col"], d.get("checked_level") or d["label_origin"]))
     rng.shuffle(pool); pick, used = [], {}
     for p, c, lv in pool:
