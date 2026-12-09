@@ -4,6 +4,7 @@
 #   bash wyg_first_run.sh <册号> prep        配置准备：组 wenyuange@N、册 cv_version、corpus 钉 b38（幂等）、db push；不交单
 #   bash wyg_first_run.sh <册号> [check]     只检查并打印要交的命令（缺省）
 #   bash wyg_first_run.sh <册号> submit      检查通过后交整册首跑单（任务库）
+#   bash wyg_first_run.sh <册号> pagekinds [--write-all [--exclude 页…]]   页型探测（首跑前）：本机只算 border_detect，pagekinds-detect 出建议＋联系表；缺省只自动写高信心页，低信心页会话自己看联系表再 --write-all／--exclude（流程见 knowledge/1-新书启动/页型探测与联系表确认.md）；写的是本机册 yaml，之后照常 db push
 #   bash wyg_first_run.sh <册号> pins        切分钉位自检：seg_pins_check 必须「可以推」才 db sync（后汉书 12-09 经验）
 #   bash wyg_first_run.sh <册号> roundcheck <job号>   整册单成功后：对该包交收轮检查单（roundcheck），看 gate/premain/放行字变
 #   bash wyg_first_run.sh <册号> promote <job号> [roundcheck单号]   标 main：有 roundcheck 单号时先核「gate 过、premain 过」才标；无单号只给首跑（册还没有 main 包可比时）
@@ -53,7 +54,7 @@ grep -q "cv_version: \"${CV#v}\"" "$Y" && ok "册 yaml cv_version=${CV#v}" || ba
 grep -qE "^corpus: [0-9]+" "$Y" && ok "corpus 已钉 $(grep '^corpus:' "$Y" | head -1)" || bad "corpus 号缺或为空（空号会让包没有参校语料）：跑 prep"
 guji corpus verify --vol "$VOL" -w "$WS" 2>&1 | grep -q "\"base\": $BV" && ok "语料校验 base=b$BV" || bad "语料底库不是 b$BV（cv ≥0.10.36 需 b38，否则 glyph_match CorpusDrift）：跑 prep"
 [ -f "$DATA/config/codepoints.yaml" ] && ok "有 codepoints.yaml" || echo "！ 缺 config/codepoints.yaml（异体码位 别→別 晩→晚 屛→屏 等按本书补；非阻塞）"
-grep -q "page_kinds" "$Y" && ok "有 page_kinds" || echo "！ 没声明 page_kinds：卷首目录/职名短列页要 roster，表册要 table＋table_cols，书衣/校官职名整页跳过用 cover（册 01 必做；不声明则这些页全进待审）"
+grep -q "page_kinds" "$Y" && ok "有 page_kinds" || echo "！ 没声明 page_kinds：先跑 bash wyg_first_run.sh $VOL pagekinds 自动探测；卷首目录/职名短列页要 roster，表册要 table＋table_cols，书衣/校官职名整页跳过用 cover（册 01 必做；不声明则这些页全进待审）"
 guji db status -w "$WS" 2>/dev/null | grep -q '"unpushed": \[\]' && ok "中心库无未推" || bad "有未推文件：guji db push -w ."
 SP="$(dirname "$0")/submit_preflight.py"; [ -f "$SP" ] && python3 "$SP" --books "$VOL" --ws "$BOOK_ID" ${DATASET_REF:+--dataset-ref "$DATASET_REF"} 2>&1 | tail -6
 }
@@ -68,6 +69,19 @@ case "$MODE" in
     echo "$CMD"
     [ "$FAIL" = 1 ] && { echo "有 ✗，先改再交单"; exit 1; }
     [ "$MODE" = submit ] && eval "$CMD" || echo "(干跑：用 submit 才提交)";;
+  pagekinds)
+    shift 2 2>/dev/null; EXTRA=("$@")
+    SHEET="${PK_SHEET:-/tmp/pk-$BOOK_ID-$VOL}"
+    pull
+    guji pipeline guji_default "$VOL" --from border_detect --to border_detect --pages all --no-pack --no-prep \
+      --allow-cv-mismatch --why "本机试算 border_detect 供页型探测，不推库" -w "$WS" 2>&1 | tail -2
+    if [ "${EXTRA[0]:-}" = "--write-all" ]; then
+      guji start pagekinds-detect "$VOL" --sheet "$SHEET" "${EXTRA[@]}" -w "$WS"
+    else
+      guji start pagekinds-detect "$VOL" --sheet "$SHEET" --write -w "$WS"
+      echo "· 低信心页（弱特征并入／补洞／孤页／短列／zhiming）没写：看 $SHEET 下联系表，真的再 pagekinds --write-all，误报用 --exclude 页范围 剔除；拿不准挂网站待审，不找用户"
+    fi
+    echo "· 写的是本机册 yaml：确认后 db push（先 --dry-run），重跑受影响的步";;
   pins)
     pull
     SPC="${SEG_PINS_CHECK:-$HOME/cv/scripts/seg_pins_check.py}"
@@ -97,5 +111,5 @@ case "$MODE" in
     guji db push -w "$WS" 2>&1 | grep -E '"delete"|rror' | sort | uniq -c; git checkout -q workspace.yaml 2>/dev/null
     mkdir -p 经验; echo "- $(date -u +%F) 册$VOL 任务库 #$JOB cv$CV 整册首跑 $RATE，已标 main、推库。" >> 经验/开书经验.md
     git add 经验/开书经验.md; git commit -qm "册$VOL 任务库首跑记录"; git pull -q --rebase origin main; git push -q origin HEAD:main && echo "PUSHED $LABEL $RATE";;
-  *) echo "模式：prep | pins | check | submit | roundcheck <job号> | promote <job号> [roundcheck单号]"; exit 1;;
+  *) echo "模式：prep | pagekinds | pins | check | submit | roundcheck <job号> | promote <job号> [roundcheck单号]"; exit 1;;
 esac
