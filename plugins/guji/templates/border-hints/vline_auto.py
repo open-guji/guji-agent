@@ -19,12 +19,16 @@ def solve(imgp,top,bot,W,pitch,ncol,start_max=0.35):
     im=np.array(Image.open(imgp).convert('L')); y0=int(top+0.12*(bot-top)); y1=int(bot-0.12*(bot-top))
     s=np.convolve(((im[y0:y1,:]<128).mean(0))[::-1],np.ones(9)/9,'same')   # 下标＝离右缘距离
     lo,hi=int(0.85*pitch),int(1.15*pitch); best=None
-    for x0 in range(150,int(W*start_max)):
+    cs=np.concatenate([[0],np.cumsum(s)]); med=float(np.median(s[s>0.02])) if (s>0.02).any() else 0.1
+    def span_pen(a,b):          # 两线之间应是有字的列：平均墨密度太低＝落在空白边缘，重罚
+        m=(cs[b]-cs[a])/max(1,b-a); return 0 if m>=0.5*med else 5.0
+    for x0 in range(100,int(W*start_max)):
         tot=s[x0]; x=x0; xs=[x0]; ok=True
         for _ in range(ncol):
             seg=s[x+lo:x+hi+1]
             if seg.size==0: ok=False;break
-            x=x+lo+int(np.argmin(seg)); tot+=s[x]; xs.append(x)
+            j=int(np.argmin([s[x+lo+k]+span_pen(x,x+lo+k) for k in range(seg.size)])); nx=x+lo+j
+            tot+=s[nx]+span_pen(x,nx); x=nx; xs.append(x)
         if ok and (best is None or tot<best[0]): best=(tot,xs)
     return best[1] if best else None
 def apply(vl,v,books):
