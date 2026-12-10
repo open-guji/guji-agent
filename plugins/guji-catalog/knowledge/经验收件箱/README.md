@@ -1,5 +1,10 @@
 # 经验收件箱
 
-各精整线当场写下的新判准、新坑、检查器假阳性。每页一个文件，文件名 `YYYY-MM-DD-线名-主题.md`，frontmatter 三字段（`layer`、`updated`、`source`）齐全，`layer` 取值见上级 README。写完跑 `python3 scripts/check.py`。
+这里只放两样东西：
 
-总负责人定期把收件箱的经验并进 `skills/guji-catalog-refine/references/`，并在页首标「已并入」。不在这里写令牌、密码、内部地址。
+- **[待办.md](待办.md)**：还没解决的事（等用户定的、等工具的、各线遗留）。解决了删掉那一条。
+- **临时新条目**：刚踩的坑一时想不清放哪页时先记一个文件，文件名 `YYYY-MM-DD-线名-主题.md`，frontmatter 三字段（`layer`、`updated`、`source`）齐全，`layer` 取值见上级 README。写完跑 `python3 scripts/check.py`。
+
+2026-12-10 清理过一次：12-04 第一、二轮 14 条线的 36 条全部并进各层页面（见上级 README 的表），原文件删掉（历史在 git 里）。
+
+记之前先搜：已有页面就直接补那一页并改 `updated`，不新建条目。不在这里写令牌、密码、内部地址。
