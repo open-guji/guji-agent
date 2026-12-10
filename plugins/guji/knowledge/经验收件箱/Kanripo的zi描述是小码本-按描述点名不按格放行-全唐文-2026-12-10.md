@@ -1,6 +1,8 @@
 ---
-name: Kanripo的zi描述是小码本-按描述点名不按格放行
-description: 参校本 :zi[IDS] 只有少数几种描述，对字的准确率、放行门槛与「按描述点名」做法（全唐文 12-10）
+step: 4d
+applies_to: all
+updated: 2026-12-10
+source: 全唐文 12-10 Kanripo :zi 描述准确率研究
 ---
 # Kanripo `:zi[IDS]` 描述：小码本，按描述点名，不按格放行
 
