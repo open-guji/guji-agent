@@ -76,6 +76,8 @@ def load_gold(gold_dir: Path, vol: str, page: int):
 def load_pack(book_products: Path, page: int):
     """产物根/<书>/row_segment/p<页>.json → {col: geom}（非 blank 格；quad_page）。"""
     f = Path(book_products) / "row_segment" / f"p{page}.json"
+    if not f.exists():   # 产物包里页号补零成 p0050.json（pack fetch 取出的就是这种）
+        f = Path(book_products) / "row_segment" / f"p{int(page):04d}.json"
     if not f.exists():
         return {}
     d = json.loads(f.read_text(encoding="utf-8"))
