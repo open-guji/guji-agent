@@ -37,7 +37,9 @@
       "Bash(guji products:*)",
       "Bash(guji glyph-db:*)",
       "Bash(python3 process/send.py:*)",
-      "Bash(python3 */ai-team/process/send.py:*)"
+      "Bash(python3 */ai-team/process/send.py:*)",
+      "Bash(guji pipeline seg hardgate:*)",
+      "Bash(guji pipeline seg premain:*)"
     ]
   }
 }
