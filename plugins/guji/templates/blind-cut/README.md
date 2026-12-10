@@ -40,3 +40,16 @@ python blind_compare.py --marks marks.json --geom pack:<产物根>/<书> --vol <
 ## 雙行小注（夹注）列（12-09 加，SGW 问）
 `blind_compare.py` 认 `segments` 格式（docstring 有完整样例）：列按阅读顺序拆成 `char`（大字段）、`jiazhu`（雙行段）、`solo`（单行小注）。雙行段里 **a＝右行（先读）、b＝左行，两行各填各的 n 和 bounds，不强行对齐**——金标里约 18%（1259／6920）的槽两行 y 不齐，字数也可差 1；只有右行没有左行时 b 填 `{"n":0,"bounds":[]}`。参照列（金标 `gold:` 或产物 `pack:`）按 `kind`（char／jiazhu_a／jiazhu_b／jiazhu_solo）自动拆同样的段。判定：段类型序列不同 → `seg_diff`；否则逐行比字数（`count_diff`）与界线（≤0.4×该行格距，否则 `cut_diff`），列取最差；`diff` 字段给出是哪段哪行。`blind_col.py` 不用改：列左右取格外接框，已含两行。图上人看：右行在图右半、左行在左半，段与段的分界在 y 尺上读。
 - 校准：`pick_calib.py --jiazhu --per-book 2` 挑含雙行小注的列；12-09 我盲标 4 列（脉经 37:10、60:12，史記 3:6、73:4；含全雙行列、大字＋雙行、雙行行字数 21/21 与 17/17）：段结构、两行字数、切点 4/4 一致。**只有 4 列，只证明工具与口径可用，不能当标注员校准**；SGW 要自己补 ≥30 列（夹注层单独校准，口径同验收口径文档第 3 条）。结果 `calibration-1209/result-jiazhu.json`。
+
+## 每册批量流程（12-10 加，WYG 二十四史并行用）
+```bash
+S=plugins/guji/templates/blind-cut
+python $S/sample_cols.py --products <产物根>/<书> --n 100 --seed <固定种子> --out sample.json   # 随机分层：plain／jiazhu，人钉列另列、不抽
+python $S/blind_col.py fetch --book-id <书id> --vol <册> --pages $(python -c "import json;print(','.join(map(str,json.load(open('sample.json'))['pages'])))") --raw-dir raw/
+python $S/blind_col.py crop --raw-dir raw/ --vol <册> --geom pack:<产物根>/<书> --cols <两层 页:列，逗号> --out blind/
+# 标注员（子代理）逐列看图填 marks.json（纯单字列 n+bounds，含小注列 segments）
+python $S/blind_compare.py --marks marks.json --geom pack:<产物根>/<书> --vol <册> --out result.json
+# 非 agree 列叠线≥1倍裁决 → adjud.json；agree 列随机抽≥10%（≥10 列）人看 → spot.json
+python $S/report.py --result result.json --adjud adjud.json --spot spot.json --label plain [--calibrated] --out col_exact.json
+```
+`report.py` 给每层的 N、坏列数、col_exact、Wilson 下界；有未裁决的非 agree 列退出码 2。夹注层（jiazhu）单独跑一遍、单独出结论。**没有 col_check 页参与**：人看的只有「非 agree 列」和「agree 抽查列」，用 `cut_recheck.py` 出叠线图。盲标子代理本身没有脚本，要自己起（给它 marks 格式和本 README 的看图提示）。

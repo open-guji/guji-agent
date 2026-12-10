@@ -79,6 +79,8 @@ def load_pack(book_products: Path, page: int):
     if not f.exists():   # 产物包里页号补零成 p0050.json（pack fetch 取出的就是这种）
         f = Path(book_products) / "row_segment" / f"p{int(page):04d}.json"
     if not f.exists():
+        f = Path(book_products) / "row_segment" / f"p{page:04d}.json"
+    if not f.exists():
         return {}
     d = json.loads(f.read_text(encoding="utf-8"))
     d = d.get("cells", d)
