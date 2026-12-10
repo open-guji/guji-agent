@@ -59,7 +59,7 @@ guji db status -w "$WS" 2>/dev/null | grep -q '"unpushed": \[\]' && ok "中心�
 SP="$(dirname "$0")/submit_preflight.py"; [ -f "$SP" ] && python3 "$SP" --books "$VOL" --ws "$BOOK_ID" ${DATASET_REF:+--dataset-ref "$DATASET_REF"} 2>&1 | tail -6
 }
 
-CMD="guji job submit --kind rerun --book $VOL --book-id $BOOK_ID --cv $CV --manager-min $MGR --ws-repo $REPO --pipeline guji_default --pages all --override '{\"cv_version\":\"${CV#v}\"}' --env GUJI_ALLOW_NO_EVENTS=1 --priority $PRIO --why \"册$VOL 首跑 整册 cv${CV#v}\""
+CMD="guji job submit --kind rerun --book $VOL --book-id $BOOK_ID --cv $CV --manager-min $MGR --ws-repo $REPO --pipeline guji_default --pages all --override '{\"cv_version\":\"${CV#v}\"}' --priority $PRIO --why \"册$VOL 首跑 整册 cv${CV#v}\""
 
 case "$MODE" in
   prep) prep; check;;
