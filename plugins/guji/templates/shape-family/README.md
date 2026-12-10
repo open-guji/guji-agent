@@ -14,3 +14,10 @@
 依赖 guji-manager 含「每组自带 options」（#1970）和「点格剔除」（#1979）。
 
 **12-07 速通口径（cluster/ingest 新参数）**：`cluster` 缺省 k≈n/40（`CL_SIZE` 环境变量或 spec `cluster_size`）、每簇展示 12 格（8 近类心＋4 离群，spec `cluster_max_tiles`／`cluster_tail`）；`--first N` 首批只出 N 簇（spec `minor` 里少数字的簇优先）；spec `pre: <主字>` 预选主字；`--round 2 --no-pre` 只聚未标格、不预选，找少数字；`ingest --map cl_mapr2.json --append` 多轮累加，`--none-as-other` 把「都不是本族字」的簇并进他类训练（不写事件）。整套步骤见 skill guji-near-groups `references/fast-track.md`。
+
+## 云端跑通的坑（汉书02 12-09/10）
+- cv 的 `sim_model` 要指 manager 包里的 `models/glyph_sim_wyg/model.pt`：`GUJI_CV_ROOT=<manager site-packages>`。
+- `family_flow scan` 读 `products/<册>/seed_admit/`，新包叫 `char_decide`，要包一层 `{"seed_admit": …}` 拷过去。
+- `publish_files` 不收 /tmp 下的文件，拷到 /home/user；页文件补 DOCTYPE 与 `claude:search`；`declare_capabilities` 的 base_version 取发布返回的 version。
+- 点完读回：`db_list` 集合 `review_pair`，id `i_类NN`，字段 pick／out；`family_flow ingest --picks picks.json --outs outs.json`。人裁事件只对「点选与现行产物不同或现待审」的格写（level=human，by 点按钮的人，channel=console，shape，目标带 u），不对已同字放行的格写。
+- 样本全来自单书、一种刻形或刻形肉眼可分时，点簇定名即可，不必再训练分类器。
