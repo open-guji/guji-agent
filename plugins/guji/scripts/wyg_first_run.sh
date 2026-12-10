@@ -76,9 +76,9 @@ case "$MODE" in
     guji pipeline guji_default "$VOL" --from border_detect --to border_detect --pages all --no-pack --no-prep \
       --allow-cv-mismatch --why "本机试算 border_detect 供页型探测，不推库" -w "$WS" 2>&1 | tail -2
     if [ "${EXTRA[0]:-}" = "--write-all" ]; then
-      guji start pagekinds-detect "$VOL" --sheet "$SHEET" "${EXTRA[@]}" -w "$WS"
+      guji pagekinds-detect "$VOL" --sheet "$SHEET" "${EXTRA[@]}" -w "$WS"
     else
-      guji start pagekinds-detect "$VOL" --sheet "$SHEET" --write -w "$WS"
+      guji pagekinds-detect "$VOL" --sheet "$SHEET" --write -w "$WS"
       echo "· 低信心页（弱特征并入／补洞／孤页／短列／zhiming）没写：看 $SHEET 下联系表，真的再 pagekinds --write-all，误报用 --exclude 页范围 剔除；拿不准挂网站待审，不找用户"
     fi
     echo "· 写的是本机册 yaml：确认后 db push（先 --dry-run），重跑受影响的步";;
