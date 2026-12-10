@@ -4,13 +4,13 @@
 #   bash wyg_batch.sh <模式> <册清单> [--max N]
 #     模式：check | prep | submit | roundcheck | promote
 #     册清单：逗号分隔（01,02,05）或文件（每行一册号）；all＝读 册/ 对应的册 yaml 目录（$DATA/books/*.yaml）
-#     --max N：同时在手的未完成单上限（仅 submit，缺省 8；靠 guji job ls 数；数不出就只按本次批量上限）
+#     --max N：同时在手的未完成单上限（仅 submit，缺省 16，GM2 12-10 建议 16–20、不要更大；靠 guji job ls 数；数不出就只按本次批量上限）
 # 单号账本：经验/批量单号.tsv（册\t种类\t单号\t时间）；roundcheck/promote 从账本读各册最新整册单号，不用逐个抄。
 # 缺省是干跑：只有 submit/roundcheck/promote 加 --go 才真动手（check/prep 本来就不交单）。
 # 单册失败不停整批：汇总在末尾，失败册号列出来，由会话看原因。不绕权限拦截。
 set -u
 MODE="${1:?模式 check|prep|submit|roundcheck|promote}"; LIST="${2:?册清单}"; shift 2
-MAX=8; GO=0
+MAX=16; GO=0
 while [ $# -gt 0 ]; do case "$1" in --max) MAX="$2"; shift 2;; --go) GO=1; shift;; *) echo "未知参数 $1"; exit 1;; esac; done
 HERE="$(cd "$(dirname "$0")" && pwd)"; ONE="$HERE/wyg_first_run.sh"; WS="$(pwd)"
 BOOK_ID="$(basename "$WS" | cut -d- -f1)"; LEDGER="经验/批量单号.tsv"; mkdir -p 经验; touch "$LEDGER"
