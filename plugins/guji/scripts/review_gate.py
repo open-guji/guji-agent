@@ -38,6 +38,7 @@ def main() -> int:
     ap.add_argument("--book", required=True)
     ap.add_argument("--out", required=True, help="速审页 html 路径")
     ap.add_argument("--bad-cols", default="", help="坏列，逗号分隔（页:列），没过线时原样列出")
+    ap.add_argument("--ai-prejudge", default="", help="AI 按 1 倍图＋上下文预判的结果文件（json/tsv，含 u 与 level=ai 的判定、拿不准清单）。出页前必须先做（sheldon 12-04）；速审页只放拿不准的格")
     ap.add_argument("--manager", default="", help="另用某份 guji_manager（如旧口径出页的检出），加进 PYTHONPATH 最前")
     a = ap.parse_args()
     lb = wilson_lower(a.good, a.total)
@@ -47,6 +48,10 @@ def main() -> int:
         print("✗ 没过线，不出页。坏列：" + ("、".join(bad) if bad else "（没给 --bad-cols）"))
         print("下一步：坏列进 A/B 沙箱查因（钉法／书层参数／自己改 cv），修完重跑验收，再跑本脚本。")
         return 1
+    if not a.ai_prejudge or not os.path.isfile(a.ai_prejudge):
+        print("✗ 没做 AI 预判，不出页：先让 AI 按 1 倍图＋上下文把全部格预判（记 level=ai），把拿不准的格清单存成文件，用 --ai-prejudge 传入；只把拿不准的格给 sheldon（12-04 规矩）。")
+        return 2
+    print(f"AI 预判文件：{a.ai_prejudge}（出页只应含其中拿不准的格；出页前核格数）")
     env = dict(os.environ)
     if a.manager:
         env["PYTHONPATH"] = a.manager + os.pathsep + env.get("PYTHONPATH", "")
