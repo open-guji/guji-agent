@@ -29,8 +29,8 @@
 ## 现在有什么
 
 - **skill**：`guji-overview`（总览与路由）、`guji-step1-start`…`guji-step5-output`（按步）、`guji-new-book`（开新书）、`guji-iterate`（迭代：降人审、待审统计与 benchmark、压待审、收单换包、冲 1.0）、`guji-contribute`（写回经验）、`guji-book-log`（书仓里记经验）。
-- **经验仓** `plugins/guji/knowledge/`：按小步号 1a–5b 查，见下「经验仓 knowledge」。
-- **MCP**（零依赖，标准库）：查 manager 文档与本仓经验、安装并检查锁定的 guji-manager、只读查库。
+- **经验仓** `plugins/guji/knowledge/`：先读 `主流程.md`（五步总图）和 `总则.md`（跨步规矩）；每步目录有 `主流程.md`（主路径）和 `特殊情况/`（坑与特例）。见下「经验仓 knowledge」。
+- **MCP**（零依赖，标准库）：查 manager 文档与本仓经验、安装并检查最新正式版 guji-manager、只读查库。
 - **命令**：`/guji:version`、`/guji:note`（随手记一条经验）。
 
 ## 目录
@@ -77,8 +77,8 @@ guji-agent/
 ```
 python3 plugins/guji/mcp/runtime.py status            # 查状态
 python3 plugins/guji/mcp/runtime.py setup             # 下载 wheel、核对 sha256、装进独立环境
-python3 plugins/guji/mcp/runtime.py run -- version    # 用锁定版本跑 guji-manager
-python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 guji（要先装 cv）
+python3 plugins/guji/mcp/runtime.py run -- version    # 用所装正式版跑 guji-manager
+python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑插件环境里的 guji（要先装 cv）
 ```
 
 终端里也可以用 MCP 工具 `guji_runtime_status`、`guji_runtime_setup`；云端没有 MCP，用上面的命令。Windows 把 `python3` 换成 `python`。安装要 Python 3.10 以上。
@@ -87,8 +87,8 @@ python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 gu
 - **每次调用前都核对**实际装的版本，不符就拒绝，不改用其他版本。再跑一次 `setup` 会重装。
 - **cv 单独安装，插件不锁也不装。** 用哪版 cv 由 manager 的依赖声明决定；`setup` 照常解析依赖，manager 声明以后会一起装上（v0.7.34 还没有声明）。依赖里的包不归本锁文件核对 sha256。
 - **`status` 里 cv 的状态：** `missing` 没装、`incompatible` 不兼容、`compatible` 兼容、`error` 检查出错或 cv 跑不起来（如只装了 wheel、没装资源包）。
-- **`guji` 命令由 cv 提供**，所以 `guji_commands` 要等 cv 装进锁定环境才能用，不会去找 PATH 上的 `guji`。要用别处装的，设 `GUJI_BIN`，这时不受版本锁定约束。
-- **不跟 `main`：** cv 的 `ensure_manager` 会把 manager 更新到 `main`。锁定环境的子进程设 `GUJI_NO_ENSURE_MANAGER=1`，并去掉 `GUJI_MANAGER_PY`、`GUJI_MANAGER_DIR`（`ensure_manager.sh` 不认前一个变量）。
+- **`guji` 命令由 cv 提供**，所以 `guji_commands` 要等 cv 装进插件环境才能用，不会去找 PATH 上的 `guji`。要用别处装的，设 `GUJI_BIN`，这时不受插件环境约束。
+- **不跟 `main`：** cv 的 `ensure_manager` 会把 manager 更新到 `main`。插件环境的子进程设 `GUJI_NO_ENSURE_MANAGER=1`，并去掉 `GUJI_MANAGER_PY`、`GUJI_MANAGER_DIR`（`ensure_manager.sh` 不认前一个变量）。
 - **执行机不受影响：** 它们照旧跟 manager `main`，版本可能和插件不同。
 
 升级：无需操作，`guji_runtime_setup` 装最新正式版；旧环境不删。回退或排查：设 `GUJI_MANAGER_VERSION=X.Y.Z`。
@@ -103,31 +103,31 @@ python3 plugins/guji/mcp/runtime.py guji -- db -h     # 跑锁定环境里的 gu
 | `guji_doc_read` | 分段读一篇文档、列目录 | 同上 |
 | `guji_command_lookup` | 按关键词／步骤查命令速查 | 同上 |
 | `guji_pending_reason` | 列待审原因；按英文名或分类码看说明 | 同上 |
-| `guji_runtime_status` | 查锁定版本、安装情况和 cv 状态 | 无 |
-| `guji_runtime_setup` | 安装锁定的 guji-manager（写本机磁盘） | 能访问 GitHub、Python 3.10 以上 |
-| `guji_commands` | 跑 `guji <步> commands` | 锁定环境里装了 cv |
+| `guji_runtime_status` | 查所装正式版、安装情况和 cv 状态 | 无 |
+| `guji_runtime_setup` | 安装最新正式版 guji-manager（写本机磁盘） | 能访问 GitHub、Python 3.10 以上 |
+| `guji_commands` | 跑 `guji <步> commands` | 插件环境里装了 cv |
 | `guji_plugin_info` | 报版本戳（测热更新） | 无 |
-| `guji_api_read` | 只读查册状态、产物包、待审、任务 | 锁定版本带 `api` 子命令、只读令牌（见下） |
+| `guji_api_read` | 只读查册状态、产物包、待审、任务 | 所装正式版带 `api` 子命令、只读令牌（见下） |
 
 #### 只读接口 `guji_api_read`
 
-跑的是锁定环境里的 `guji-manager api <op>`。参数、返回字段、错误码以 manager 仓 `doc/参考/api只读接口.md` 为准，也可以用 `op=describe` 查。
+跑的是插件环境里的 `guji-manager api <op>`。参数、返回字段、错误码以 manager 仓 `doc/参考/api只读接口.md` 为准，也可以用 `op=describe` 查。
 
 ```
 {"op": "volume_status", "params": {"book_id": "<书 ID>"}}
 ```
 
-- **版本：** 锁定的版本没有 `api` 子命令时，工具直接说明，不跑别处的 manager。返回的 `api_version` 不是 1 时拒绝。
-- **操作：** `describe`、`volume_status`、`pack_list`、`pack_get`、`pending_stats`、`pending_list`、`job_list`、`job_get`。名单写在插件里，manager 加了新操作要改插件才开放。`pending_*` 另要 cv 装在锁定环境里。
+- **版本：** 所装的版本没有 `api` 子命令时，工具直接说明，不跑别处的 manager。返回的 `api_version` 不是 1 时拒绝。
+- **操作：** `describe`、`volume_status`、`pack_list`、`pack_get`、`pending_stats`、`pending_list`、`job_list`、`job_get`。名单写在插件里，manager 加了新操作要改插件才开放。`pending_*` 另要 cv 装在插件环境里。
 - **令牌：** 中心库和产物包用 `GUJI_DATA_TOKEN_READ`，任务库用 `JOBSDB_TOKEN_RO`，设在启动 Claude 的环境里。不回退到别的变量。
 - **子进程环境：** 只带系统、代理、证书变量，不含凭据的 `GUJI_*` 配置，和上面两个只读变量；其余令牌一律不带。
 - **返回：** manager 的 JSON 原样给出（中文不转义）；失败时另加 `exit_code`，部分错误码带 `hint`。
 - 超时 360 秒。MCP 服务器一次处理一个请求，慢查询期间别的工具要等。
 - 没有 MCP 时（云端）：`python3 plugins/guji/mcp/managerapi.py <op> [params.json 或 -]`。
 
-文档来源：缺省下载锁定版本那个提交的压缩包（约 29 MB），只在内存里保留 Markdown，每个 MCP 进程只下载一次。每条结果都写明版本和提交。
-`GUJI_DOCS_REF` 换分支（如 `dev`，缓存 10 分钟，结果里会注明没按锁定版本）；`GUJI_DOCS_DIR` 指向本地检出，文档查询就不联网。
-以前用的 `GUJI_MANAGER_DIR` 不再影响文档来源：cv 用它指跟随 `main` 的 manager 目录，会绕过锁定版本。
+文档来源：缺省下载所装正式版那个提交的压缩包（约 29 MB），只在内存里保留 Markdown，每个 MCP 进程只下载一次。每条结果都写明版本和提交。
+`GUJI_DOCS_REF` 换分支（如 `dev`，缓存 10 分钟，结果里会注明没按所装正式版）；`GUJI_DOCS_DIR` 指向本地检出，文档查询就不联网。
+以前用的 `GUJI_MANAGER_DIR` 不再影响文档来源：cv 用它指跟随 `main` 的 manager 目录，会绕过所装正式版。
 
 - 终端：随插件自动起，`python3` 跑 `mcp/server.py`。Windows 上 `python3` 往往只是微软商店的占位程序，起不来：把环境变量 `GUJI_PYTHON` 设成 `python`（或 python.exe 的完整路径），再重启 Claude。不用改 `.mcp.json`。
 - 插件更新后 MCP 进程不会自己换，要 `/reload-plugins`。`guji_plugin_info` 同时报"进程启动时的戳"和"磁盘上的戳"，两者不一样就是没重载。

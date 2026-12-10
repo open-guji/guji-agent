@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # code_equiv_oneclick.sh — 「结果不变」逐字节核对（cv code_equiv）一条命令版。
 # 来由：别线 PR 常请 CV4 核「缺省关、产物逐字节同」，每次手工搭环境约 25 分钟且步骤零散（经验见
-#       knowledge/4-反馈迭代/code-equiv一键核对-1209.md）。按流程直接跑，不必先问人。
+#       knowledge/4-反馈迭代/特殊情况/code-equiv一键核对-1209.md）。按流程直接跑，不必先问人。
 #
 # 用法（云端会话；已 add_repo open-guji-cv、书仓，已 clone）：
 #   bash code_equiv_oneclick.sh --cv /home/user/open-guji-cv --ws-repo /home/user/<书仓克隆> --ws <工作区名> \

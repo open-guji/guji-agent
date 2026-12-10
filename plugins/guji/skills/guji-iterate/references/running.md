@@ -1,14 +1,14 @@
 # 跑命令之前
 
-## 调用锁定版本
+## 调用所装正式版
 
-- `guji_runtime_status` 看三件事：锁定版 manager 装好没有、环境目录（`runtime`）、cv 状态。没装好：问用户，同意后 `guji_runtime_setup`。没有 MCP 时用插件目录的 `mcp/runtime.py status`／`setup`。
+- `guji_runtime_status` 看三件事：所装 manager 装好没有、环境目录（`runtime`）、cv 状态。没装好或落后于最新正式版：`guji_runtime_setup` 装最新（项目外用户先问一句，它写本机磁盘）。没有 MCP 时用插件目录的 `mcp/runtime.py status`／`setup`。
 - 有两个入口，不要混：
   - `guji-manager`：`python <插件目录>/mcp/runtime.py run -- <参数>`。只有 `version`、`check`、`pending-stats`、`iterate`、`review-pages`、`suggest`、`triage`、`progress-sync`、`api` 等少数子命令。
   - 只读查线上现状（各册进度与版本、产物包和现行 main、待审、任务）：优先用 MCP 工具 `guji_api_read`，先 `op=describe`。它只认只读令牌，用法见 `guji-overview`。
-  - `guji <步> <命令>`（本 skill 里绝大多数命令）：`python <插件目录>/mcp/runtime.py guji -- <步> <命令> …`。`guji` 由 cv 提供，cv 要装进**同一个锁定环境**，插件不装。这个入口会设好环境变量，免得 cv 把 manager 换成别的版本；不要绕过它直接调环境目录里的可执行文件。
-- 提示锁定环境里没有 `guji`：告诉用户 cv 没装，停下。不用 PATH 上的 `guji`。用户明确指定另一个 `guji` 时才用（环境变量 `GUJI_BIN`），并说明它不受版本锁定。
-- 册配置钉着 `cv_version`。装着的 cv 和它不一致时停下问用户，不要为了过检查加 `--allow-cv-mismatch` 之类的参数。
+  - `guji <步> <命令>`（本 skill 里绝大多数命令）：`python <插件目录>/mcp/runtime.py guji -- <步> <命令> …`。`guji` 由 cv 提供，cv 要装进**同一个插件环境**，插件不装。这个入口会设好环境变量，免得 cv 把 manager 换成别的版本；不要绕过它直接调环境目录里的可执行文件。
+- 提示插件环境里没有 `guji`：告诉用户 cv 没装，停下。不用 PATH 上的 `guji`。用户明确指定另一个 `guji` 时才用（环境变量 `GUJI_BIN`），并说明它不受插件环境约束。
+- 册配置钉着 `cv_version`。装着的 cv 和它不一致时，按流程换钉（发正式版、改钉、推库）或装对应版本，不要为了过检查加 `--allow-cv-mismatch` 之类的参数。
 - 部分脚本不在安装包里：`tools/…` 在 manager 仓，`scripts/…` 按各页注明在 cv 仓或 book-text 仓，需要对应的检出。
 - 个别项目文档引用 ai-team 仓或项目内部脚本（例如落定清单校验 `settle_check.py`、写 AI 摘要的 `write_notes.py`）。拿不到就告诉用户缺什么，不要自己仿写。
 - 升级 cv 后（`seed_admit` 改名 `char_decide`）每册先 `guji-cv decide migrate-name`，再谈重放，否则整册重算。

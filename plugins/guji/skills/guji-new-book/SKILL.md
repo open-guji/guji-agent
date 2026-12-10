@@ -7,7 +7,7 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 
 本 skill 讲顺序、判断和停下来问人的点。命令参数、字段和验收细则会随版本变，用到时去查（见[怎么查](#怎么查)），不凭记忆写。
 
-小步号（1a–1f、2a–2e …）与 manager 一致，总表见 `guji-overview`；cv 管线步名（layout、cut、read、decide）与小步号互不影响。本 skill 里的 `doc/`、`wiki/` 路径按 manager 小步号版（PR 1371）核对过；锁定版本若路径对不上，用 `guji_doc_search` 按关键词找，并告诉用户。资料基于 guji-manager 最新正式版（插件不再锁版本），以查到的文档为准。查到的文档带“来源”一行，应是当时最新正式版和它的 tag；显示 `@dev` 等别的版本时告诉用户（插件多半是旧版），两边不一致的内容不当现有功能。
+小步号（1a–1f、2a–2e …）与 manager 一致，总表见 `guji-overview`；cv 管线步名（layout、cut、read、decide）与小步号互不影响。本 skill 里的 `doc/`、`wiki/` 路径按 manager 小步号版（PR 1371）核对过；所装正式版若路径对不上，用 `guji_doc_search` 按关键词找，并告诉用户。资料基于 guji-manager 最新正式版（插件不再锁版本），以查到的文档为准。查到的文档带“来源”一行，应是当时最新正式版和它的 tag；显示 `@dev` 等别的版本时告诉用户（插件多半是旧版），两边不一致的内容不当现有功能。
 
 ## 1. 先弄清书走到哪了
 
@@ -41,13 +41,13 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 
 ## 2. 开工前提
 
-- **manager**：先用 `guji_runtime_status` 看锁定版本装没装好（输出末尾若有「落后于最新正式版」提醒，先拉最新插件／升到最新再开工，各 package 一定要用 latest）；没有这个工具时用 `mcp/runtime.py status`（插件目录是本 skill 目录往上两级）。缺就直接装，不问。
-- **cv**：`guji <步> …` 命令由 cv 提供，要装进插件的锁定环境，插件不装。只用 pip 装 cv 的 wheel 不够，还要按 cv 发行说明装资源包（装完 `guji version` 能跑才算）。装哪个版本：钉过版本的书按册配置 `cv_version`；新书没钉过，用同批书当前统一钉（见契约），不问。没装好就告诉用户，不换用别处的版本。
+- **manager**：先用 `guji_runtime_status` 看所装正式版装没装好（输出末尾若有「落后于最新正式版」提醒，先拉最新插件／升到最新再开工，各 package 一定要用 latest）；没有这个工具时用 `mcp/runtime.py status`（插件目录是本 skill 目录往上两级）。缺就直接装，不问。
+- **cv**：`guji <步> …` 命令由 cv 提供，要装进插件的插件环境，插件不装。只用 pip 装 cv 的 wheel 不够，还要按 cv 发行说明装资源包（装完 `guji version` 能跑才算）。装哪个版本：钉过版本的书按册配置 `cv_version`；新书没钉过，用同批书当前统一钉（见契约），不问。没装好就告诉用户，不换用别处的版本。
 - **怎么跑**：本 skill 里的 `guji …` 一律用插件目录的 `mcp/runtime.py guji -- …`。
 - **令牌**（只看变量名在不在，不打印、不写进仓或聊天）：读用 `GUJI_DATA_TOKEN_READ`；写正式库用 `GUJI_DATA_TOKEN_PROD`；任务库用 `JOBSDB_TOKEN`；国内书影另要 `COS_*`。用法见 `doc/00-总览/环境与令牌.md`。
 - 默认只带读令牌。写命令前才临时设写令牌，用完不留在环境里。
 - 缺令牌或缺权限时停下告诉用户，不绕过。
-- **用户要先做的**：给 `guji-workspace` 组织装 Claude 的 GitHub App；建仓可让用户在组织下手建空仓，云会话建不了（组织级接口 403），改用 ai-team `process/repo_create.py`（relay `POST /repo`）。建好后在克隆目录跑 `guji start new <书id> --title …`（锁定版本里有才用，`guji start new -h` 确认），一次出齐初始文件；没有就照[书仓目录规范](../../knowledge/1-新书启动/书仓目录规范.md)手建。
+- **用户要先做的**：给 `guji-workspace` 组织装 Claude 的 GitHub App；建仓可让用户在组织下手建空仓，云会话建不了（组织级接口 403），改用 ai-team `process/repo_create.py`（relay `POST /repo`）。建好后在克隆目录跑 `guji start new <书id> --title …`（所装正式版里有才用，`guji start new -h` 确认），一次出齐初始文件；没有就照[书仓目录规范](../../knowledge/1-新书启动/书仓目录规范.md)手建。
 - **开书第一件事（1b 开仓时）**：把 [references/settings-allow.json](references/settings-allow.json) 合并进新书仓的 `.claude/settings.json`（已有就合并去重，不删原条目），直接推 main。这是用户 12-07 批准的流程内放行规则，之后本书各线不再被权限检查反复拦。
 - 带 `<册>` 的命令一般要 `-w <工作区>`。不要靠环境变量猜工作区。
 - **有些命令缺省指向殿本（`96mid1ogzk`），别的书不写会查错或写错书**，一律显式给：`pipeline pending-stats` 的 `--ws`（中心库工作区 id）和 `--text`（书 ID），`pipeline job submit` 的 `--book-id`，`feedback swap` 的 `--text-id`。
@@ -62,17 +62,18 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 - 产物包上传、新册首跑标 main；
 - 新书首次跑：任务库单不用再带 `GUJI_ALLOW_NO_EVENTS=1`（manager v0.7.115 起执行方自动兜，旧版才要手带）；
 - 本书书仓 `code/` 出新版并打 tag；
-- book-text、book-index 的提交、PR 和合并（含新书首次直推 book-text `dev`）；书仓、guji-agent、ai-team 的文档类提交**直接推 main，不开 PR**（用户 12-08 定，见「已定不用再问的模式化操作」）。
+- book-text 只 commit 到 dev（含新书首次直推 `dev`），book-index 直接 commit；书仓、guji-agent、ai-team 直接推 main，不开 PR（各仓提交见 [总则](../../knowledge/总则.md)第四节，12-09）。
 
-**每次都单独问**，开书授权不覆盖：
+**每次都单独问**，开书授权不覆盖（与 [总则](../../knowledge/总则.md)第三节一致）：
 
-- 删除任何东西，包括 `--allow-delete`、丢人裁（`GUJI_ALLOW_LOST_HUMAN=1`）、远端分支；
-- 改别的书或共用配置、共用切分代码；
-- 新书第一次上网站（带书影，属对外发布）；
-- 覆盖已发布内容、换掉现役 main 包、打 1.0、冻结或解冻；
-- 花钱、改权限、超出约定的模型预算。
+- 不可恢复的批量永久删除；丢人裁（`GUJI_ALLOW_LOST_HUMAN=1`）、推翻人裁；
+- 新书第一次上网站（G2，带书影，属对外发布）；
+- `--force` 覆盖已发布内容、打 1.0、冻结或解冻；
+- 花钱超 30 美元、改方案本身（新放行档、新阈值）、新增混用字组登记。
 
-推库前每次都先 `guji db pull`，再 `push --dry-run`。dry-run 里出现成批 delete，或和预期对不上，停下问。
+改别的书或共用配置、共用切分代码：不自己改，交对应的线（CV、GM，`send.py`）。撤条目、撤 AI 事件、换 main 包都是流程内操作，直接做。
+
+推库前每次都先 `guji db pull`，再 `push --dry-run`。dry-run 里出现成批 delete，或和预期对不上，停下查清再推。
 
 **要人做的事**（尽量合成一次发）：
 

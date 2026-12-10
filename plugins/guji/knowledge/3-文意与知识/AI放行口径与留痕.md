@@ -7,7 +7,7 @@ source: 原 guji-manager wiki「AI分析两层做法与待审格摘要」§三�
 
 # AI 放行口径与留痕（3a）
 
-> 命令、两层分析（L2／L3）怎么跑、三层摘要的字段与 TSV 列，见 manager [AI分析两层做法与待审格摘要](https://github.com/open-guji/guji-manager/blob/dev/wiki/文意与知识/AI分析两层做法与待审格摘要.md)。这里只放**放行口径、状态怎么记、通用跑法**这类「怎么用」的规矩。摘要给用户看的写法与反馈记录在[常见坑](常见坑.md)。
+> 命令、两层分析（L2／L3）怎么跑、三层摘要的字段与 TSV 列，见 manager [AI分析两层做法与待审格摘要](https://github.com/open-guji/guji-manager/blob/dev/wiki/文意与知识/AI分析两层做法与待审格摘要.md)。这里只放**放行口径、状态怎么记、通用跑法**这类「怎么用」的规矩。摘要给用户看的写法与反馈记录在[常见坑](特殊情况/常见坑.md)。
 
 ## 通用跑法（11-24 定）
 
