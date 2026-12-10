@@ -69,7 +69,8 @@ def stage_gold(a, spec):
             try: key = cell_of(r['u'], r['book'], root=f'{droot}/feedback/uid')
             except Exception: key = None
         if not key: lost.append(ident); continue
-        gold[key] = {'char': r['char'], 'u': r['u'], 'batch': r['batch']}
+        if key in gold and gold[key].get('ts', '') > r['ts']: continue   # 同一格 u／格号两种键各有事件：取最新
+        gold[key] = {'char': r['char'], 'u': r['u'], 'batch': r['batch'], 'ts': r['ts']}
     json.dump(gold, open(f'{work}/gold.json', 'w'), ensure_ascii=False, indent=0)
     C = collections.Counter(v['char'] for v in gold.values()); V = collections.Counter(k.split(':')[0] for k in gold)
     with open(f'{work}/gold_report.md', 'w') as f:

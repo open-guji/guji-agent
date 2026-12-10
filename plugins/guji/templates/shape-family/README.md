@@ -7,6 +7,9 @@
 | `family_flow.py` | 一条流水：`gold`（人裁事件取金标）、`scan`（全书挖候选）、`outsiders`、`crops`、`cluster`（出聚类定名页 items）、`train`（K 类＋他，按册留出）、`clf`（重建 pair_clf）、`report`、`emit`、`register`。书仓里放 `tools/shape_family/`，spec 放 `families/<族>.yaml` |
 | `splitval.py` | 聚类定名后验收：`val`＝每字最远点采样 30 格（每册 ≤2）作验证集、其余训练；`k30`＝每类 k-center 30 格训练、其余测试。只读 |
 | `apply_scan.py` | 最终模型扫全书候选，出 高把握「未放行／与现判不同／现判组外／同」清单，交 3a 两路文意放行。只读 |
+| `sample_cands.py` | 候选压缩（待审格全留、未放行/少数字优先、其余等距抽样，≤cap），读 pending-stats 的 cells.tsv |
+| `merge_pages.py` | 多族 items.json 合并成一页（簇 key 加族前缀、label 加【组名】、出 keymap），一批点完 |
+| `push_chain.sh` | 推库一条链：pull→放回事件→register→push 带重试，防 StaleBase；推后 dry-run 读回 |
 | `li.example.yaml` | spec 样例（族内字、弃权类、候选分数门槛、组外陪衬字） |
 | `group_decide.tpl.html.ref` | 聚类定名页的页模板（guji-manager 页型 `pair_whitelist` ≥1.3.3 的模板副本，仅作参考；真源在 guji-manager `guji_manager/review_pages/templates/`） |
 
