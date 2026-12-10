@@ -61,5 +61,5 @@
 - 推库要设 `GUJI_ACTOR`。
 - **推库后核 `unpushed=0` 再报数**：事件写了没推不算放行；同一本书别和定时收单线同时写。推之前看 `guji db status` 和 `push --dry-run`：待推的只有本批；出现成批删除，或没打算推字形库而 `glyph_exported` 为真，就停下。
 - 新机器上 `db pull` 加了 `--no-rebuild` 之后，本机字形库是空的，这时 `db sync` 或 `db push --with-glyph` 可能清掉中心库字形表。先完整 pull；只推事件、条目时用 `db sync --no-glyph`，或不带 `--with-glyph` 的 push。
-- 不用 `--allow-delete`、`db pull --force` 去消除报错。`--force` 会丢掉本机未推的内容；确实需要时先备份、列清后果、问用户。
+- 不用 `--allow-delete`、`db pull --force` 去消除报错。`--force` 会丢掉本机未推的内容；确实需要时先备份、列清后果再做，做完报（12-10 起不再问）。
 - 细节：`wiki/中心库与产物包.md`、`wiki/反馈迭代/反馈迭代-常见坑.md`。
