@@ -22,6 +22,7 @@ hr=''
 if A.human:
     H=json.load(open(A.human)); hr='<h2>需要人审的页（书层办法无效）</h2><table><tr><th>册</th><th>页</th><th>列</th><th>原因</th><th>图</th></tr>'+''.join(f'<tr><td>{e(h["vol"])}</td><td>{h["page"]}</td><td>{h.get("col","")}</td><td>{e(h["why"])}</td><td>{"<img src=%s>"%chr(34)+e(h["img"])+chr(34)+">" if False else ("<img src=\""+e(h["img"])+"\" height=80>" if h.get("img") else "")}</td></tr>' for h in H)+'</table>'
 nt='<div class="note">'+e(open(A.notes,encoding="utf-8").read()).replace('\n','<br>')+'</div>' if A.notes else ''
+best=max(d['vols'].items(),key=lambda kv:kv[1]['body']); first='%s 册（正文放行最高 %s；仍须核该册切分最干净）'%(best[0],pc(best[1]['body']))
 verdict='三项都过线，建议通过 G1。' if allok else '尚未过线：'+'；'.join(k for k,v in {'整册放行':P['release'],'正文放行':P['body'],'col_exact':P['col_exact']}.items() if v is not True)+'。下一步见下表。'
 open(A.out,'w',encoding='utf-8').write(f'''<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(A.title)}</title>
 <style>:root{{--bg:#fff;--fg:#1d1d1f;--mut:#6e6e73;--card:#f5f5f7;--ok:#1a7f37;--bad:#c62828;--na:#8a8a8f;--ac:#0a64c8}}@media(prefers-color-scheme:dark){{:root{{--bg:#1c1c1e;--fg:#f2f2f7;--mut:#a1a1a6;--card:#2c2c2e;--ok:#4cc16a;--bad:#ff6b6b;--na:#8e8e93;--ac:#5aa9ff}}}}
@@ -33,5 +34,6 @@ table{{border-collapse:collapse;width:100%}}th,td{{text-align:left;padding:6px 8
 <h1>{e(A.title)}</h1><div class="verdict">{e(verdict)}</div><div class="tiles">{tiles}</div>{nt}
 <h2>各册</h2><table><tr><th>册</th><th>格数</th><th>整册放行</th><th>正文放行</th><th>最大未放行桶</th></tr>{rows}</table>
 <h2>未放行原因与下一步</h2><table><tr><th>占正文格</th><th>原因码</th><th>下一步</th></tr>{nx}</table>{hr}
+<h2>首册定型选哪一册（大套书分档，档位 1 只定型 1 册）</h2><p>建议：{first}。闸：切分验收硬闸过、页型声明写好；过了才进第二册。</p>
 <h2>请你决定</h2><p>{"是否通过 G1，进入第二步铺开。" if allok else "继续按上表修，还是调整出口线/换册？（未过线时由 Claude 先自行推进，连续两轮无改善再来问你。）"}</p></body></html>''')
 print('written',A.out)
