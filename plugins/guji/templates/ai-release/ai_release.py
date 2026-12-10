@@ -20,7 +20,25 @@ ap.add_argument('--in', dest='inp', required=True); ap.add_argument('--by', defa
 ap.add_argument('--data', default=os.path.expanduser('~/.guji-data/main'))
 ap.add_argument('--workspace', default=os.environ.get('GUJI_WORKSPACE', '.'))
 ap.add_argument('--apply', action='store_true')
+ap.add_argument('--gate', action='append', default=[], metavar='册=gate.json',
+                help='文意 release_gate 结果；给了就只收闸判 release/both 的格，闸外的格须在 rows.tsv「口径」列写明凭据（如用户定的字组口径）')
+ap.add_argument('--amend', action='store_true', help='改正本线已放行格的字（条目已 resolved、无人裁）')
+ap.add_argument('--book-text', help='book-text 仓根；给了就核对码位：本书已用异体码位而本格写另一个的拦下（如 黃/黄）')
 a = ap.parse_args()
+gate = {}
+for g in a.gate:
+    v, f = g.split('=', 1)
+    for x in json.load(open(f)): gate[(v.lstrip('0'), x['cell'])] = x.get('v', '')
+used = None
+if a.book_text:
+    import re
+    used = {}
+    for f in glob.glob(f'{a.book_text}/Book/*/*/*/{a.ws}/default/*.char.json'):
+        for c in re.findall(r'"c":\s*"([^"]+)"', open(f).read()): used[c] = used.get(c, 0) + 1
+    try:
+        from opencc import OpenCC; _t2s = OpenCC('t2s').convert
+    except Exception:
+        _t2s = None
 fb = f'{a.data}/{a.ws}/feedback'
 human = set()
 for f in glob.glob(f'{fb}/events/*.jsonl'):
@@ -39,7 +57,16 @@ ts = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'); out, bad = [], [
 for r in csv.DictReader(open(a.inp), delimiter='\t'):
     v, u, key, ch, why = r['册'].lstrip('0'), int(r['u']), r['key'], r['字'], r['依据']
     it = items.get((v, u))
-    if not it or it['state'] != 'open': bad.append((key, '条目不开')); continue
+    if not it or (it['state'] != 'open' and not a.amend): bad.append((key, '条目不开')); continue
+    rule = (r.get('口径') or '').strip()
+    if gate:
+        gv = gate.get((v, key.split(':', 1)[1]))
+        if gv is None or not (gv.lower().startswith('release') or gv == 'both'):
+            if not rule: bad.append((key, f'release_gate 未放（{(gv or "无闸记录")[:20]}），口径列空')); continue
+            why = f'{why}；闸外放行，口径：{rule}'
+    if used is not None and used.get(ch, 0) == 0 and _t2s:
+        sib = [c for c in used if c != ch and _t2s(c) == _t2s(ch)]
+        if sib: bad.append((key, f'本书用码位 {"/".join(sib)}，此格写 {ch}')); continue
     if it['cell'] != key.split(':', 1)[1]: bad.append((key, f"格号变 {it['cell']}")); continue
     if (v, u) in human: bad.append((key, '已有人裁')); continue
     _, p, c, k = key.split(':', 3)
