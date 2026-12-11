@@ -47,6 +47,22 @@ for f in glob.glob(f'{fb}/events/*.jsonl'):
         except Exception: continue
         if L.event_level(e) == 'human':
             t = e.get('target') or {}; human.add((str(t.get('book')).lstrip('0'), (t.get('anchor') or {}).get('u')))
+# 书层字对配置守卫（MJ 12-11：cv 书配置 seed_admit.ref_carved_pairs 早已生效、manager 放行闸没对应表，AI 按文意把刻形 𮮲 放成 鼻）：
+# 直接读 config/book_defaults.yaml＋books/<册>.yaml 的 ref_carved_pairs（"甲乙>甲,…"），AI 字在对里却不是刻形字 → 拦（口径列写明看图依据可放）。
+import re as _re
+def _carved(path):
+    try: t = open(path, encoding='utf-8').read()
+    except OSError: return {}
+    m = _re.search(r'^\s*ref_carved_pairs:\s*"([^"]*)"', t, _re.M)
+    out = {}
+    for it in (m.group(1).split(',') if m else []):
+        if '>' in it:
+            pair, keep = it.split('>', 1)
+            for ch in pair: out[ch] = (set(pair), keep)
+    return out
+CARVED_BOOK = _carved(f'{a.data}/{a.ws}/config/book_defaults.yaml')
+def carved_for(v):
+    d = dict(CARVED_BOOK); d.update(_carved(f'{a.data}/{a.ws}/books/{v}.yaml')); return d
 items = {}
 for f in glob.glob(f'{fb}/lists/pending/{a.ws}/*.items.jsonl'):
     v = os.path.basename(f).split('.')[0].lstrip('0')
@@ -67,6 +83,9 @@ for r in csv.DictReader(open(a.inp), delimiter='\t'):
     if used is not None and used.get(ch, 0) == 0 and _t2s:
         sib = [c for c in used if c != ch and _t2s(c) == _t2s(ch)]
         if sib: bad.append((key, f'本书用码位 {"/".join(sib)}，此格写 {ch}')); continue
+    cv_ = carved_for(v)
+    if ch in cv_ and ch != cv_[ch][1] and not rule:      # 真刻作另一形的格须在「口径」列写明看图依据才放
+        bad.append((key, f'书层 ref_carved_pairs 定 {"".join(sorted(cv_[ch][0]))} 按刻形记「{cv_[ch][1]}」，此格写 {ch}')); continue
     if it['cell'] != key.split(':', 1)[1]: bad.append((key, f"格号变 {it['cell']}")); continue
     if (v, u) in human: bad.append((key, '已有人裁')); continue
     _, p, c, k = key.split(':', 3)
