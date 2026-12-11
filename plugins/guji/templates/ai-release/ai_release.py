@@ -25,6 +25,10 @@ ap.add_argument('--gate', action='append', default=[], metavar='册=gate.json',
 ap.add_argument('--amend', action='store_true', help='改正本线已放行格的字（条目已 resolved、无人裁）')
 ap.add_argument('--book-text', help='book-text 仓根；给了就核对码位：本书已用异体码位而本格写另一个的拦下（如 黃/黄）')
 a = ap.parse_args()
+# 开头先核书层字对（manager ≥ 含 book_pairs 的版本，GM3 12-11）：书配置里的 pure_meaning_pairs／ref_carved_pairs 放行闸都看得见才往下；老 manager 没这条命令时只提示
+_r = subprocess.run(['guji', 'check', 'book-pairs', '--config-dir', f'{a.data}/{a.ws}'], capture_output=True, text=True)
+print(_r.stdout.strip() or _r.stderr.strip()[-200:])
+if _r.returncode == 1: sys.exit('书层字对与放行闸不一致，先补齐（guji check book-pairs）')
 gate = {}
 for g in a.gate:
     v, f = g.split('=', 1)
