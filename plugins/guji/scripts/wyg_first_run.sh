@@ -56,6 +56,7 @@ guji corpus verify --vol "$VOL" -w "$WS" 2>&1 | grep -q "\"base\": $BV" && ok "�
 [ -f "$DATA/config/codepoints.yaml" ] && ok "有 codepoints.yaml" || echo "！ 缺 config/codepoints.yaml（异体码位 别→別 晩→晚 屛→屏 等按本书补；非阻塞）"
 grep -q "page_kinds" "$Y" && ok "有 page_kinds" || echo "！ 没声明 page_kinds：先跑 bash wyg_first_run.sh $VOL pagekinds 自动探测；卷首目录/职名短列页要 roster，表册要 table＋table_cols，书衣/校官职名整页跳过用 cover（册 01 必做；不声明则这些页全进待审）"
 guji db status -w "$WS" 2>/dev/null | grep -q '"unpushed": \[\]' && ok "中心库无未推" || bad "有未推文件：guji db push -w ."
+RD="$(dirname "$0")/near_groups_readiness.py"; [ -f "$RD" ] && { python3 "$RD" --ws "$BOOK_ID" >/dev/null 2>&1 && ok "形近字组设置齐（book_prompt、l2、pair_clf、stages.pair）" || echo "！ 形近字组设置不齐：python3 $RD --ws $BOOK_ID 看缺哪项。首跑不挡；出 v0.1／上站前必须补齐（组层带不了模型文件，见 文渊阁册首跑与迭代手册「形近字组闸」）"; }
 SP="$(dirname "$0")/submit_preflight.py"; [ -f "$SP" ] && python3 "$SP" --books "$VOL" --ws "$BOOK_ID" ${DATASET_REF:+--dataset-ref "$DATASET_REF"} 2>&1 | tail -6
 }
 

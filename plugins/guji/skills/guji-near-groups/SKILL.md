@@ -23,6 +23,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 - **开**：书配置 `params.glyph_match.stages.pair: {model: config/groups/pair_clf.json, final: false}`（证据）、family_clf 证据、聚类定名产出的 pair_clf／family 文件登记；新书开工模板就带上，不再单独问用户。
 - **闸不松**：放字（`final:true`、组 `action: admit`）要 decide-bench 放错 0，首轮放行每波抽 30 格看原图 0 错；日曰、己已巳等文意组不在此列。
 - **不动 cv 代码缺省**：`stages.pair` 是书配置、进 `stages_sha`，改 cv 缺省会让所有书产物过期；所以「缺省开」落在新书模板和各书下次出包的配置上，冻结期的册等解冻后再开。
+- **同组（如文渊阁 wenyuange）不共享字组模型**：组层只放参数，`config/groups/*` 模型文件与 3b 方法挂法只认书层，缺了静默不跑；每本书出 v0.1 前跑 `scripts/near_groups_readiness.py` 全 ✓（见 knowledge 文渊阁册首跑与迭代手册「形近字组闸」）。
 - 新进字组批量流程见 `references/cluster-label-train.md` 第八节，脚本在 `templates/near-groups/`，不绑具体书。
 
 ## 一格形近字在各步经过哪里

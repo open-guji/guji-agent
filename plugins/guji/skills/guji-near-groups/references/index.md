@@ -45,6 +45,7 @@
 |---|---|---|
 | `pending_near_scan.py` | [templates/near-groups/](../../../templates/near-groups/README.md) | 待审格按 R/U/F 归类（只读）；上站后读公开接口，**上站前（出 v0.1 前）用 `--cells <候选包 cells.tsv> --min-cells 5` 列出同一字对 ≥5 格的清单，先按对修再上站**（2e 清单项，全唐文 061 起试点） |
 | 字族找数据→聚类→训练脚本与页模板 | [templates/shape-family/](../../../templates/shape-family/README.md) | `family_flow.py`（cluster `--first/--round/--no-pre`、ingest `--none-as-other`）、`splitval.py`（验证集验收）、`apply_scan.py`（扫现有格出放行清单） |
+| `near_groups_readiness.py` | [scripts/](../../../scripts/near_groups_readiness.py) | 各书字组设置与模型齐不齐（book_prompt、L2 小头、pair_clf、stages.pair、3b 挂法），只读中心库；`--group wenyuange` 查整组 |
 | `borrow_vis.py` | [templates/near-groups/](../../../templates/near-groups/README.md) | 零刻例新书借同版式刻例看图（calib／apply） |
 | `guji family` | manager [形近字族命令](https://github.com/open-guji/guji-manager/blob/dev/doc/2-自动化流程/形近字族命令.md) | 字族数据与证据（不改组表） |
 | 对分类器 `pair_clf` | manager [5a 形近字对分类器](https://github.com/open-guji/guji-manager/blob/dev/doc/参考/5a形近字对分类器.md)；cv `groups/pair_clf.py` | 按对给档位；档 3＋`final` 才终判，且只管库判 same 的格 |
