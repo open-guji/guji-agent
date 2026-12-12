@@ -34,7 +34,7 @@ source: 2026-12-12 整理（草稿，待用户逐条细看）：ai-team GM2 项�
 
 | 动作 | 做法 | 读回 |
 |---|---|---|
-| 审合 manager PR | 实审、等 CI 绿；发 rc 前先 `ls-remote` 并问 CV0，防撞号 | ❓Book 12-05 定「找 GM2 审合」，12-09 后 manager 直推 dev，现在是否还要审，见总览❓5 |
+| manager 提交与发 rc | 直接推 dev；发 rc 前先 `ls-remote` 并问 CV0，防撞号 | 12-12 用户定：manager 直接推 dev，不再「找 GM2 审合」 |
 | 发版 | cv 有改动先发正式版；CHANGELOG 现为每 PR 一个片段（#1956）；发后 manager 要求的 cv 最低版本写清 | 版本号、tag、`guji --version` |
 | 代交单 | 缺令牌的线（如 WYG 缺 `JOBSDB_TOKEN`）由 GM2 代交 | `job show <号>` |
 | 重标 | `guji bench rebaseline`（#1957）：按册表交单、写完整 sha 与 manager-min、生成对照臂与 promote 清单，promote 前停给用户 | 单号逐个读回 |
@@ -81,6 +81,5 @@ source: 2026-12-12 整理（草稿，待用户逐条细看）：ai-team GM2 项�
 ## 七、❓需要用户定的疑问
 
 1. 第六节两条（GUJI-785、788）我只从本仓待办和协调线转述里取到，**没读到 Jira 卡本身**；是否要我现在去 Jira 核最新状态再改本页？
-2. 第三节「找 GM2 审合 manager PR」是否还有效（见总览❓5）。
 3. GM2 手上的活很多，要不要在本页加「优先级」一列，由你排？
 4. 第五节痛点里「卡在 CV0」的几条（册名真源、u 前缀、执行机钉版本、Worker 部署）是否你想单独拉出来一次定？
