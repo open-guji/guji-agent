@@ -83,6 +83,9 @@ GM 线管本部的**流程、命令、口径、跨书框架**，不替各书做�
 
 1. ~~**册名／别名唯一真源**~~（12-12 已修：认册只剩 cv `core.volume_alias` 一份，manager 全委托；并存即报进 `guji job precheck`；见[切分复核钉子与重切](2-自动化流程/特殊情况/切分复核钉子与重切.md)「册名」一节）。
 2. **u 的唯一性与书 id／workspace id 混用**：u 只在册内唯一，各入口逐个补闸，漏一个出一次事。
+   - **硬校验已补（12-12，manager dev `4a94e27`）**：①书 id 只认 10 位小写字母数字（`guji_manager/textid.py`），`land`／`collect`／`land-web`／`swap run`／`freeze`／`publish-batch`／`live-check`／`uid init`／`pending` 的 `--text-id` 和 `ItemStore.open` 一律硬拒；工作区 id（`siku-zongmu`）、册名当书 id 报错并指出对应书 id（中心库工作区另用 `land-web --ws`）。②`land-web`：u 必须在本册身份账里，账读不到、账是空的、`--from-batch` 补落的事件票都不再放行。
+   - **已有的闸**：推库与 `land --apply` 走 `pending_u_gate`（u 在中心账、格号现指该 u）；`pending add` 只盖本册账里的 u；人裁取数一律用 `human_by_book_u`（键＝册＋u）。
+   - **还没做、待用户／CV0 定**：u 带册前缀（如 `册:u`）让 u 本身全书唯一，格式要定；现在靠「册＋u」成对传递，漏传册就串号。
 3. **缺省值指向殿本**：`pending-stats`、`job submit --book-id`、`swap --text-id`、`land --text-id` 等缺省取殿本，别的书必须显式给。
 4. ~~**闸读错对象或误拦、报错指错方向**~~ 已修（12-12，guji-manager dev）：回归集 `tests/test_gate_regression.py`（史記 15 册并存目录、2b 出口闸 053:76、051:39:7 空位格、pending-stats 缺省书）；闸一页／一格／一册都没读到一律拒绝（退出 2），报错写明「读了哪个对象」；`seg align-gate` 的 `--pack` 与 `--products` 同给时拒绝。新闸出事后先往该文件加夹具再修。
 5. **混用字组口径悬着**：己已巳、千干、日曰的放行档与已落 225 格是否撤，长期无结论。
