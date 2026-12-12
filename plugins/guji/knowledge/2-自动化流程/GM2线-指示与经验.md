@@ -52,33 +52,29 @@ source: 2026-12-12 整理（草稿，待用户逐条细看）：ai-team GM2 项�
 7. **跨步命令归公共**（用户 12-03 同意）：`uid`、`review-pages`、`events`、`bench` 写不带步前缀的形式；`pending-stats` 读的是上线后的待审，口径归第四步。
 8. **量法先于算法**：每轮 `pending-stats` 分层后每类抽 20–30 格看图再派活；新放行规则要有金标 0 错（总则第六节）。
 
-## 五、痛点与现状（没修干净的，写明卡在谁那里）
+## 五、痛点与现状（已修的已删，只留没做完的）
 
-已修（12-06 前后）：check-u 册名并存提示 #1953；land-web 核 u 属册 #1954；pending-stats 缺省连库必给 `--ws/--text` #1955；CHANGELOG 片段制 #1956；`guji bench rebaseline` #1957；AI 判无字不压人裁 #1960；并列三种待审口径 #1999；写库窗口内拒 `pending-settle --apply` #1997；缺省取不到书 ID 不再悄悄按殿本 #1989。
+12-12 已修并删去：册名并存检查（并存即报进 `job precheck`）；闸回归集与「读了哪个对象」报错；dev 噪声（测试加 `local_state` 标记，缺省跳过，`GUJI_LOCAL_TESTS=1` 才跑；CHANGELOG 片段制）；交单与钉版本（`guji job submit-round`：缺省干跑、`--go` 才交、`--pin X.Y.Z` 钉死、`--ledger` 记单号；单子字段 `manager_pin`）；按路径读单个 corpus 文件（`guji db pull --only corpus/<文件>`，12-06 起就有）；seg check 缺件改报错（`--allow-incomplete` 越过）；`keep-human` 带非 human 的 level 报错；写库固定窗口缺省关（`GUJI_WRITE_WINDOW=1` 恢复）；`recut-precheck` 退出码核过；缺省取殿本已去掉。
 
-| 痛点 | 卡在 | 本仓位置 |
+| 没做完的 | 卡在 | 本仓位置 |
 |---|---|---|
-| ~~册名表 cv、manager 各一份~~ 12-12 已修：认册只在 cv，并存即报进 `job precheck` | 无；`guji uid check-vol` 仍可手查 | [待办 #16](../经验收件箱/待办.md) |
-| u 只在册内唯一，书 id 与 workspace id 混用，各入口逐个补闸 | CV0 定 u 是否带册前缀 | [切分复核钉子与重切](特殊情况/切分复核钉子与重切.md) |
-| 闸读错对象或误拦（2b 出口闸读老包、列尾空白格） | 没有闸的回归集，GM2 可做、没排上 | [常见坑](特殊情况/常见坑.md) |
-| dev 合得太密，发版升钉成本放大；依赖本机状态的测试让 dev 变红 | 12-12 已修：测试加 `local_state` 标记，缺省跳过，`GUJI_LOCAL_TESTS=1` 才跑（新写依赖同级仓检出、本机目录的测试要打这个标记） | — |
-| 交单与重标靠手拼；执行机版本钉不死（只给下限） | 12-12 已修：`guji job submit-round`（缺省干跑，`--go` 才交，`--pin X.Y.Z` 钉死，`--ledger` 记单号）；单子新字段 `manager_pin`，领单 SQL 在 manager 里改，不用 CV0。余：D1 挡旧执行方的触发器只管下限，加上限要改生产 DDL，等用户点头 | — |
-| 重切后老待审条目格号失效、库例图不随重切更新 | `guji pending remap`（manager 12-06）与 `guji glyph-db ncc-check`（12-06）**命令都已在 dev 且有测试**；缺的是各册真跑一遍出清单（需执行机有产物与库，云端会话取不到 data.openguji.com，12-12 核） | [切分复核钉子与重切](特殊情况/切分复核钉子与重切.md) |
-| ~~读单个 corpus 文件要先整库拉（汉书约 9 分钟）~~ 12-06 已做：`guji db pull -w <工作区> --only corpus/<文件>`（只给具体文件）走 Worker 只读 `GET /v1/files?ws=&src_path=`，校验 sha256，旧 Worker／超 30 MB 回落签名下载（manager CHANGELOG 12-06 条；12-12 核代码在 `workcopy_only._fast_corpus`）。目录或多文件仍走旧路；真机耗时未在云端测过 | 无；要提速目录级读再另提 | — |
-| D1 写入成本 | 「先灌后建索引」要 CV0 Worker 改动并经用户点头部署 | [总则第十节](../总则.md) |
+| 册名旧名兼容清理、数据迁移 | 进行中：北行已迁完，其余各书进行中 | [待办 #16](../经验收件箱/待办.md) |
+| u 带册前缀 | 格式要用户／CV0 定；硬校验已推 | [切分复核钉子与重切](特殊情况/切分复核钉子与重切.md) |
+| 重切后老待审条目与库例图：`guji pending remap`、`guji glyph-db ncc-check` 命令已有 | **缺各册真跑出清单**（需执行机有产物与库，云端取不到数据）；待办 #12（alt_cols 列上待审项对不上）没做 | [切分复核钉子与重切](特殊情况/切分复核钉子与重切.md) |
+| 执行机版本只能钉下限 | D1 挡旧执行方的触发器只管下限，加上限要改生产 DDL，等用户点头 | — |
+| D1 写入成本「先灌后建索引」 | 要 CV0 Worker 改动并经用户点头部署 | [总则第十节](../总则.md) |
 
-## 六、手上的活（12-12 22:00 UTC 按 Jira 核过；各卡评论里的署名都显示成 Sheldon，看不出是哪个会话写的）
+## 六、手上的活（12-12 按 Jira 与各线程结果核过；已完成的已删。卡评论署名都显示成 Sheldon，看不出是哪个会话写的）
 
 | 卡 | 状态（卡面） | 实际进展 | 剩什么 |
 |---|---|---|---|
-| **GUJI-785** 现网执行机 glyph.db 升版，各书重标（GM2） | 待办 | GM2 12-12 04:00Z 终读回：全唐文 061–120 共 60 册已用 cv 0.10.63 重标、manager 0.7.146 重 land，live-check 全绿；lib_missing 118→33（ref=□ 归 ref_lacuna 297），待审 2008。脉经 2–6、史記 25 册已重标；殿本、北行、史記 17 册冻结或不混包，不动；北行不改钉（只 7 格） | 康熙字典转 KX 在做；**执行机升级等 EXE1 上线，再核 output/glyph.db**（cv v0.10.59 起空壳库预检拒跑）；12-18 回查 |
-| **GUJI-786** 网站二选一审核卡（Web） | 待办（卡面未更新） | 已晋升正式站（web f0ce666），首批全唐文 605 张可用 | 余 115 册缺框 42 格等新 cord 补；**卡面状态应改完成或拆出剩余** |
-| **GUJI-787** 宽高比与环墨进 seg gate（CV2） | 已完成 | 环墨、宽高比只打旗，不单独标 seg_defect；ext_top、wide_pair_hold 缺省关；框偏 24 格：14 格修法收掉线头、10 格本来就干净 | 待 QTW 在 061/062/063/069/098/101/115 抽页看图后写册配置 |
-| **GUJI-788** 待审原因码修订（CV4） | 待办 | 第一批已进 dev（manager 8f1fb07、cv b258882）；脉经 lib_missing 码位折叠已推（manager 0b5f3e9、cv a09b2c4）；pending_reason_kind、`pending add` 缺省拒收无原因、land_enrich 清非 P01 的 kind 已推；v0.7.142 随 cv 正式版发出 | 12-12 Agent 已做：C01 的 group_prompt／group_model／ref_corpus／alt_cols、ref_gap／ref_lacuna 细分、报告头缺件行（manager cfcfe4f、cv 1f7a0fa）；**未做**：脉经（ws 99k3i35yww）stage_missing 41 格要在执行机带 glyph_db 重 land（中心库现仍开着 41 格，云端没有包产物）；unknown 7 格要 GM2 给格号；各书重标后抽 seg_defect、C01 各 10 格看图 |
+| **GUJI-785** 现网执行机 glyph.db 升版，各书重标（GM2） | 待办 | 全唐文 061–120 共 60 册已重标并重新 land，lib_missing 118→33，待审 2008；脉经 2–6、史記 25 册已重标；殿本、北行、史記 17 册冻结或不混包，不动 | 康熙字典转 KX 与**执行机升级（等 EXE1 上线）都卡在凭据**；升级后核 output/glyph.db（cv v0.10.59 起空壳库预检拒跑）；12-18 回查 |
+| **GUJI-786** 网站二选一审核卡（Web） | 待办（卡面未更新） | 已晋升正式站，首批全唐文 605 张可用 | 余 115 册缺框 42 格等新 cord 补；卡面状态待改 |
+| **GUJI-788** 待审原因码修订（CV4） | 待办 | 代码已全部推（C01 补全、ref_gap／ref_lacuna 细分、`pending_reason_kind`、报告头缺件行、yaml `next` 字段，manager cfcfe4f、cv 1f7a0fa） | 脉经 stage_missing 41 格带 glyph_db 重 land（进行中）；unknown 7 格要 GM2 给格号；各书重标后抽 seg_defect、C01 各 10 格看图；改标矩阵待各书重标 |
 
-本仓待办里与 GM2 有关的还有 #3、#9、#11、#16、#18、#20、#21、#39、#42，见[待办](../经验收件箱/待办.md)。**yaml `next` 字段与 pending-stats 报告改动（#42）在 Jira 上没有对应卡，也没读到做了的记录**，视为未做。
+本仓待办里与 GM2 有关、没做完的还有 #3（刻例数读不到的原因）、#9（框偏条带进 seg gate，GUJI-787 已关，缺省关的修法待 QTW 抽页后写册配置）、#12、#39。
 
 ## 七、❓需要用户定的疑问
 
 1. GUJI-786 卡面还是「待办」，实际已上线，要不要改成完成。
-2. 第五节痛点里「卡在 CV0」的几条（册名真源、u 前缀、执行机钉版本、Worker 部署）是否单独拉出来一次定。
+2. 还要你点头的：u 带册前缀的格式、D1 Worker 部署、执行机版本加上限（改生产 DDL）。
