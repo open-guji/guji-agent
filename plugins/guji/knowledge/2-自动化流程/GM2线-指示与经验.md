@@ -74,7 +74,7 @@ source: 2026-12-12 整理（草稿，待用户逐条细看）：ai-team GM2 项�
 | **GUJI-785** 现网执行机 glyph.db 升版，各书重标（GM2） | 待办 | GM2 12-12 04:00Z 终读回：全唐文 061–120 共 60 册已用 cv 0.10.63 重标、manager 0.7.146 重 land，live-check 全绿；lib_missing 118→33（ref=□ 归 ref_lacuna 297），待审 2008。脉经 2–6、史記 25 册已重标；殿本、北行、史記 17 册冻结或不混包，不动；北行不改钉（只 7 格） | 康熙字典转 KX 在做；**执行机升级等 EXE1 上线，再核 output/glyph.db**（cv v0.10.59 起空壳库预检拒跑）；12-18 回查 |
 | **GUJI-786** 网站二选一审核卡（Web） | 待办（卡面未更新） | 已晋升正式站（web f0ce666），首批全唐文 605 张可用 | 余 115 册缺框 42 格等新 cord 补；**卡面状态应改完成或拆出剩余** |
 | **GUJI-787** 宽高比与环墨进 seg gate（CV2） | 已完成 | 环墨、宽高比只打旗，不单独标 seg_defect；ext_top、wide_pair_hold 缺省关；框偏 24 格：14 格修法收掉线头、10 格本来就干净 | 待 QTW 在 061/062/063/069/098/101/115 抽页看图后写册配置 |
-| **GUJI-788** 待审原因码修订（CV4） | 待办 | 第一批已进 dev（manager 8f1fb07、cv b258882）；脉经 lib_missing 码位折叠已推（manager 0b5f3e9、cv a09b2c4）；pending_reason_kind、`pending add` 缺省拒收无原因、land_enrich 清非 P01 的 kind 已推；v0.7.142 随 cv 正式版发出 | 未做：C01 的 group_model／group_prompt／alt_cols、ref_gap／ref_lacuna 细分（缺数据）、ref_corpus；脉经 stage_missing 41 格需带 glyph_db 重 land；unknown 7 格要 GM2 给格号；各书重标后抽 seg_defect、C01 各 10 格看图 |
+| **GUJI-788** 待审原因码修订（CV4） | 待办 | 第一批已进 dev（manager 8f1fb07、cv b258882）；脉经 lib_missing 码位折叠已推（manager 0b5f3e9、cv a09b2c4）；pending_reason_kind、`pending add` 缺省拒收无原因、land_enrich 清非 P01 的 kind 已推；v0.7.142 随 cv 正式版发出 | 12-12 Agent 已做：C01 的 group_prompt／group_model／ref_corpus／alt_cols、ref_gap／ref_lacuna 细分、报告头缺件行（manager cfcfe4f、cv 1f7a0fa）；**未做**：脉经（ws 99k3i35yww）stage_missing 41 格要在执行机带 glyph_db 重 land（中心库现仍开着 41 格，云端没有包产物）；unknown 7 格要 GM2 给格号；各书重标后抽 seg_defect、C01 各 10 格看图 |
 
 本仓待办里与 GM2 有关的还有 #3、#9、#11、#16、#18、#20、#21、#39、#42，见[待办](../经验收件箱/待办.md)。**yaml `next` 字段与 pending-stats 报告改动（#42）在 Jira 上没有对应卡，也没读到做了的记录**，视为未做。
 
