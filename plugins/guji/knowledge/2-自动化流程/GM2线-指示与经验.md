@@ -67,7 +67,7 @@ source: 2026-12-12 整理（草稿，待用户逐条细看）：ai-team GM2 项�
 
 | 卡 | 状态（卡面） | 实际进展 | 剩什么 |
 |---|---|---|---|
-| **GUJI-785** 现网执行机 glyph.db 升版，各书重标（GM2） | 待办 | 全唐文 061–120 共 60 册已重标并重新 land，lib_missing 118→33，待审 2008；脉经 2–6、史記 25 册已重标；殿本、北行、史記 17 册冻结或不混包，不动 | 康熙字典转 KX 与**执行机升级（等 EXE1 上线）都卡在凭据**；升级后核 output/glyph.db（cv v0.10.59 起空壳库预检拒跑）；12-18 回查 |
+| **GUJI-785** 现网执行机 glyph.db 升版，各书重标（GM2） | 待办 | 全唐文 061–120 共 60 册已重标并重新 land，lib_missing 118→33，待审 2008；脉经 2–6、史記 25 册已重标；殿本、北行、史記 17 册冻结或不混包，不动 | **12-12 Agent 收尾，剩 KX 包 land 待定**：执行机不必等 EXE1，任务库在线 20 台 cc-* 全是 manager 0.7.151；KX 第 3 册册钉语料 1→2（底库 40）后用 cv v0.10.67 从 char_decide 重标成功（#25227，包 `cv0.10.67-c2-g-b35d68-kx03-relabel-1212b`），lib_missing 9 格全带 all_zero／own_zero_borrow_has 细分、无 stage_missing，说明执行机 glyph.db 读到刻例、非空壳；12-18 回查 |
 | **GUJI-786** 网站二选一审核卡（Web） | 待办（卡面未更新） | 已晋升正式站，首批全唐文 605 张可用 | 余 115 册缺框 42 格等新 cord 补；卡面状态待改 |
 | **GUJI-788** 待审原因码修订（CV4） | 待办 | 代码已全部推（C01 补全、ref_gap／ref_lacuna 细分、`pending_reason_kind`、报告头缺件行、yaml `next` 字段，manager cfcfe4f、cv 1f7a0fa） | 脉经 stage_missing 41 格带 glyph_db 重 land（进行中）；unknown 7 格要 GM2 给格号；各书重标后抽 seg_defect、C01 各 10 格看图；改标矩阵待各书重标 |
 
@@ -77,3 +77,4 @@ source: 2026-12-12 整理（草稿，待用户逐条细看）：ai-team GM2 项�
 
 1. GUJI-786 卡面还是「待办」，实际已上线，要不要改成完成。
 2. 还要你点头的：D1 Worker 部署、执行机版本加上限（改生产 DDL）。
+3. KX 第 3 册重标包要不要 land 进中心库？中心库现有 5 格旧 lib_missing 仍是 12-10 标签，land 会换掉你在审的 v03 待审单（456 格）。
