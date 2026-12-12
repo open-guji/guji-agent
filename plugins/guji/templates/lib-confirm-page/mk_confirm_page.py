@@ -32,7 +32,7 @@ for ln in open(a.cells, encoding='utf-8'):
     page = int(k.split(':')[0])
     img = cv2.imread(f'{a.img_dir}/{a.vol}/{page}.png')
     # ctx=1 带上下邻字，mark=True 画框；坐标是右上原点，别自己画框
-    cr = crop_cell_by_key(key, img, store=st, ctx=1, pad=20, mark=True, box='char')
+    cr = crop_cell_by_key(key, img, store=st, ctx=0, pad=6, mark=False, box='char')
     if cr is None:
         print('跳过（无框）', key)
         continue
