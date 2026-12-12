@@ -40,7 +40,7 @@
 | 1 收修复 | 列出本轮每项修复：改了什么、从哪步起跑、影响哪些册页；代码合进对应仓，书级开关缺省关且证明关时结果不变；算法类修复附 `guji bench` 翻转清单（放错字 0、变坏 0），没有就不合进本轮 | 清单齐；起跑步和 `guji pipeline status <册> --pages all` 的最早过期步一致 | 对不上先修清单；要新开放行类别、改码位口径＝改方案，问用户（先给金标抽样页） |
 | 2 冻结发版 | 宣布冻结；cv 有改动就发正式版本，不在开发分支上跑（规矩在 cv 仓） | tag 存在 | — |
 | 3 钉版本 | 册配置钉 cv、书级代码、字形库、语料号；改配置推中心库 | 先 `db pull`、书仓 `git pull`；工作区指到本书（`GUJI_WORKSPACE`），`guji pipeline job precheck --books <册段> --cv … --code … --glyph-pin …` 退出 0 | precheck 退出 1 时不交单 |
-| 4 交单 | `guji pipeline job submit --book <册> --book-id <书 ID> --cv <版本> …`（一册一单），先 `--dry-run`；`--why` 写清改了什么、要回答什么。书没登记书仓表时加 `--ws-repo` | `--dry-run` 里书 ID、书仓、页范围对；交完用 `guji pipeline job show <号>` 查；跑完不通知，要自己查 | — |
+| 4 交单 | `guji pipeline job submit --book <册> --book-id <书 ID> --cv <版本> …`（一册一单），先 `--dry-run`（整轮多册用 `guji job submit-round --book-id … --vols … --cv … --pin <manager 版本> --why …`，缺省干跑、`--go` 才交，manager ≥ 本次发版）；`--why` 写清改了什么、要回答什么。书没登记书仓表时加 `--ws-repo` | `--dry-run` 里书 ID、书仓、页范围对；交完用 `guji pipeline job show <号>` 查；跑完不通知，要自己查 | — |
 | 5 取包比对 | 取候选包，和现役 main 逐格比：`guji pipeline products pack fetch`、`guji pipeline products diff`；有 bench 的步用 `guji bench run`／`ab` 复核（命令以 `guji bench -h` 为准） | 放行字变化逐格看原图；人裁没丢；格数变化有交代；各步页数非 0、产物不是和 main 一字不差 | 放行字变化里有改错；人裁丢失或绑定丢失：不标 main，先修 |
 | 6 收轮检查 | 交只读的收轮检查单（`job submit --kind roundcheck`），或本机 `guji pipeline round-check`；含切分不回退闸和标 main 前硬检查 | `wiki/自动化流程/收轮检查单.md` 的结论为通过 | 不通过就不标 main；看图认为无害要放行，先给用户看列清单 |
 | 7 标 main | `guji pipeline products pack promote … --label <标签>`。条件见迭代流程第三节第 7 步 | `pack list` 的 ★ 在新包上 | 过了 5、6 就标，报结果时说清联动写了什么（见 [running.md](running.md)）。包不是正式版 cv 出的会被拒（和现 main 产物一样的包也被拒），不要自行用 `--why` 放行 |
