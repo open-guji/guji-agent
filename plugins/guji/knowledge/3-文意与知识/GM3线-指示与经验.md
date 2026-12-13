@@ -94,13 +94,7 @@ GUJI 站上没有专属 GM3 的卡；相关的有：
 - **「分差 <0.01 标机器无证据」**：12-13 已做（manager dev f0e718e）：`collect.overturn_kind` 把库分差 <0.01 的机器首选记「机器无证据」，不计入「推翻机器首选」；`tools/dianjiao/admit_scan.py` 按它分开报数（分差取裁定里的 `lib_margin`，或 `lib_top` 前两名分差；都没有记「分差不明」）。**只改报数，不改放行口径**。`pending-stats` 里的同类报数没加（旧阻塞「lib_top 没分」已不成立：待审卡 `lib_top` 现为 `[{c, s}]`，要加可直接读）。
 - **旧待办 #5、#6 已收口**：`release_gate` 已有 `vision_dissent`、`pick2` 不放、`in_name` 不放（测试 `test_vision_dissent.py`、`test_cli_pick2.py`、`test_book_pairs.py`）；K 档 `coord_agree` 写入器已自算（manager dev 849a1c3）。
 
-## 七、本页与旧页的冲突（以本页为准，旧页已按需订正）
-
-- 旧页说千干「保持 G 档、须看图」「形可分的组（千干、晝畫）看图可靠」：已被 12-12 用户特批取代，千干按文意走 A 档。各册经验第 38 行已订正。
-- 旧总结的「决定 1–6」（千干档位、225 格撤不撤、未末、C 档 ref_gap、人标预算）：除人标预算外都已定（见上），不再待用户。
-- ai-team `domain/GM/GM3/` 下各文件只作历史；其中 manager PR 号、「未核」处没有逐个验证。
-
-## 八、用户 12-13 已定与仍待定
+## 七、用户 12-13 已定与仍待定
 
 **已定（12-13）**：①撤「第二独立证据」，高置信即放；②3a 不用估数量与费用；③戍戌进混用组、未末保持 partial；④3a 预置包不必经；⑤3→4 残留清单按建议：书线交第四步时附一份 TSV 放书仓 `reports/`，内容是仍开着的待审格、专名 `new_candidate`／`ambiguous` 条数与清单、未过验收线的标点或专名类别。
 
