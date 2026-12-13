@@ -1,6 +1,6 @@
 ---
 name: guji-step2c-glyphlib
-description: 第二步 2c 少见字入库与字形库维护的做法：库里缺刻例的字头怎么补、快审页、冷启动一条龙、快照与钉版本、撤库与键漂、lib_missing／stage_missing 待审怎么重标 land。用户说"少见字入库""字形库快照""库里没有这个字""刻例""lib_missing""stage_missing""glyph.db""撤库""键漂""冷启动""g 钉版本"时用。一轮怎么走用 guji-iterate；切分用 guji-step2b-cut；形近字用 guji-near-groups。
+description: 第二步 2c 少见字入库与字形库维护的做法：库里缺刻例的字头怎么补、快审页、冷启动一条龙、快照与钉版本、撤库与键漂、lib_missing／stage_missing 待审怎么重标 land。用户说"少见字入库""字形库快照""库里没有这个字""刻例""lib_missing""stage_missing""glyph.db""撤库""键漂""冷启动""g 钉版本"时用。一轮怎么走用 guji-iterate；切分用 guji-step2b-cut；形近字用 guji-step2d-near-groups。
 ---
 
 # 2c 少见字入库与字形库

@@ -1,6 +1,6 @@
 ---
 name: guji-step2b-cut
-description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬闸、seg check／gate／premain、钉子与重切、人裁切线与整列抽查页、盲标验收、待审里 seg_defect 怎么核。用户说"切分错""并格""劈字""整列错位""seg check""钉子""重切""切分闸""切分未定""col_exact""环墨""bleed""alt_cols""切分复核""盲标验收"时用。一轮怎么走用 guji-iterate；形近字用 guji-near-groups；入库用 guji-step2c-glyphlib。
+description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬闸、seg check／gate／premain、钉子与重切、人裁切线与整列抽查页、盲标验收、待审里 seg_defect 怎么核。用户说"切分错""并格""劈字""整列错位""seg check""钉子""重切""切分闸""切分未定""col_exact""环墨""bleed""alt_cols""切分复核""盲标验收"时用。一轮怎么走用 guji-iterate；形近字用 guji-step2d-near-groups；入库用 guji-step2c-glyphlib。
 ---
 
 # 2b 切分（含对位、页钉位）
@@ -20,7 +20,7 @@ description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬
 - **校准只信人核**：脉经 12-12 抽 12 格，AI 读图判「一半误报」，人核 11/12 确有切分错；标签准，不因 AI 看图收紧判据。
 - 常见真因：evict_review（库撤例）、并格（扁字误报要看 `wide_pair`）、bleed（邻字笔画跨格）、框偏／条带（环墨只能打旗，宽高比不能单独标）。
 - `char_decide.alt_cols` 列用备选切分，按格号取框要走 `alt_cut.pick_columns`，不要并成一张表按号查。
-- 重切后老待审条目与库例图：`guji pending remap`、`guji glyph-db ncc-check`（各册真跑清单还没出）。
+- 重切后老待审条目与库例图：`guji pending remap`、`guji glyph-db ncc-check`，一键清单见下表 `recut_remap_plan.sh`。
 
 ## 脚本与页（都有，按用途挑）
 
@@ -31,6 +31,8 @@ description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬
 | 整列抽查样本 | `templates/col-check/mk_colcheck.py` → `guji review-pages build col_check`（[用法](../../knowledge/1-新书启动/切分验收抽查页col_check-用法.md)） |
 | 界线提示、版面出口自检 | `templates/border-hints/`、`templates/exit-check/` |
 | 待审按页体检 | `templates/page-scan/`、`templates/pending-triage/` |
+| 框偏／条带／噪点格环墨扫描（只打旗，不进 gate） | `templates/ring-ink-scan/ring_ink_scan.py`（候选清单后看图，真错再 `guji seg pin`） |
+| 重切后老待审条目与键漂清单（只读） | `scripts/recut_remap_plan.sh`（再 `guji pending remap --apply`；未在真实册上跑过，先拿一册试） |
 | 人看的页（Artifact） | `review-pages build` 的 `seg_cause`（切分归因）、`seg_cut`（人裁切线）、`col_check`、`cut_check`、`glyph_quality`、`frame_shape`；页一律用模板库出，不手写 HTML |
 
 ## 经验页

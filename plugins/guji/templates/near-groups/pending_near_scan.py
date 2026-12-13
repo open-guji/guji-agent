@@ -2,7 +2,7 @@
 """待审格形近字组首轮归类（只读，公开接口，不要令牌）。
 
 把网站上开着的待审格按「这一格争的是哪一对字、这对登记了没有、是同义还是不同义」分成几类，
-再按字对汇总，给出每对字下一步走哪条路（见 skill guji-near-groups 的 references/classify.md）。
+再按字对汇总，给出每对字下一步走哪条路（见 skill guji-step2d-near-groups 的 references/classify.md）。
 
 用法：
   python3 pending_near_scan.py --cv <open-guji-cv 仓根> --book 995ejelvk0 --book 96mid1ogzk --out <目录>

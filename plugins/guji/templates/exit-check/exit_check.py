@@ -14,7 +14,7 @@ ap.add_argument('--t8'); ap.add_argument('--out',default='exit.json')
 ap.add_argument('--line-vol',type=float,default=0.90); ap.add_argument('--line-body',type=float,default=0.95); ap.add_argument('--line-col',type=float,default=0.95)
 A=ap.parse_args()
 NEXT=[('库里没有|无字形|no glyph','字形库覆盖：做冷启动扩库（templates/glyph-coldstart），缺字先做形近聚类'),
-      ('margin|差距|不足以|unsure|不确定','字形裁决：补库覆盖 / 形近字聚类页 / 校准裁决阈值（guji-near-groups）'),
+      ('margin|差距|不足以|unsure|不确定','字形裁决：补库覆盖 / 形近字聚类页 / 校准裁决阈值（guji-step2d-near-groups）'),
       ('对位|anchor|align|未锚','对位：未锚页恢复、参校本换版（nm 展开）、align_ref 参数'),
       ('切分|cut|列|row|行|frame|框','切分：版框/列线问题走 templates/border-hints（hint、vline_overrides），余下交 CV'),
       ('夹注|sub|小字','夹注层：单独校准，改人抽看')]

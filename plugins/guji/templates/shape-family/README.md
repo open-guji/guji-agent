@@ -16,7 +16,7 @@
 出页：`guji-manager review-pages build pair_whitelist --items items.json --book <书id> --out page.html --per-page 3`，发布后要 `declare_capabilities {db:{},user:{}}`。
 依赖 guji-manager 含「每组自带 options」（#1970）和「点格剔除」（#1979）。
 
-**12-07 速通口径（cluster/ingest 新参数）**：`cluster` 缺省 k≈n/40（`CL_SIZE` 环境变量或 spec `cluster_size`）、每簇展示 12 格（8 近类心＋4 离群，spec `cluster_max_tiles`／`cluster_tail`）；`--first N` 首批只出 N 簇（spec `minor` 里少数字的簇优先）；spec `pre: <主字>` 预选主字；`--round 2 --no-pre` 只聚未标格、不预选，找少数字；`ingest --map cl_mapr2.json --append` 多轮累加，`--none-as-other` 把「都不是本族字」的簇并进他类训练（不写事件）。整套步骤见 skill guji-near-groups `references/fast-track.md`。
+**12-07 速通口径（cluster/ingest 新参数）**：`cluster` 缺省 k≈n/40（`CL_SIZE` 环境变量或 spec `cluster_size`）、每簇展示 12 格（8 近类心＋4 离群，spec `cluster_max_tiles`／`cluster_tail`）；`--first N` 首批只出 N 簇（spec `minor` 里少数字的簇优先）；spec `pre: <主字>` 预选主字；`--round 2 --no-pre` 只聚未标格、不预选，找少数字；`ingest --map cl_mapr2.json --append` 多轮累加，`--none-as-other` 把「都不是本族字」的簇并进他类训练（不写事件）。整套步骤见 skill guji-step2d-near-groups `references/fast-track.md`。
 
 ## 云端跑通的坑（汉书02 12-09/10）
 - cv 的 `sim_model` 要指 manager 包里的 `models/glyph_sim_wyg/model.pt`：`GUJI_CV_ROOT=<manager site-packages>`。

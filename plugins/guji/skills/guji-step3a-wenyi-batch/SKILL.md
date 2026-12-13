@@ -1,5 +1,5 @@
 ---
-name: guji-wenyi-batch
+name: guji-step3a-wenyi-batch
 description: 一小批待审格按文意判字（天夭、未末、日曰、己已巳、戍戌等刻形分不开的字组）：两个独立子会话盲判、过放行闸、写 confirm 和 ai_notes、推库。用户或 GM 线说"按文意判这批格""天夭""混用字这 N 格""交给你判""两路文意放行"时用；书线自己做，不转 GM3。
 ---
 

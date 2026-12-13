@@ -1,6 +1,6 @@
 ---
 name: guji-step2-pipeline
-description: 古籍第二步「自动化流程」（guji pipeline）的分步向导与路由（2b 切分→guji-step2b-cut，2c 入库→guji-step2c-glyphlib，2d 形近字→guji-near-groups）：2a 跑一轮、2b 切分、2c 少见字入库、2d 形近字、2e 出 v0.1。用户说"第二步""自动化流程""2a／2b／2c／2d／2e""跑一轮""交单""标 main""降人审""切分错""少见字入库""字形库快照""形近字""判停""出 v0.1""收口单"时用。逐轮的具体步骤、命令和停下点用 guji-iterate（rounds）；整本新书从头推进用 guji-new-book；v0.1 之后文意判字用 guji-step3-text，收单落票用 guji-step4-feedback。
+description: 古籍第二步「自动化流程」（guji pipeline）的分步向导与路由（2b 切分→guji-step2b-cut，2c 入库→guji-step2c-glyphlib，2d 形近字→guji-step2d-near-groups）：2a 跑一轮、2b 切分、2c 少见字入库、2d 形近字、2e 出 v0.1。用户说"第二步""自动化流程""2a／2b／2c／2d／2e""跑一轮""交单""标 main""降人审""切分错""少见字入库""字形库快照""形近字""判停""出 v0.1""收口单"时用。逐轮的具体步骤、命令和停下点用 guji-iterate（rounds）；整本新书从头推进用 guji-new-book；v0.1 之后文意判字用 guji-step3-text，收单落票用 guji-step4-feedback。
 ---
 
 # 第二步　自动化流程（2a–2e）
@@ -9,7 +9,7 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 
 ## 顺序和分工
 
-**各小步专门 skill**：2b 切分 [guji-step2b-cut](../guji-step2b-cut/SKILL.md)；2c 少见字入库与字形库 [guji-step2c-glyphlib](../guji-step2c-glyphlib/SKILL.md)；2d 形近字 [guji-near-groups](../guji-near-groups/SKILL.md)；2a 一轮与 2e 判停出 v0.1 用 `guji-iterate` 的 rounds。本 skill 只管顺序和路由。
+**各小步专门 skill**：2b 切分 [guji-step2b-cut](../guji-step2b-cut/SKILL.md)；2c 少见字入库与字形库 [guji-step2c-glyphlib](../guji-step2c-glyphlib/SKILL.md)；2d 形近字 [guji-step2d-near-groups](../guji-step2d-near-groups/SKILL.md)；2a 一轮与 2e 判停出 v0.1 用 `guji-iterate` 的 rounds。本 skill 只管顺序和路由。
 
 一批一般 10 册，批内一轮一轮转；每轮就是一次 2a，里面按待审原因派活给 2b、2c、2d。
 

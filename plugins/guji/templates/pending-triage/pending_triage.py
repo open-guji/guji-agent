@@ -12,7 +12,7 @@
   <out>/board.html    看板（自包含，可直接发成 artifact）
 路线（按顺序判，先命中先算）：
   P 页级回修   本页待审 ≥ page-min 格：整页回 2b/2c/1d（见 page-scan），不逐格给人
-  N 形近字组   形近、异体类原因：走 skill guji-near-groups（pending_near_scan 先按字对）
+  N 形近字组   形近、异体类原因：走 skill guji-step2d-near-groups（pending_near_scan 先按字对）
   R 放行候选   ref_ocr_diff 且 AI 高置信=参校字 且 库首选分≥0.99：回放 31/31 人裁=参校；现行放行规则第 4 节不许，须用户批才可放
   T 真图判别   参校缺字（ref_lacuna）：人裁 58% 是真图／缺损，先让 AI 看图判「是不是字」，再人批量确认留图不留字
   A AI二判再人 参校差异（ref_ocr_diff／ref_final_diff）且有文意字支持一方：AI 看图二判后，人只复核不一致的
