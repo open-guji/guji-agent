@@ -18,6 +18,7 @@ ap.add_argument('--books', required=True)
 ap.add_argument('--out', required=True)
 ap.add_argument('--head', default='欽定四庫全書')
 ap.add_argument('--min-match', type=int, default=4)
+ap.add_argument('--min-cols', type=int, default=6, help='整页有字列数少于此值的页（卷首题名页、目录页等）不排：那几列是要录入的卷首题名')
 ap.add_argument('--apply', action='store_true')
 a = ap.parse_args()
 known = set()
@@ -32,6 +33,8 @@ for v in a.books.split(','):
     cols = cells = 0
     for f in sorted(glob.glob(f'{a.products}/{v}/char_decide/p*.json')):
         d = json.load(open(f))['char_decide']
+        ncol = len([c for c in d['columns'] if c.get('chars')])
+        if ncol < a.min_cols: continue
         for col in d['columns']:
             ch = col.get('chars', [])
             s = [(c.get('char') or '') for c in ch]
