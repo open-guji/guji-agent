@@ -29,7 +29,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 2c 少见字入库 | 少见字快审、人裁进字形库、快照钉号 | `review-pages`、`triage`、`events route`、`glyph-db snapshot／pin-verify` | 同上 |
 | 2d 形近字 | 非 AI 的形近字判法 | `groups`、`promote mine`、`pair-attr`、`family` | 同上；形近字组各步怎么处理用 `guji-step2d-near-groups` |
 | 2e 出 v0.1 | 判停、收口单、导入 book-text | `guji launch prepare --gate-only`、`close-check --tier rough`、`guji land` | 同上 |
-| **第三步 文意与知识** | | `guji text` | `guji-step3-text`；规格 `doc/3-文意与知识/README.md` |
+| **第三步 文意与知识** | | `guji text` | `guji-step3-text`（路由）；3a 判字 `guji-step3a-judge`、3b 标点 `guji-step3b-punct`、3c 专名 `guji-step3c-entity`；规格 `doc/3-文意与知识/README.md` |
 | 3a 文意判字 | AI 读文意判日曰、己已巳等 | `guji text final-review …`、`rulings-hits` | 同上 |
 | 3b 标点 | 点号记 `(anchor, mark, pos)` | book-text `local_check.py` | 同上 |
 | 3c 专名 | 人名、书名、官名等匹配实体库 | book-index 实体库 | 同上 |

@@ -1,6 +1,6 @@
 ---
 name: guji-step3-text
-description: 古籍第三步「文意与知识」（guji text）的分步向导：3a 文意判字（日曰、己已巳、千干等靠文意才能定的形近字）、3b 标点、3c 专名。用户说"第三步""文意判字""3a／3b／3c""AI 读文意""标点""书名号引号""专名""人名地名官名""punct／entity 线""rulings-hits""文意先于网站人审"时用。出 v0.1 前的少见字、形近字用 guji-step2-pipeline；判不了的格上网站人审用 guji-step4-feedback。
+description: 古籍第三步「文意与知识」（guji text）的分步向导与路由（3a 文意判字→guji-step3a-judge，3b 标点→guji-step3b-punct，3c 专名→guji-step3c-entity）：3a 文意判字（日曰、己已巳、千干等靠文意才能定的形近字）、3b 标点、3c 专名。用户说"第三步""文意判字""3a／3b／3c""AI 读文意""标点""书名号引号""专名""人名地名官名""punct／entity 线""rulings-hits""文意先于网站人审"时用。出 v0.1 前的少见字、形近字用 guji-step2-pipeline；判不了的格上网站人审用 guji-step4-feedback。
 ---
 
 # 第三步　文意与知识（3a–3c）
@@ -14,6 +14,8 @@ v0.1 之后，AI 读整段文意，一遍判三件事。只写顺序、判断和
 - 字符线之后若有改字：单字替换只修锚点；增删字、整句改须重标，查主文步骤页。
 
 ## 顺序和判断
+
+**各小步专门 skill**：3a 文意判字 [guji-step3a-judge](../guji-step3a-judge/SKILL.md)；3b 标点 [guji-step3b-punct](../guji-step3b-punct/SKILL.md)；3c 专名 [guji-step3c-entity](../guji-step3c-entity/SKILL.md)；一小批待审格书线自己按文意判用 [guji-wenyi-batch](../guji-wenyi-batch/SKILL.md)。本 skill 只管顺序、路由和三步共用的规矩。
 
 - 3a、3b、3c 默认同遍做；也可以 3a 先行再标（试行中，先问用户）。
 - **只有 3a 能改字**，写裁定库、重放进 book-text；3b、3c 写 book-text 的 punct、entity 两线，不改字。
