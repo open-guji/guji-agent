@@ -93,7 +93,7 @@ GUJI 站上没有专属 GM3 的卡；相关的有：
 - **T3 ref_gap 开着格的 AI 分析**：12-13 现网全唐文 031–060 开着的 ref_gap 33 格（旧数 55，其余已有人裁或落定），**33 格都已挂 AI 说明**（`ai.st` 为 unsure 或 pending，没有一条放行）；全书开着约 411 格，其中 43 格有 AI 说明，061–120 的约 370 格没有，QTW 开 `cand_src` 后随重跑一起补，现在补是白写。
 - **T6 OCR 首位等于人裁字**：12-06 已量，全唐文 ref_gap 240 格有效，OCR 首位对 199（82.9%），前三含人裁字 90.8%；字形库首位 76.2%；人裁字不在库前三的 39 格里 OCR 首位对 34（87%）。两者一致时 99.3% 对，唯一错是爪／𤓰刻形对。只出数据，不进闸、不进默认选字（ai-team `domain/GM/GM3/OCR首位占比-1206/`）。
 - **「分差 <0.01 标机器无证据」**：12-13 已做（manager dev f0e718e）：`collect.overturn_kind` 把库分差 <0.01 的机器首选记「机器无证据」，不计入「推翻机器首选」；`tools/dianjiao/admit_scan.py` 按它分开报数（分差取裁定里的 `lib_margin`，或 `lib_top` 前两名分差；都没有记「分差不明」）。**只改报数，不改放行口径**。`pending-stats` 里的同类报数没加（旧阻塞「lib_top 没分」已不成立：待审卡 `lib_top` 现为 `[{c, s}]`，要加可直接读）。
-- **待办 #5、#6 已可删**：`release_gate` 已有 `vision_dissent`、`pick2` 不放、`in_name` 不放（测试 `test_vision_dissent.py`、`test_cli_pick2.py`、`test_book_pairs.py`）；K 档 `coord_agree` 写入器已自算（manager dev 849a1c3）。
+- **旧待办 #5、#6 已收口**：`release_gate` 已有 `vision_dissent`、`pick2` 不放、`in_name` 不放（测试 `test_vision_dissent.py`、`test_cli_pick2.py`、`test_book_pairs.py`）；K 档 `coord_agree` 写入器已自算（manager dev 849a1c3）。
 
 ## 七、本页与旧页的冲突（以本页为准，旧页已按需订正）
 
