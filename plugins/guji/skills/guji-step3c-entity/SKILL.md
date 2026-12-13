@@ -1,6 +1,6 @@
 ---
 name: guji-step3c-entity
-description: 第三步 3c 专名的做法：书名、人名、官名、地名匹配 book-index 实体，省称与同名消歧，库无清单与建档，回挂，朝代合理性，抽样验收。用户说"专名""实体匹配""new_candidate""ambiguous""matched""库无""回挂""book-index""书名人名官名地名""专名验收"时用。判字用 guji-step3a-judge，标点用 guji-step3b-punct。
+description: 第三步 3c 专名的做法：书名、人名、官名、地名匹配 book-index 实体，省称与同名消歧，库无清单与建档，回挂，朝代合理性。用户说"专名""实体匹配""new_candidate""ambiguous""matched""库无""回挂""book-index""书名人名官名地名""专名验收"时用。判字用 guji-step3a-judge，标点用 guji-step3b-punct。
 ---
 
 # 3c 专名
@@ -14,7 +14,7 @@ description: 第三步 3c 专名的做法：书名、人名、官名、地名匹
 3. **匹配**（规则全文见[批量匹配规则](../../knowledge/3-文意与知识/专名全书复核的批量匹配规则.md)）：先归一再比，再说库无；同名多条时先过朝代合理性（[先过朝代合理性](../../knowledge/3-文意与知识/专名重配先过朝代合理性只纠错链不降级.md)）；2 字别称不自动命中；省称书名要看撰人、前缀、排除泛称。
 4. **库无清单与建档**：小批量直接在 book-index 建（新铸号车道先合，条目后合），大批量交实体库项目；回挂时 `new_candidate` 改 `matched`，省称并入同步 `end_offset`、anchor.end、删被吞 span。
 5. **入库检查**：`local_check.py`（含 strict）全绿；`《》` 对与 work 实体起止一致；`matched` 的 `entity_id` 存在；同 `(type, text)` 不既 matched 又 new_candidate；落库后升 patch。
-6. **验收抽样**：按类型分层，人名、书名、地名、官名、朝代年号**各抽 ≥30 条**，分别报错率；每类**点估计 ≤10%**（用户 12-13 定）；书名、地名同名多，附错因分布；种子、清单、结果写进顶层 `review`。
+6. **不再按书验收抽样**（用户 12-13 定）。金标集由用户标一次、存 dataset；`guji text entity sample／record／check` 用于做金标集与机检。
 
 ## 坑
 
@@ -35,4 +35,4 @@ description: 第三步 3c 专名的做法：书名、人名、官名、地名匹
 
 ## 要问用户
 
-新增实体类型、批量建档的朝代口径；验收线未过要不要放宽。其余流程内的事直接做。
+新增实体类型、批量建档的朝代口径。其余流程内的事直接做。

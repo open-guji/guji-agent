@@ -1,6 +1,6 @@
 ---
 name: guji-step3b-punct
-description: 第三步 3b 标点的做法：出段、模型直标、字流校验与修复、转 punct 线、local_check、小注引文引号、改字后局部重标、抽样验收。用户说"标点""断句""punct 线""书名号引号""小注引号""local_check""check_out""to_punct""标点验收""标点抽样"时用。判字用 guji-step3a-judge，专名用 guji-step3c-entity。
+description: 第三步 3b 标点的做法：出段、模型直标、字流校验与修复、转 punct 线、local_check、小注引文引号、改字后局部重标。用户说"标点""断句""punct 线""书名号引号""小注引号""local_check""check_out""to_punct""标点验收""标点抽样"时用。判字用 guji-step3a-judge，专名用 guji-step3c-entity。
 ---
 
 # 3b 标点
@@ -15,7 +15,7 @@ description: 第三步 3b 标点的做法：出段、模型直标、字流校验
 4. **校验与修复**：`check_out.py` 核「汉字未改」（约三成的段有单字偏差）→ `repair.py` 修字流 → `to_punct.py` 转 punct 线。
 5. **小注引文引号**（用户 12-04 定）：小注里称引他人的话一律加「」，引中引用用『』；引文以逗号结尾时逗号放引号外，以。？！结尾时标点放引号内。
 6. **入库检查**：`local_check.py`（含 strict、collated）全绿；另自检：引号书名号成对、相邻点号无异常、同一 `(anchor, mark, pos)` 无重复、`《》` 内不加「·」；手写的 `stats.points／commas／periods` 同步。
-7. **验收抽样**：按段随机抽 200 处（句读、引号、书名号、小注都抽到），逐处记可接受／不可接受，报错率与 Wilson 95% 上界，**上界 ≤5% 才入库**；种子、清单、结果写进顶层 `review`。维基带标点本只作参照，不是真值。
+7. **不再按书验收抽样**（用户 12-13 定：各书标点算法没有区别）。金标集由用户标一次、存 dataset；`guji text punct sample／record／check`（manager）用于做金标集与机检。
 
 ## 坑
 
@@ -35,4 +35,4 @@ description: 第三步 3b 标点的做法：出段、模型直标、字流校验
 
 ## 要问用户
 
-标点体例变更；验收线未过要不要放宽。其余流程内的事直接做。
+标点体例变更。其余流程内的事直接做。
