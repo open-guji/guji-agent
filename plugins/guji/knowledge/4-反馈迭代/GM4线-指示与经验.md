@@ -86,7 +86,8 @@ source: 2026-12-13 整理（草稿，待用户逐条审）：本仓第四步各�
 | **QTW 的 4a** | 进行中 | 重标后按「每码下一步」逐码走；ref_gap 等 `cand_src`；ref_ocr_diff 看第七节答复；人裁归因表、单边倒对表随波出 |
 | **WYG（汉书、后汉书等）的 4a** | 进行中 | 同上；批量标 main 前设 `GUJI_AUTO_ONLINE_LISTS=0`，统一窗口里 `land`；组层数据（corpus 钉、l2model、book_prompt、stages.pair）先过 `near_groups_readiness.py` |
 
-各书当前待审实数本次**没有取**（要读 `/api/pending`，整书 120 册约 4 分钟）；开工时先取，别用本页或旧报告里的数。
+**QTW 全唐文现网待审（12-13 01:10 PST 取，公开接口 `/api/pending?book=995ejelvk0&vol=NNN`，6 线程并发整书约 3 分钟）**：共 2207 格，集中在 047–120 册（001–035 近乎清零，第 3 册 19 格）。按原因码：ref_gap 458、ref_ocr_diff 392、ref_lacuna 299、hard_pair 215、variant_pair 156、group_abstain 100、ref_final_diff 86、seg_defect 74、recheck 65、garble_gate 55、group_demoted 44、near_form_guard 42、lib_missing 36、lib_unrecognized 34、lib_sparse_dissent 31、ref_none_solo 30、evict_recheck 29、group_conflict 22、group_ref_dissent 12、seg_col_unaligned 11、seg_page_unaligned 11、symbol_cell 4、occluded_with_ref 1。注意这是**旧判据标签**（GUJI-785 重标前），C01 一类还看不见；册数最多的是 115（101）、098（89）、111（66）、113（62）。
+WYG（汉书 `988g89tszv`）该接口返回「无」，现网还没有待审单或书 ID 另有，开工先向 WYG 线确认。其余书开工时同法现取，别用旧数。
 
 ## 七、待用户定的疑问
 
