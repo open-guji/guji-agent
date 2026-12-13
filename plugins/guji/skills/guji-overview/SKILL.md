@@ -23,7 +23,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 1d 整理本与页钉位 | 逐列整理本、格位表、页钉位 | `guji start corpus init／build／verify／pin` | 同上 |
 | 1e 版式与参数 | 量版式、页型、册配置、开书体检 | `guji start pagekinds／suggest`、`guji pipeline binarize／calibrate／survey` | 同上 |
 | 1f 先行册试跑与冷启动 | 借库首跑、首批字形快审入库、重跑 | `guji pipeline <管线> <册> --pages dev_set --no-pack`、`triage`、`review-pages`、`glyph-db snapshot` | 同上 |
-| **第二步 自动化流程** | | `guji pipeline` | `guji-step2-pipeline`；一轮的逐步做法用 `guji-iterate`；规格 `doc/2-自动化流程/README.md` |
+| **第二步 自动化流程** | | `guji pipeline` | `guji-step2-pipeline`（路由）；2b 切分 `guji-step2b-cut`、2c 入库 `guji-step2c-glyphlib`、2d 形近字 `guji-near-groups`；一轮的逐步做法用 `guji-iterate`；规格 `doc/2-自动化流程/README.md` |
 | 2a 跑一轮 | 钉版本、交单、取包比对、闸、标 main、收尾、派活 | `job precheck／submit／show`、`products pack／diff`、`round-check`、`pending-stats`、`bench`（以 `guji <步> commands` 为准） | `guji-iterate` 的 `references/rounds.md` |
 | 2b 切分 | 修切分、对位、页钉位 | `seg check／gate／premain／pin` | 同上 |
 | 2c 少见字入库 | 少见字快审、人裁进字形库、快照钉号 | `review-pages`、`triage`、`events route`、`glyph-db snapshot／pin-verify` | 同上 |
