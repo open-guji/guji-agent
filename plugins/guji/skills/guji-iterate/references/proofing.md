@@ -15,7 +15,7 @@
 手上有还没标 main 的新包时走这里；已经标过就从「出包收尾」或「格号变了」接。
 
 - **前提**：为什么重跑说得清（见「改个别格」的规矩）；要投的票先收完（4a）。
-- **做什么**：照 [rounds.md](rounds.md) 的 2a 步骤表第 5–7 步：取包和现 main 逐格比 → 收轮检查 → `pack promote`。第 5、6 步没做过就先补。
+- **做什么**：照 [rounds.md](rounds.md) 的 2a 步骤表第 4–5 步：收轮检查（含和现 main 逐格比）→ `pack promote`。第 4 步没做过就先补。
 - **停下**：收轮检查不过、放行字有改错、人裁丢失时不标。上过站的册标 main 会在后台自动 `land --apply`（见 [running.md](running.md)），报结果时一并说清；只想标 main 不上线就设 `GUJI_AUTO_ONLINE_LISTS=0`。
 - **之后**：格号没变走 4a 出包收尾，变了走 4a 换包落 book-text。
 
