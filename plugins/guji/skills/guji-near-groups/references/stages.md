@@ -13,7 +13,7 @@
 | `config/near_groups/v2.json` | cv 仓（**生成物，只读**） | 上面两份加字体形近表、人裁表、IDS 形近表合成的登记表，625 组／578 对；每对带 `dict.class`（same／veto／one／related／none）和 `scope` | `scripts/build_near_groups_v2.py` 生成，`python -m open_guji_cv.groups.catalog` 刷新总表与组卡 |
 | `config/near_groups/shape_pairs.json` | cv 仓 | 刻形判法字对；新成员先加这里（要进 `guji family` 的族，成员两两须在登记表里） | CV3 |
 | `config/near_groups.json`（剔除 `config/near_groups_drop.tsv`）、`config/near_groups/type_override.json` | cv 仓 | 字对来源表、类型覆盖 | CV3 |
-| `config/near_groups/wenyi.json` | cv 仓 | 混用字组登记：`wenyi_kind`（mixed 只按文意、进 A 档；partial 先看图）、`layer`（global／series／book／vol，低层盖高层）、`human_page`、`uncertain`（human／llm_majority） | **新增混用组要用户拍板** |
+| `config/near_groups/wenyi.json` | cv 仓 | 混用字组登记：`wenyi_kind`（mixed 只按文意、走混用附加规则；partial 先看图）、`layer`（global／series／book／vol，低层盖高层）、`human_page`、`uncertain`（human／llm_majority） | **新增混用组要用户拍板** |
 | `config/codepoints.yaml` | 中心库 | 同义异体的码位结局（照录刻形、真归一、暂归一） | 逐对用户点头；定了还要建 `cp_*` 码位组 |
 | `config/groups/pair_clf.json` | 中心库数据目录（书级） | 按对分类器：每对 tier（0 借／1 起步／2 可用／3 终判／context 归文意）、权重、`p_min`；`context` 人定归文意名单（己已 已巳 己巳 日曰 千干 天夭） | 重建见 cluster-label-train.md；退档拒绝登记 |
 | `config/groups/pair_attribution.yaml` | 中心库 | 一对字归刻形／文意／暂归一的总表（`guji pipeline pair-attr show|check`） | 人定。seed_admit 的 `pair_form`（缺省关；全唐文开着）读它（`groups/pair_attr.py`）：分类器给了字、这对又归刻形时改放那个字；**只有 `variant: true` 的对自动改字**，异字对只记证据 |
@@ -60,9 +60,10 @@
 
 ## 4. 3a 文意（GM3）
 
-- 混用组和 `context=true` 的组走规则→缓存→大模型；两次独立判断一致且都最高置信才算定（A 档）。
-- 己已巳：`uncertain=llm_majority`，中低置信走「文意多数」档（`release=majority`、`admit_ok=false`、不进金标），写前干跑＋30 格看图 0 错。日曰、戍戌、未末留网站文意待审。
-- 千干：不另立口径，走现有流程，先 CV 3b 看图，再 GM3 按文意放（总管 12-06 撤回「两层独立」；见 ai-team `domain/GM/Book/最新口径.md`）。弱置信的「千」要对照文意再放（平顶短横与短撇在低分辨率下易混）。
+- 放行口径只有一套四步（取答案→硬拦→按置信度数证据→记录），见 [3a 放行规则](../../../knowledge/3-文意与知识/3a放行规则-各档定义.md)；字组只是在这套流程里改几个词。
+- 混用组（己已巳、日曰、千干、戍戌）和 `context=true` 的组走规则→缓存→大模型，**只按文意，AI 不看图**（用户 12-12/13 定）；两路同字且都 high 就放，中、低置信要其他证据（中 ≥1、低 ≥2）；人名、号、地名、书名里的混用字留人审。
+- 己已巳中低置信另写不进放行数的多数票事件（`release=majority`、`admit_ok=false`），写前干跑＋抽 30 格 0 错；日曰、戍戌、千干中低置信留网站文意待审。千干 12-12 特批进混用（A 档），不再「先 3b 看图」。
+- 未末（partial）仍先用已有的字形判别、分不出回文意。
 - AI 判的格要写 `kind=confirm`（level=ai、channel=llm、带 u）才离开网站待审。
 
 ## 5. 第四步（GM4）

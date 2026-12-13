@@ -24,7 +24,7 @@
 - **前提**：有新的 ★main 包，且这册已在 book-text。先确认文本版本仍是 0.x。`land` 以当前 ★main 包为准：先标 main 再 land；同包同产物整册会跳过；已裁的格不会因图块指纹变化而重开，人裁、手加格不被机器改动；两边同时写同一本书会撞，和定时收单错开。
 - **做什么**：`guji land <册> -w <工作区> --text-id <书ID>` 出计划 → 看增、改、关多少条，会改哪些字（`--text`），和预期对得上 → `--apply`（需要写文本时加 `--book-text <仓> --text-apply`）。批量用 `guji feedback swap run --books <册段> -w <工作区> --book-text <仓> --text-id <书ID>`，先 `--dry-run`。
 - **核对**：线上接口该章格数等于 open 且未落定的条目数；打开校对页、阅读页看。`guji feedback online-lists -w <工作区> --audit <册段>` 对各册体检（加 `--fix` 会写）。推库没成的补推办法见主文。
-- **停下**：计划和预期对不上；新书首次上站（G2）问用户，按首发清单逐项过；网站只发 book-text main；一天内反复追新包前先查这批稳没稳（发站 3 小时节流）。
+- **停下**：计划和预期对不上；新书首次上站（G2）属第二步 2e，见 [rounds.md](rounds.md)，用户点头后按首发清单逐项过，不在本节做；网站只发 book-text main；一天内反复追新包前先查这批稳没稳（发站 3 小时节流）。
 - 主文：`wiki/反馈迭代/待审条目上线.md`。
 
 ## 4a　收单落票（旧 4b）
@@ -51,7 +51,7 @@
 - **做什么**：改待审条目（`guji feedback pending`）→ 出裁定事件，写清是谁判的（人、AI、规则；AI 裁定要过放行闸才能进文本）→ `collect` 落到 book-text → `guji db sync`。确实要换包时用 `guji pipeline <管线> <册> -w <工作区> --text-id <书ID> --land-apply`（注意：给了 `--text-id` 缺省就会写，只看计划用 `--land`）。
 - **核对**：改的那几格在 book-text、条目、线上三处一致；别的格没动。
 - **停下**：要整册或整批重跑时先列影响范围和耗时（见 `wiki/任务库与重跑.md`，出过 v0.1 的册默认不重跑）；改字会推翻人裁时要有依据、每格留痕、做完报（12-10 起不再问）。
-- **撤回写错的裁定**：事件只追加，不删；删钉用 `pin_state` 事件标 removed／expired／reactivated（`guji feedback pinstate -h`），批量撤回要 `--allow-delete`，要用户点头。怎么撤见 `wiki/自动化流程/第二步实战经验.md` 第 3 节和 `guji feedback pinstate -h`；机器放行不受撤回文件影响。撤回前后各查一次。
+- **撤回写错的裁定**：事件只追加，不删；删钉用 `pin_state` 事件标 removed／expired／reactivated（`guji feedback pinstate -h`），批量撤回要 `--allow-delete`；撤内容是流程内的事，直接做、做完报一行（总则第三节），只有不可恢复的批量永久删除才问。怎么撤见 `wiki/自动化流程/第二步实战经验.md` 第 3 节和 `guji feedback pinstate -h`；机器放行不受撤回文件影响。撤回前后各查一次。
 
 ## 4a　格号变了：换包落 book-text
 

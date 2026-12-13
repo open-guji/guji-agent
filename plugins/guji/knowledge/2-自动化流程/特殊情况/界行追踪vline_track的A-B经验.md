@@ -1,7 +1,7 @@
 ---
 step: 1b, 2d
 applies_to: 0.10.14
-updated: 2026-12-04
+updated: 2026-12-13
 source: 六书 vline_track A/B（汉书、全唐文、史記、脉经、殿本、朱楓林集，cv dev 1b35f17）；CV2 脉经 1 top_snap_bar 归因；cv 实验分支 cv1/exp-vline-chord、cv1/exp-vline-swap（均不进 dev）；2026-12-04 收件箱两条合并
 ---
 

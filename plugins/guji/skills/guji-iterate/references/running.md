@@ -43,9 +43,9 @@
 | `guji db push` | 写中心库；缺省**不推**字形库账本（`--with-glyph` 才推） | 先 `guji db status`、`guji db push --dry-run` |
 | `guji db sync` | 写中心库；缺省**会**导出并推字形库账本，还把待落库的人裁落进字形库 | `--dry-run`；不碰字形库加 `--no-glyph`，只不落库加 `--no-admit` |
 
-## 缺省指向别的书
+## 书 ID 一律显式写（缺省不再指向殿本，12-12 起）
 
-下面的参数不给时指向殿本（`96mid1ogzk`），别的书一律显式写：
+下面的参数不给会直接报错（旧版会悄悄查殿本），都要显式写：
 
 | 命令 | 参数 |
 |---|---|
@@ -53,7 +53,7 @@
 | `guji pipeline job submit` | `--book-id <书 ID>` |
 | `guji feedback swap …` | `--text-id <书 ID>` |
 
-`collect`、`land` 缺省按工作区认书（`workspace.yaml` 的 `text_id`、目录名前缀），认不出就落到殿本；核对输出里的书 ID。
+`collect`、`land` 缺省按工作区认书（`workspace.yaml` 的 `text_id`、目录名前缀），认不出就报错要 `--text-id`；仍要核对输出里的书 ID。整轮交单用 `guji pipeline job submit-round`，`--book-id` 必给。
 
 ## 连库
 
@@ -62,4 +62,6 @@
 - **推库后核 `unpushed=0` 再报数**：事件写了没推不算放行；同一本书别和定时收单线同时写。推之前看 `guji db status` 和 `push --dry-run`：待推的只有本批；出现成批删除，或没打算推字形库而 `glyph_exported` 为真，就停下。
 - 新机器上 `db pull` 加了 `--no-rebuild` 之后，本机字形库是空的，这时 `db sync` 或 `db push --with-glyph` 可能清掉中心库字形表。先完整 pull；只推事件、条目时用 `db sync --no-glyph`，或不带 `--with-glyph` 的 push。
 - 不用 `--allow-delete`、`db pull --force` 去消除报错。`--force` 会丢掉本机未推的内容；确实需要时先备份、列清后果再做，做完报（12-10 起不再问）。
+- 只要一个语料文件：`guji db pull --only corpus/<文件>`（按路径取，不整拉）；`--only` 的路径也可以是 `feedback/events/…` 这类单个文件。
+- 写库固定分钟窗口（全唐文、殿本）缺省关了（12-12），不再有「几点能写」的限制；要恢复设 `GUJI_WRITE_WINDOW=1`。长作业写库前仍看 ai-team `domain/<书>/写库锁.md`。
 - 细节：`wiki/中心库与产物包.md`、`wiki/反馈迭代/反馈迭代-常见坑.md`。

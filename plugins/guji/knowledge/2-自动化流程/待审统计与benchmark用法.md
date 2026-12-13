@@ -1,8 +1,8 @@
 ---
 step: 2a, 2b, 2c, 2d
 applies_to: 0.7.x
-updated: 2026-12-04
-source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats，2026-11-30；CV 经验 11-29～30 一轮 bench 提升）；收件箱 PR23、PR27 并入
+updated: 2026-12-13
+source: 2026-12-13 订正（`--ws`／`--text` 缺省不再指殿本；dataset 直接 commit，不开 PR）；ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats，2026-11-30；CV 经验 11-29～30 一轮 bench 提升）；收件箱 PR23、PR27 并入
 ---
 
 # 待审统计（pending-stats）与 benchmark：怎么配着用
@@ -17,7 +17,7 @@ source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats�
 
 ## 一、pending-stats
 
-**命令**：`guji feedback pending-stats --ws <中心库工作区 id> --text <书 ID> [--vols 21-30] --out <目录>`；`--prev <上一份 summary.json>` 看增减。`--ws`、`--text` 缺省指向殿本，别的书不写会查错书（把书 ID 填进 `--ws` 会返回 0 格，不是清零）。
+**命令**：`guji feedback pending-stats --ws <中心库工作区 id> --text <书 ID> [--vols 21-30] --out <目录>`；`--prev <上一份 summary.json>` 看增减。`--ws`、`--text` 连库时必给，缺省不再指向殿本，不给直接报错；写错 `--ws`（如把书 ID 填进去）会返回 0 格，不是清零。
 
 **读什么**：manager 0.7.x 起读待审条目表里 open 且扣掉已有落定事件的格，即网站上看到的格数。开关：`--all-open` 不扣落定；`--legacy-files` 读旧的整张单（旧口径）。更早的版本读已撤的整张单，会报「待审 0 格」。
 
@@ -63,7 +63,7 @@ source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats�
 2. 大型 benchmark：几册冻结包，可能稍有错（整册人裁当金标，与库同源）。
 3. 动态：现行数据，按原图框对格。
 
-金标一律挂**不随切分变的键**（`u`、原图框 IoU≥0.5、页号＋原图 sha），不挂旧格号。标注页只是收集工具：标完当天收回、开数据集 PR、写来源／人／日期／数量。
+金标一律挂**不随切分变的键**（`u`、原图框 IoU≥0.5、页号＋原图 sha），不挂旧格号。标注页只是收集工具：标完当天收回、直接 commit 进 dataset（总则第四节，不开 PR）、写来源／人／日期／数量。
 
 **decide-bench（第四步定字）工作流**
 1. 冻结第三步产物，只重跑第四步，**关人裁**；跑时去掉 API key，文意 AI 只读缓存，保证可复现。
@@ -85,7 +85,7 @@ source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats�
 - **bench 的缓存会吃盘**：执行机可写空间约 40G，bench-cache 不设上限时曾把多台机写满。现在按盘比例控（缺省 35%，`GUJI_BENCH_CACHE_MAX_GB` 可改），在跑的书不淘汰，`--drop-work` 跑完删工作目录。
 - **取中心库慢先看命中**：bench 只读复用执行机已有的中心库副本；剩下的耗时多是字形库派生特征重建，其缓存放 `~/.cache/guji-bench-pull`（manager ≥0.7.38，不再随 bench-cache 被清）。看结果里 `env.central_pull` 判有没有命中，`env.prep_s` 看取资源用了多久。
 - **0 秒出 `no_gold`** 多半是 bench 的册写法与金标里的册名对不上（如 `1` 与 `01`），不是没有金标。
-- **金标要存进 open-guji-dataset**（用户 11-29 定）：标注页只是收集工具，不算存档，标完当天收回开 dataset PR（写版本号和 README：来源、谁标、日期、格数）；金标挂不随切分变的键（u、页图坐标、页号＋原图 sha），旧格号只留作备查；AI 定的标记 `label_origin=ai`，不混进人裁集。bench 只读 dataset 里冻结的那份；金标分片没提交时照跑，但 `--publish` 不写 `bench_runs`。
+- **金标要存进 open-guji-dataset**（用户 11-29 定）：标注页只是收集工具，不算存档，标完当天收回直接 commit 进 dataset（写版本号和 README：来源、谁标、日期、格数）；金标挂不随切分变的键（u、页图坐标、页号＋原图 sha），旧格号只留作备查；AI 定的标记 `label_origin=ai`，不混进人裁集。bench 只读 dataset 里冻结的那份；金标分片没提交时照跑，但 `--publish` 不写 `bench_runs`。
 
 ## 四、bench 量不到的东西（别被好看的数字骗）
 
@@ -123,4 +123,4 @@ source: ai-team 梳理（GM4 各书迭代经验梳理-benchmark与pending-stats�
 
 ## 相关页
 
-[第二步实战经验](第二步实战经验.md)、[逐轮降人审：殿本 A31 做法](特殊情况/逐轮降人审-殿本A31做法.md)、[2d 形近字](特殊情况/实战经验-2d-形近字.md)、[各书迭代经验](../案例/各书迭代经验-2026-11-30.md)。
+[第二步实战经验](第二步实战经验.md)、[逐轮降人审的节奏（殿本做法）](特殊情况/逐轮降人审的节奏-殿本做法.md)、[2d 形近字](特殊情况/实战经验-2d-形近字.md)、[各书迭代经验](../案例/各书迭代经验-2026-11-30.md)。

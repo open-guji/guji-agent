@@ -1,8 +1,8 @@
 ---
 step: 2a, 2b
 applies_to: 0.7.x
-updated: 2026-12-10
-source: 2026-12-10 由经验收件箱 6 条合并：CV1 A/B 验收与版面线两周复盘（12-09）；GM2 cut-bench 1.9.0 重标（12-05～07）与 bench 缩写 sha（manager #2126 #2150）；汉书 01 round-check（12-06）；汉书 02 大册分段交单与 text-check（12-06）
+updated: 2026-12-13
+source: 2026-12-13 补 --pin；2026-12-10 由经验收件箱 6 条合并：CV1 A/B 验收与版面线两周复盘（12-09）；GM2 cut-bench 1.9.0 重标（12-05～07）与 bench 缩写 sha（manager #2126 #2150）；汉书 01 round-check（12-06）；汉书 02 大册分段交单与 text-check（12-06）
 ---
 
 # A/B 验收、bench 与交单的坑
@@ -23,7 +23,7 @@ source: 2026-12-10 由经验收件箱 6 条合并：CV1 A/B 验收与版面线�
 ## bench 交单
 
 1. `--dataset-ref` 一律写完整 40 位 sha（先 `git rev-parse`）。缩写 sha 执行机取不到，12-05 一次 45 单全作废；manager #2126 起交单拒收缩写，#2150 起 `job retry` 也校验。重交后把旧单 cancel。
-2. `--manager-min` 手写，缺省取本机 dev 号，执行机没有这个版本就没人领单。
+2. `--manager-min` 手写，缺省取本机 dev 号，执行机没有这个版本就没人领单；要可复现（评测、重标）改用 `--pin X.Y.Z` 钉死恰好这一版（`guji pipeline job submit-round --pin`，单子字段 `manager_pin`）。
 3. 跑完先核 `skipped_pages=0` 和分母变化；分母变了在基线 note 写明。
 4. 金标变与 cv 变要有对照臂（同 cv 旧金标各跑一份）。
 5. 计分口径变了，基线等含该改动的正式版再重标。
