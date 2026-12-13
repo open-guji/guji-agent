@@ -33,11 +33,11 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 3a 文意判字 | AI 读文意判日曰、己已巳等 | `guji text final-review …`、`rulings-hits` | 同上 |
 | 3b 标点 | 点号记 `(anchor, mark, pos)` | book-text `local_check.py` | 同上 |
 | 3c 专名 | 人名、书名、官名等匹配实体库 | book-index 实体库 | 同上 |
-| **第四步 反馈迭代** | | `guji feedback` | `guji-step4-feedback`；逐步做法用 `guji-iterate`；规格 `doc/4-反馈迭代/README.md` |
-| 4a 待审压缩 | 出包即收尾，条目就地对账 | `guji land`、`swap run`、`online-lists --audit` | `guji-iterate` 的 `references/proofing.md` |
+| **第四步 反馈迭代** | | `guji feedback` | `guji-step4-feedback`（路由）；4a `guji-step4a-compress`、4b `guji-step4b-clear`、4c `guji-step4c-glyph-audit`、4d `guji-step4d-ref-compare`、4e `guji-step4e-after-1`、4f `guji-step4f-release`；命令表用 `guji-iterate`；规格 `doc/4-反馈迭代/README.md` |
+| 4a 待审压缩 | 出包即收尾，条目就地对账 | `guji land`、`swap run`、`online-lists --audit` | `guji-step4a-compress`；命令表 `guji-iterate` 的 `references/proofing.md` |
 | 4a（续） | 读票、写裁定事件、定字落 book-text、换包、标 main 后收尾；v0.1 后压待审 | `guji feedback collect`、`cellvotes`、`pending-settle`、`pending-parity` | 同上 |
-| 4b 待审归零 / 4c 字形库自检 | 人点选清余量 / 字形库复核（命令随 manager 版本补） | `pending-settle`、`pending-parity` | 同上 |
-| 4d 参校本对照 | 参校本二遍对比、复核页 | `refvotes` | 同上 |
+| 4b 待审归零 / 4c 字形库自检 | 人点选清余量 / 字形库复核 | `pending-settle`、`pending-parity` | `guji-step4b-clear`／`guji-step4c-glyph-audit` |
+| 4d 参校本对照 | 参校本二遍对比、复核页 | `refvotes` | `guji-step4d-ref-compare` |
 | 4f 质量控制（升 1.0） | 抽样质检、发布标准检查、冻结登记 | `exit-check`、`char-diff`、`freeze` | `guji-iterate` 的 `references/release.md` |
 | 4e 反馈 | 意见、裁决、修订，一批一个 PR | `guji feedback opinions` | `guji-iterate` 的 `references/after-1.0.md` |
 | **第五步 排版输出** | | `guji output` | `guji-step5-output`；规格 `doc/5-排版输出/README.md` |

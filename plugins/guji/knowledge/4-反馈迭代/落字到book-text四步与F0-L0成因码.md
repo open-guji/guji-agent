@@ -1,8 +1,8 @@
 ---
 step: 4a
 applies_to: 0.7.x
-updated: 2026-12-01
-source: ZM 殿本 12-01（落字四步原文，GM4 整理）；guji-manager #1462（F0／L0，GM2）
+updated: 2026-12-13
+source: 2026-12-13 清理：成因码 F／F0／L0 只留结论与指针（代码行号易过期，以 manager 代码与待审原因码页为准）；ZM 殿本 12-01 落字四步原文；guji-manager #1462
 ---
 
 # 落字到 book-text 的四步（char_edits）；F／F0／L0 成因码
@@ -20,11 +20,8 @@ source: ZM 殿本 12-01（落字四步原文，GM4 整理）；guji-manager #146
 
 ## 二、成因码 F／F0／L0（manager v0.7.53，#1462）
 
-- **F**：「图不像库里任何字（整理本字库里有）」——glyph_match 判 diff。交给「看图：淡印、切坏、框线」，**不补库**。殿本 F 类 201 格里整理本字库内 0 例只有 2 格，所以旧名「库里没有这个字」把人往补库上引。
-- **F0**：整理本字库内 0 例（真缺字）。`guji land` 出单按工作区 `output/glyph.db` 分 F0／F；本书加借来刻例都是 0 例才记 F0；不给库就老行为，全记 F。
-- **L0**：F0 在分类里对应的细项，由书线人审首例入库。
-- 出处：规范见 manager `doc/参考/待审原因/待审分类规范.md`（GM2 已补 F0／L0）；代码细节（GM2 12-01 告知）：`guji_manager/review/causes.py` 第 15–30 行码表、`cause_of` 第 104 行判法（lib_miss 且整理本字在本书库＋借来库都 0 例记 F0，否则 F；没给库全记 F）；细项 L0 在 `taxonomy.py` 第 50 行、第 173 行 F0→L0；来由 CHANGELOG [0.7.53]（#1462）。行号会随版本变，以代码为准。
-- 出单、收单、统计按成因码分流的地方会多出 F0／L0；已出的单不迁移。映射见 `pending_reasons.yaml`。
+- **F**：「图不像库里任何字（整理本字库里有）」——glyph_match 判 diff，交给「看图：淡印、切坏、框线」，**不补库**。**F0**：整理本字库内 0 例（真缺字）；`guji land` 出单按工作区 `output/glyph.db` 分 F0／F，本书加借来刻例都是 0 例才记 F0，不给库就全记 F。细项 **L0**＝F0 在分类里的对应，由书线人审首例入库。
+- 判法在 manager `review/causes.py`、`taxonomy.py`，映射在 `pending_reasons.yaml`；已出的旧单不迁移。**待审分类以[待审原因码](待审原因码-校准与每码下一步.md)为准**，成因码只作附列。
 
 ## 三、同名不同义：三处 L0，别混
 
@@ -36,9 +33,8 @@ source: ZM 殿本 12-01（落字四步原文，GM4 整理）；guji-manager #146
 
 报数、写文档时带上前缀，说清是哪一种，别只写 L0。
 
-成因码补充（GM3 12-01）：`pending_reasons.yaml` 第 281 行 `lib_miss` 对应 cause［F0, F］、taxonomy［L0, L1］；F→L1、H→L2、I→L3／L4。判定优先级：D→C→A2→A6／A1／A5／A3／A4／F／A9→B→F0／F→E→G→H→I。`land_enrich.py` 第 129 行的 `cause_db` 只给成因用，不影响待审原因 `pending_reason`；码值 F 不变，已出的旧单不迁移。行号会随版本变，以代码为准。
 
 ## 涉及
 
-- 小步号：4c
+- 小步号：4a（改字落 book-text）
 - 版本：guji-manager ≥ 0.7.53；book-text 脚本以仓内为准
