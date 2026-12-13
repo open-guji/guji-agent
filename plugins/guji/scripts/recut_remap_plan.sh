@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # 重切后老待审条目与库例图的清单（只读，不写库）：每册出 `pending remap` 计划和 `glyph-db ncc-check` 清单。
-# 云端自取执行条件，不等执行机（见 guji-step2c-glyphlib「重标待审」）。2026-12-13 Agent；未在真实册上跑过，首次用先拿一册试。
+# 云端自取执行条件，不等执行机（见 guji-step2c-glyphlib「重标待审」）。2026-12-13 Agent；12-13 已在脉经第 2 册上跑通。
 #
 # 用法：recut_remap_plan.sh <书仓克隆目录> <书ID> <册号,册号…> [输出目录]
-#   例：recut_remap_plan.sh ~/guji-workspace/988g3f0wsu-shiji 988g3f0wsu 03,15 /tmp/remap
+#   册号用中心库的标准名（数据目录 books/ 下 yaml 的文件名，如脉经是 2，不是 02；旧名并存会报「没有 books/02.yaml」）。
+#   例：recut_remap_plan.sh ~/guji-workspace/mai-jing 99k3i35yww 2 /tmp/remap
+#   12-13 在脉经第 2 册实跑过：db pull 约 4 分钟，其余各约几十秒；remap 计划「要挪 0、格号没变 173」，ncc-check 抽 300 例错位嫌疑 0。
 # 需要：已 pip install -e guji-manager、open-guji-cv；GUJI_DATA_TOKEN（只看变量名在不在，别打印）。
 set -euo pipefail
 ws=${1:?书仓克隆目录}; book=${2:?书ID}; vols=${3:?册号清单}; out=${4:-/tmp/remap-plan}

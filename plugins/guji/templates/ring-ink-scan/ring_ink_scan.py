@@ -6,14 +6,15 @@
 
 用法：
   ring_ink_scan.py --packs DIR --imgs DIR --vols 01,02 [--pages 1-50] [--out out]
-    DIR/packs/<册>/row_segment/pNNNN.json   （guji pipeline products pack fetch <册> --label … --root DIR/packs 取回）
+    DIR/packs/<册>/cell_shrink/pNNNN.json   （guji pipeline products pack fetch <册> --label … --root DIR/packs 取回）
     DIR/imgs/<册>/<页>.png                  原图（guji source pull）
   ring_ink_scan.py --selftest                自带合成图自测
 
 输出 out/candidates.tsv：册 页 列 格 种类 环墨 框内墨 高 宽 相对正文高 命中 ；out/thumbs/*.png（红框＝格，12 格一张自己拼）。
 判据（切分复核钉子与重切.md「框偏／拆块／噪点」节）：环墨（框外 3px 圈内墨占比，先剔整行水平线）>0.12，
-或 高<90px／<0.55×本页正文格高，或框内墨<0.025；宽高比≥1.5 且宽≥150 记为「并格疑」另标。
-坐标：cv 的 x 是离页面右缘的距离，取框要用 W−x。
+或 高<0.25×本页正文字高（缩过的紧框里「一」「丶」本来就矮，0.55× 会命中 4%，全是噪声），或框内墨<0.025；宽高比≥1.5 且宽≥150 记为「并格疑」另标。
+坐标：cv 的 x 是离页面右缘的距离，取框要用 W−x（脉经第 2 册 p10 核过：W−x 的框内墨 0.255 对上 cell_shrink 记的 ink_ratio 0.249，当左起坐标只有 0.108）。
+**框用 cell_shrink 的 bbox_page（缩过的紧框），不用 row_segment 的 quad_page**：后者是整格、紧挨邻格，3px 圈会压到邻字笔画，几乎每格都命中（脉经 2 首跑 5445 格里 5203 格命中，没用）。
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ import cv2
 import numpy as np
 
 RING_PX = 3
-RING_MIN, INK_MIN, H_ABS, H_REL, WIDE_R, WIDE_MIN = 0.12, 0.025, 90, 0.55, 1.5, 150
+RING_MIN, INK_MIN, H_REL, WIDE_R, WIDE_MIN = 0.12, 0.025, 0.25, 1.5, 150
 
 
 def binarize(gray: np.ndarray) -> np.ndarray:
@@ -42,10 +43,9 @@ def strip_hlines(b: np.ndarray, min_len: int = 120) -> np.ndarray:
     return cv2.bitwise_and(b, cv2.bitwise_not(lines * 255).astype(np.uint8) // 255) if lines.any() else b
 
 
-def box_of(quad: list, W: int) -> tuple[int, int, int, int]:
-    xs = [W - p[0] for p in quad]
-    ys = [p[1] for p in quad]
-    return int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))
+def box_of(bb: list, W: int) -> tuple[int, int, int, int]:
+    """bbox_page＝[x0, y0, x1, y1]，x 是离页面右缘的距离。"""
+    return int(W - max(bb[0], bb[2])), int(min(bb[1], bb[3])), int(W - min(bb[0], bb[2])), int(max(bb[1], bb[3]))
 
 
 def cell_metrics(b: np.ndarray, box: tuple[int, int, int, int]) -> tuple[float, float]:
@@ -63,29 +63,30 @@ def cell_metrics(b: np.ndarray, box: tuple[int, int, int, int]) -> tuple[float, 
 
 
 def scan_page(img: np.ndarray, rs: dict, vol: str, page: int) -> list[list]:
+    """rs＝cell_shrink/pNNNN.json。"""
     H, W = img.shape[:2]
     b = strip_hlines(binarize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img))
     rows, boxes = [], []
-    for c in rs["cells"]["columns"]:
-        for ce in c["cells"]:
-            if ce.get("kind") == "blank" or not ce.get("quad_page"):
+    for c in rs["char_index"]["columns"]:
+        for ce in c.get("chars") or []:
+            if not ce.get("bbox_page") or ce.get("cell_type") == "blank":
                 continue
-            boxes.append((c["col"], ce, box_of(ce["quad_page"], W)))
-    body_h = statistics.median([bx[3] - bx[1] for _, ce, bx in boxes if not str(ce.get("kind")).startswith("jiazhu")] or [0])
+            boxes.append((c["col"], ce, box_of(ce["bbox_page"], W)))
+    body_h = statistics.median([bx[3] - bx[1] for _, ce, bx in boxes if ce.get("cell_type") == "char"] or [0])
     for col, ce, bx in boxes:
         ring, ink = cell_metrics(b, bx)
         h, w = bx[3] - bx[1], bx[2] - bx[0]
         hit = []
         if ring > RING_MIN:
             hit.append("环墨")
-        if h < H_ABS or (body_h and h < H_REL * body_h):
+        if body_h and h < H_REL * body_h:
             hit.append("条带")
         if ink < INK_MIN:
             hit.append("框内无墨")
         if w / max(h, 1) >= WIDE_R and w >= WIDE_MIN:
             hit.append("并格疑")
         if hit:
-            rows.append([vol, page, col, f"{ce.get('slot')}{ce.get('sub') or ''}", ce.get("kind"),
+            rows.append([vol, page, col, f"{ce.get('slot')}{ce.get('sub') or ''}", ce.get("cell_type"),
                          round(ring, 3), round(ink, 3), h, w, round(h / body_h, 2) if body_h else "", "、".join(hit)])
     return rows
 
@@ -111,7 +112,7 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     allrows = []
     for vol in a.vols.split(","):
-        for f in sorted((Path(a.packs) / vol / "row_segment").glob("p*.json")):
+        for f in sorted((Path(a.packs) / vol / "cell_shrink").glob("p*.json")):
             page = int(f.stem[1:])
             if want and page not in want:
                 continue
@@ -132,10 +133,10 @@ def selftest() -> int:
     cv2.rectangle(img, (95, 100), (99, 160), (0, 0, 0), -1)            # 框外紧贴一条竖笔画（环墨）
     cv2.line(img, (0, 300), (299, 300), (0, 0, 0), 2)                   # 整行横线：应被剔掉
     W = 300
-    quad = lambda x0, y0, x1, y1: [[W - x0, y0], [W - x1, y0], [W - x1, y1], [W - x0, y1]]
-    rs = {"cells": {"columns": [{"col": 1, "cells": [
-        {"slot": 1, "sub": "", "kind": "char", "quad_page": quad(100, 100, 160, 160)},
-        {"slot": 2, "sub": "", "kind": "char", "quad_page": quad(100, 295, 160, 305)}]}]}}
+    bb = lambda x0, y0, x1, y1: [W - x1, y0, W - x0, y1]              # 页左起 → 离右缘
+    rs = {"char_index": {"columns": [{"col": 1, "chars": [
+        {"slot": 1, "sub": None, "cell_type": "char", "bbox_page": bb(100, 100, 160, 160)},
+        {"slot": 2, "sub": None, "cell_type": "char", "bbox_page": bb(100, 295, 160, 305)}]}]}}
     rows = scan_page(img, rs, "01", 1)
     hits = {r[3]: r[-1] for r in rows}
     assert "环墨" in hits.get("1", ""), rows

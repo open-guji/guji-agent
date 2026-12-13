@@ -32,7 +32,7 @@ description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬
 | 界线提示、版面出口自检 | `templates/border-hints/`、`templates/exit-check/` |
 | 待审按页体检 | `templates/page-scan/`、`templates/pending-triage/` |
 | 框偏／条带／噪点格环墨扫描（只打旗，不进 gate） | `templates/ring-ink-scan/ring_ink_scan.py`（候选清单后看图，真错再 `guji seg pin`） |
-| 重切后老待审条目与键漂清单（只读） | `scripts/recut_remap_plan.sh`（再 `guji pending remap --apply`；未在真实册上跑过，先拿一册试） |
+| 重切后老待审条目与键漂清单（只读） | `scripts/recut_remap_plan.sh`（再 `guji pending remap --apply`；脉经第 2 册实跑通过，册号用标准名如 `2`） |
 | 人看的页（Artifact） | `review-pages build` 的 `seg_cause`（切分归因）、`seg_cut`（人裁切线）、`col_check`、`cut_check`、`glyph_quality`、`frame_shape`；页一律用模板库出，不手写 HTML |
 
 ## 经验页
