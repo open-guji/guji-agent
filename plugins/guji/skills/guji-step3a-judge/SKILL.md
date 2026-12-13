@@ -1,6 +1,6 @@
 ---
 name: guji-step3a-judge
-description: 第三步 3a 文意判字的做法：两路独立判、统一四步放行（硬拦项→置信度→其他证据→记录）、混用字组、写 confirm 与 ai_notes、rulings-hits 读回、放行后盲抽查。用户说"文意判字""3a""AI 判字""放行""高置信""混用字组""己已巳""日曰""千干""戍戌""写裁定""ctx-ruling""rulings-hits""release_gate""这批格按文意判"时用。标点用 guji-step3b-punct，专名用 guji-step3c-entity；一小批格书线自己判用 guji-wenyi-batch。
+description: 第三步 3a 文意判字的做法：两路独立判、统一四步放行（硬拦项→置信度→其他证据→记录）、混用字组、写 confirm 与 ai_notes、rulings-hits 读回、放行后盲抽查。用户说"文意判字""3a""AI 判字""放行""高置信""混用字组""己已巳""日曰""千干""戍戌""写裁定""ctx-ruling""rulings-hits""release_gate""这批格按文意判"时用。标点用 guji-step3b-punct，专名用 guji-step3c-entity；一小批格书线自己判用 guji-step3a-wenyi-batch。
 ---
 
 # 3a 文意判字
@@ -34,7 +34,7 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
 | 看图用单字图（给人看） | `guji text crops` |
 | 放行规则回放 | `tools/dianjiao/release_bench.py`、`release_baseline.py` |
 | 搭配硬检查 | `tools/dianjiao/collocation_guard.py` |
-| 一小批格书线自己判 | skill `guji-wenyi-batch` |
+| 一小批格书线自己判 | skill `guji-step3a-wenyi-batch` |
 
 ## 经验页
 

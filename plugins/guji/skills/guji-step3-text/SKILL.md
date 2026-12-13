@@ -15,7 +15,7 @@ v0.1 之后，AI 读整段文意，一遍判三件事。只写顺序、判断和
 
 ## 顺序和判断
 
-**各小步专门 skill**：3a 文意判字 [guji-step3a-judge](../guji-step3a-judge/SKILL.md)；3b 标点 [guji-step3b-punct](../guji-step3b-punct/SKILL.md)；3c 专名 [guji-step3c-entity](../guji-step3c-entity/SKILL.md)；一小批待审格书线自己按文意判用 [guji-wenyi-batch](../guji-wenyi-batch/SKILL.md)。本 skill 只管顺序、路由和三步共用的规矩。
+**各小步专门 skill**：3a 文意判字 [guji-step3a-judge](../guji-step3a-judge/SKILL.md)；3b 标点 [guji-step3b-punct](../guji-step3b-punct/SKILL.md)；3c 专名 [guji-step3c-entity](../guji-step3c-entity/SKILL.md)；一小批待审格书线自己按文意判用 [guji-step3a-wenyi-batch](../guji-step3a-wenyi-batch/SKILL.md)。本 skill 只管顺序、路由和三步共用的规矩。
 
 - 3a、3b、3c 默认同遍做；也可以 3a 先行再标（试行中，先问用户）。
 - **只有 3a 能改字**，写裁定库、重放进 book-text；3b、3c 写 book-text 的 punct、entity 两线，不改字。
