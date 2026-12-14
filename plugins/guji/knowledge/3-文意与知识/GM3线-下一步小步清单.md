@@ -46,4 +46,7 @@ source: 2026-12-14 GM3 线按总管（Agent）要求整理：本仓 GM3 线页�
 ## 六、进展（12-14）
 - 第 1 步已做：回放表在[回测页](特殊情况/第二证据与放行回测.md)末节。
 - 第 2 步已做：汉书己已巳 hard_pair 30 格（册 32、35），两路过闸 12，写库放行 12（批 hs-jys-gm3-1214），留审 18；读回册 32 待审 390→381。两个坑见[小批页](小批待审格按文意自判-书线自己做.md)末节。放大交汉书线。
-- 第 6 步已做；第 3 步卡在 manager／cv dev 里找不到 `cold_start_char_card` 判人裁的代码；第 5 步按现写法落不到 pending-stats（待审格没有 AI 字），建议改成给 `admit_scan` 出汇总。
+- 第 3 步已做（manager 部分，dev b3ec45c）：种子（source=cold_start_char_card）不再压 AI 放行，`latest_human(include_seed=False)` 用在 wenyi-batch、ctx_ruling 判无字、majority 三处；待审扣除等读口不变；测试 `tests/test_seed_not_human_hold.py`。cv 与网站（Worker `pendinglive.ts`）是否也要单列种子未查，如要由 CV3、Web 接。
+- 第 4 步已做（manager dev）：`tools/dianjiao/residue_list.py`，汉书册 32、35 实跑通过。
+- 第 5 步搁置：待审格没有 AI 字，pending-stats 报不了「机器无证据」；改做 `admit_scan` 汇总另起。
+- 第 6 步已做。
