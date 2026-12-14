@@ -2,8 +2,8 @@
 """版心列自动排除（规则级，不看图、不靠 AI）。
 
 判据：char_decide 里一列开头 6 个字至少 4 个与「欽定四庫全書」对位相同，视为版心列
-（文渊阁四库卷首/叶首的版心题列，不是正文）。把该列所有未放行的格写进
-<数据目录>/main/<书id>/config/crop_exclusions.jsonl（origin=rule，reason=not_text，
+（文渊阁四库卷首/叶首的版心题列，不是正文）。把该列所有格（含已放行的，整列排除）写进
+<数据目录>/main/<书id>/config/crop_exclusions.jsonl（origin=pipeline（名单只认 human,gate,pipeline，写 rule 会被忽略），reason=not_text，
 evidence 记判据与册页列）。只追加不删除，已在名单里的跳过。
 
 用法（先 pack fetch 出产物，再跑）：
@@ -24,7 +24,11 @@ a = ap.parse_args()
 known = set()
 try:
     for l in open(a.out, encoding='utf-8'):
-        if l.strip(): known.add(json.loads(l)['instance_id'])
+        
+        if l.strip():
+            r = json.loads(l)
+            if r.get('origin') != 'rule':      # 旧版误写 origin=rule（不被认），要用 pipeline 重追加
+                known.add(r['instance_id'])
 except FileNotFoundError:
     pass
 n = len(a.head)
@@ -41,11 +45,11 @@ for v in a.books.split(','):
             if len(s) >= n and sum(1 for i in range(n) if s[i] == a.head[i]) >= a.min_match:
                 cols += 1
                 for c in ch:
-                    if c.get('admit') or c['id'] in known: continue
+                    if c['id'] in known: continue      # 整列都排，含已放行的格（只排未放行的会让相邻格对位错位，13 册 p99 实测）
                     known.add(c['id']); cells += 1
                     rows.append({"date": time.strftime('%Y-%m-%d'), "evidence": ["not_text", f"banxin_col:{a.head}", f"match>={a.min_match}"],
-                                 "instance_id": c['id'], "note": "规则级：版心列（列开头匹配版心题），非正文", "origin": "rule",
-                                 "reason": "not_text", "round": "banxin1"})
+                                 "instance_id": c['id'], "note": "规则级：版心列（列开头匹配版心题），非正文", "origin": "pipeline",
+                                 "reason": "not_text", "round": "banxin2"})
     stat[v] = (cols, cells)
 print(stat, 'total cells', len(rows))
 if a.apply:
