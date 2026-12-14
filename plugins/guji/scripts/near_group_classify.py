@@ -143,10 +143,14 @@ def main():
             continue
         chars = v["chars"]
         n = sum(cnt[g].values())
-        wy = g in wenyi or any(e.get('parent') == g or set(e['chars']) == set(chars) or set(e['chars']) < set(chars) and len(chars) <= 6 for e in wenyi.values())
+        sub = [e for e in wenyi.values() if set(e["chars"]) <= set(chars)]
+        wy = g in wenyi or any(set(e["chars"]) == set(chars) for e in sub) or (not v.get("fold") and sub and len(chars) <= 6)
+        wy_chars = {c for e in sub for c in e["chars"]}
         if wy:
             rows.append([g, "".join(chars), n, dict(cnt[g]), "文意组", "含已登记混用字组（只按文意判，不归一）", "", ""])
             continue
+        if wy_chars:
+            chars = [c for c in chars if c not in wy_chars]
         # 并查集：只用「异体」对连族
         par = {c: c for c in chars}
 
