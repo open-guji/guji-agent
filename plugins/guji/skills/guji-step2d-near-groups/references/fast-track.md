@@ -23,7 +23,7 @@
 
 ## 0 环境（云端新会话）
 
-- add_repo：open-guji-cv、guji-manager、guji-agent、ai-team、密钥仓；`/opt/guji-venv` 里 cv、manager 已装，**seed 版 manager 可能旧**，缺命令时 `PYTHONPATH=<guji-manager 克隆>`。
+- add_repo：open-guji-cv、guji-manager、guji-agent、ai-team、密钥仓；`/opt/guji-venv` 里 cv、manager 已装（Default 环境没有时：`uv venv /home/user/venv && uv pip install -p /home/user/venv/bin/python -e <cv 克隆> -e <manager 克隆>`，约几秒），**seed 版 manager 可能旧**，缺命令时 `PYTHONPATH=<guji-manager 克隆>`。
 - 环境变量：`GUJI_DATA_HOME`、`GUJI_ACTOR`、`GUJI_CV_ROOT=<open-guji-cv>`；`family_flow` 加 `--cv`，否则找不到 sim 模型。
 - 包：`guji pipeline products pack fetch <册> -w . --steps glyph_match,seed_admit,cell_shrink`（全唐文 120 册只留这三步约 7GB、10 分钟；整包每册约 183MB）。
 - 模型：`guji model fetch`（不带 `-w`）；拉不到时把 cv 仓 `models/*` 软链进 seed 目录。sim 模型按书：全唐文 `glyph_sim_qtw_v2`（书层实际 `fuse:mean`），史記／文渊阁 `glyph_sim_wyg`。

@@ -16,9 +16,10 @@ description: 第四步 4a 待审压缩（循环）：换包出包收尾 land、�
 
 1. **包与单对齐（多数时候不用做）**：最新包一般在前面跑单时已自动做收轮检查并标 main，已上过站的册会自动 `land`，所以不用手动换包。只在两种情况处理：补跑出了新包而待审单没刷新（先核「待审单版本＝现 main 包」，再 `guji land <册> --text-id <书ID>` 先计划后 `--apply`）；格号变了（只走格级对照表 `guji feedback swap …`）。批量先 `--no-publish`，发站由规划线统一发。
 2. **落票**：收单归定时收单线，书线不手跑 `collect`；自己写事件后 `db sync`。
-3. **分层**：`guji pending-stats`，**先看缺件 C01 与 unknown 是否为 0**，非 0 先补件或补规则，其余数字暂不当基线；再按原因码对[每码下一步](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)派活。页内待审 ≥5 格的先按页体检，别一律重跑（[待审分诊](../../knowledge/4-反馈迭代/待审分诊-按类决策.md)）。
+3. **分层**：`guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --out <目录>`（`--ws` 是书 ID 不是路径；`--book` 取书级文意字组；不用本机 pull 库），**先看缺件 C01 与 unknown 是否为 0**，非 0 先补件或补规则，其余数字暂不当基线；再按原因码对[每码下一步](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)派活。页内待审 ≥5 格的先按页体检，别一律重跑（[待审分诊](../../knowledge/4-反馈迭代/待审分诊-按类决策.md)）。
 4. **标签不准先看图**：占比反常的码，随机抽格看图核对「标签说的根因对不对」；切分类只信人核（[待审标签与随机看图审计](../../knowledge/4-反馈迭代/特殊情况/待审标签与随机看图审计.md)）。标签不准随时改，不等攒够。
 5. **按码分路做（在待审格上做，不退回）**：做法与 2b–2d、3a 一样，区别只是对象从「整册产物」变成「待审格」，改动用事件或只对待审格局部重放，不整册重来。
+   - 取数小批法：只 pull 涉及册（`guji db pull --vol <册…> --no-glyph`；不带 `--vol` 会拉整库约 25 分钟）；要逐格上下文只检出需要的 book-text（`--filter=blob:none --sparse`＋`sparse-checkout set --no-cone 'Book/v/k/0/<书ID>/default/*.char.json'`，整仓 11G）；cells.tsv 已带 `u`；待审里文意类归属：jys（己已巳）、ry（日曰）、qg（千干）、wushu、wm 都走 3a 文意判（`guji text wenyi-batch`）；参校缺字格（R01／R02）用开放填字＋`gate --require-machine`。
    - 缺件（C01）：补件重跑，不进人审。
    - 切分、列没对上：用 2b 的钉子、重切、`seg check`（[guji-step2b-cut](../guji-step2b-cut/SKILL.md)）；库缺字、认不出：2c 入库（[guji-step2c-glyphlib](../guji-step2c-glyphlib/SKILL.md)）；形近字组、码位：2d（[guji-step2d-near-groups](../guji-step2d-near-groups/SKILL.md)）；靠文意的：3a（[guji-step3a-judge](../guji-step3a-judge/SKILL.md)，高置信即放，混用字组按文意）。
    - 参校差异、参校无字：先看是不是夹注半格或对位断了（页级补位），再第二文字证人；剩下的网站待审给人点。**AI 二选一盲判已停，网站二选一卡已撤**。
