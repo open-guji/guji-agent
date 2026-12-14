@@ -1,3 +1,10 @@
+---
+step: 1f
+applies_to: all
+updated: 2026-12-14
+source: 后汉书 12-12 实测（QTW 4a 试跑 12-14 补 frontmatter）
+---
+
 # 新书首次落字 book-text（出 v0.1）的步骤与坑（后汉书 12-12 实测）
 
 适用：书在 book-text 里还没有条目，要出各册粗校 v0.1（不上站）。
