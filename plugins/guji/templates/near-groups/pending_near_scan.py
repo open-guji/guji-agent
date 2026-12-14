@@ -35,7 +35,7 @@ NEAR_REASONS = {"group_abstain", "group_conflict", "group_demoted", "group_ref_d
 
 def fetch_book(book, cache: Path, refresh=False):
     """逐册取；册号两种写法都试（全唐文三位，殿本、史記两位）；连续 6 册没有就停。"""
-    got = []
+    got = []; errs = []
     for width in (3, 2):
         miss = 0
         for n in range(1, 400):
@@ -53,6 +53,8 @@ def fetch_book(book, cache: Path, refresh=False):
                     break
                 time.sleep(2)
             if not d.get("found") or "cells" not in d:
+                if d.get("err"):   # 限流／网络失败不是「没有这册」：别静默当 0
+                    errs.append((vol, d["err"]))
                 miss += 1
                 if miss >= 6:
                     break
@@ -62,6 +64,11 @@ def fetch_book(book, cache: Path, refresh=False):
             time.sleep(0.2)
         if got:
             break
+    if errs:
+        print(f"警告：{len(errs)} 册取接口失败（如 {errs[0][0]}：{errs[0][1]}）。云端 IP 常被网站 429 限流，"
+              f"数字不可信；改用 --cells（pending-stats 的 cells.tsv）", file=sys.stderr)
+        if not got:
+            sys.exit(2)
     return got
 
 
