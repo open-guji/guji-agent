@@ -25,6 +25,7 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
 - 多数票、两路一致都不是独立证据（两路错误相关约 5 倍）；干支序列、人名号里的字最容易错，搭配检查只拦不放。
 - 按刻形记的字对（`carve_pairs`）一律不放；二选一盲读（`pick2`）一律不放。
 - 判不了的留网站待审，上线后不整册重跑，直接改待审单。
+- **冷启动要不要开 `seed_admit.wenyi_read`**（12-14 答 MBJ 册 2）：**首轮不用开，也不要为 3a 开**。`wenyi_read` 是 char_decide 在管线内读 `<feedback>/wenyi/` 文意缓存放行的另一条路（缺省关，要配 `wenyi_models`、`wenyi_prompt_shas`，缺省只管 ry、wm 组，jys 要另列 `wenyi_groups` 且先证明放错为 0，见 cv `doc/4-定字/文意缓存读口.md`）。现行 3a 主流程（`guji text wenyi-batch`）写的是 ctx_ruling／confirm／ai_notes 事件，**不写 wenyi 缓存**，所以开不开都不影响它放行；冷启动时缓存还是空的，开了也没有格可放。它现在多一个用途：cv 12-14（9eee540）起种子（source=cold_start_char_card）与缓存里 settled 的文意字不同时退回待审（`seed_wenyi_conflict`，pending_reason=ruling_conflict），**只有 `wenyi_read` 开且有缓存才生效**；没开时种子格照常给种子字，AI 高置信不同字的格由 3a 自己写 AI confirm（manager 已不让种子压它）。想要管线内的种子冲突降待审，等有缓存后再开。
 
 ## 脚本与命令
 
