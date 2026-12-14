@@ -9,7 +9,7 @@
 import json,glob,os,re,sys,collections,argparse
 ap=argparse.ArgumentParser(); ap.add_argument('--packs',required=True); ap.add_argument('--vols',required=True)
 ap.add_argument('--body-from',type=int,default=1); ap.add_argument('--body-pages',default='')
-ap.add_argument('--special',default='',help="特殊页型单列，不算正文率：'铭文=003:29,30,34;图版=005:7'（格式 名=册:页,页;…）")
+ap.add_argument('--special',default='',help="特殊页型单列，不算正文率：'铭文=003:29,30,34;图版=005:7'（格式 名=册:页,页;…）；整页内只有某几列特殊时写 页:列（如 '署名列=005:26:10,82:10'，12-14 加）")
 ap.add_argument('--t8'); ap.add_argument('--out',default='exit.json')
 ap.add_argument('--line-vol',type=float,default=0.90); ap.add_argument('--line-body',type=float,default=0.95); ap.add_argument('--line-col',type=float,default=0.95)
 A=ap.parse_args()
@@ -19,10 +19,13 @@ NEXT=[('库里没有|无字形|no glyph','字形库覆盖：做冷启动扩库�
       ('切分|cut|列|row|行|frame|框','切分：版框/列线问题走 templates/border-hints（hint、vline_overrides），余下交 CV'),
       ('夹注|sub|小字','夹注层：单独校准，改人抽看')]
 sp={}   # 特殊页型：{册:{页:类名}}
+spc_cols={}   # 特殊列：{(册,页):{列:类名}}
 for it in filter(None,A.special.split(';')):
-    nm,r=it.split('='); v,ps=r.split(':')
+    nm,r=it.split('='); v,ps=r.split(':',1)
     for p in ps.split(','):
-        sp.setdefault(v,{})[int(p)]=nm
+        if ':' in p:
+            pg,cl=p.split(':'); spc_cols.setdefault((v,int(pg)),{})[int(cl)]=nm
+        else: sp.setdefault(v,{})[int(p)]=nm
 ov={}
 for it in filter(None,A.body_pages.split(',')):
     v,r=it.split(':'); a,b=r.split('-'); ov[v]=(int(a),int(b))
@@ -36,10 +39,11 @@ for v in A.vols.split(','):
         p=int(os.path.basename(f)[1:5]); body=lo<=p<=hi; kind=sp.get(v,{}).get(p)
         if kind: body=False
         for col in json.load(open(f))['char_decide']['columns']:
+            ckind=kind or spc_cols.get((v,p),{}).get(col.get('col'))
             for c in col['chars']:
                 T+=1; Ta+=bool(c['admit'])
-                if kind: spc[kind][0]+=1; spc[kind][1]+=bool(c['admit']); spc[kind][2].add(p)
-                if body:
+                if ckind: spc[ckind][0]+=1; spc[ckind][1]+=bool(c['admit']); spc[ckind][2].add(p)
+                if body and not ckind:
                     B+=1; Ba+=bool(c['admit'])
                     if not c['admit']: codes[' | '.join(sorted(set(re.sub(r'[\d.]+','#',x).strip() for x in (c.get('doubts') or ['(无doubt)']))))]+=1
     res[v]=dict(special={k:dict(pages=len(x[2]),cells=x[0],release=x[1]/max(1,x[0])) for k,x in spc.items()},cells=T,release=Ta/T if T else 0,body_cells=B,body=Ba/B if B else 0,codes=codes.most_common(8))
