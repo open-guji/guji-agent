@@ -89,6 +89,8 @@ source: 2026-12-13 整理（草稿，待用户逐条审）：本仓第四步各�
 **QTW 全唐文现网待审（12-13 01:10 PST 取，公开接口 `/api/pending?book=995ejelvk0&vol=NNN`，6 线程并发整书约 3 分钟）**：共 2207 格，集中在 047–120 册（001–035 近乎清零，第 3 册 19 格）。按原因码：ref_gap 458、ref_ocr_diff 392、ref_lacuna 299、hard_pair 215、variant_pair 156、group_abstain 100、ref_final_diff 86、seg_defect 74、recheck 65、garble_gate 55、group_demoted 44、near_form_guard 42、lib_missing 36、lib_unrecognized 34、lib_sparse_dissent 31、ref_none_solo 30、evict_recheck 29、group_conflict 22、group_ref_dissent 12、seg_col_unaligned 11、seg_page_unaligned 11、symbol_cell 4、occluded_with_ref 1。注意这是**旧判据标签**（GUJI-785 重标前），C01 一类还看不见；册数最多的是 115（101）、098（89）、111（66）、113（62）。
 WYG（汉书 `988g89tszv`）该接口返回「无」，现网还没有待审单或书 ID 另有，开工先向 WYG 线确认。其余书开工时同法现取，别用旧数。
 
+下一步可修复的小步（问题、做法、验收、耗时）见 [GM4 线-下一步小步](GM4线-下一步小步-2026-12-14.md)。
+
 ## 七、待用户定的疑问
 
 无。12-13 已定：网站二选一卡彻底撤掉；4a 完成标准同意；GUJI-786 卡面改完成。
