@@ -33,6 +33,8 @@ C01 与 unknown 为 0；每个原因码都有落点（已修、已按对应小�
 
 ## 坑
 
+- **12-16 起人裁/confirm 改走新表 text_decision**（`/v1/decision/submit`）；写事件、撤事件、对账命令以[撤事件与推库闸](../../knowledge/4-反馈迭代/特殊情况/撤事件与推库闸.md)第三节为准，切换后别再往 events 追加 confirm。
+
 - 事件写了格没离开待审：查 [一条规则](../../knowledge/4-反馈迭代/特殊情况/AI级裁定要写confirm事件才离开待审.md)四条（kind=confirm、（册，u）、v 在集合内、level 对）；写 `ctx_ruling` 不落定。
 - 配对一律（书，册，u），u 取现行账（`guji uid show`）。
 - 补跑出包后待审单不自动刷新，先收单再外推数字。
