@@ -11,8 +11,8 @@ chk() { # 名称 仓库 workflow 允许落后秒数 [event过滤]
   local flag=ok; [ $age -gt $4 ] && { flag=LATE; late=1; }
   printf '%-5s %-28s 最近 %s（%d 分钟前，阈值 %d）\n' $flag "$1" "$t" $((age/60)) $(($4/60))
 }
-chk collect-all(增量,每小时)  open-guji/guji-manager collect-all.yml 10800
-chk book-text-daily-merge     open-guji/book-text   daily-merge.yml 108000
+chk "collect-all(增量)" open-guji/guji-manager collect-all.yml 10800
+chk book-text-daily-merge  open-guji/book-text   daily-merge.yml 108000
 echo "--- 定时任务本体要在对话里查（脚本够不到）：list_triggers 看 last_fired_at 与 enabled；"
 echo "    fire_trigger 若报「project thread is resolved」＝绑定线程被 resolve，任务不会再跑。"
 exit $late
