@@ -110,3 +110,14 @@ WYG（汉书 `988g89tszv`）该接口返回「无」，现网还没有待审单�
 | 4f 升 1.0（暂停） | [guji-step4f-release](../../skills/guji-step4f-release/SKILL.md) | manager `doc/4-反馈迭代/1.0验收标准.md` |
 | 事件与撤销 | 各 skill 共用 | [判 AI 还是人裁](特殊情况/判AI还是人裁看level与批次覆盖表.md)、[撤事件与推库闸](特殊情况/撤事件与推库闸.md)、[落字四步](落字到book-text四步与F0-L0成因码.md) |
 | 开发侧（改缺省、核等价） | — | [改缺省与 code-equiv 核对](特殊情况/改缺省与code-equiv核对.md)、[圈号符号放行](特殊情况/圈号符号放行-symbol_shape要先开5-b符号字表.md)、[按格号取原图](特殊情况/按格号取原图-坐标系与夹注半格的坑.md) |
+
+## 九、定时任务漏跑自查（12-14 Book 来问后补）
+
+**12-14 实查结论**：GM4 名下 collect-all 增量档 A/B、每日全量档、全唐文发站队列、book-text 11:30Z 合并，`last_fired_at` 全停在 12-07/08（之后 6 天没触发一次），但仍显示 enabled。原因：这些任务都绑在**已被 resolve 的会话线程**上（「查定时收单 secret 对应的令牌名」「补齐全唐文切分不一致的文本」），`fire_trigger` 直接报 *project thread is resolved, so the task can't run*。不是 cron 不稳、不是被让路、也不是令牌（令牌错只会让 dispatch 失败，不会让任务不触发）。唯一还在跑的 11:50Z 备份触发绑在没 resolve 的线程上。
+GitHub schedule 本身另有一个已知问题：daily-merge 的 schedule 事件常迟到数小时（见该 workflow 注释），所以 11:30Z 不能只靠它，要有云端备份。
+
+**铁律**
+1. **绑了定时任务的线程永不 resolve**（包括 send_later 的单次提醒）。收尾时先 `list_triggers` 看有没有任务绑着本线程，有就把任务迁到常驻线程（GM4 收件箱线或本项目一个专门线程）再 resolve；`update_trigger` 改不了绑定，只能新建任务再停旧的。
+2. **每次发现漏跑，按这个顺序查**：①`bash scripts/gm4_cron_selfcheck.sh`（GitHub 侧最近一次 run 距今多久）；②`list_triggers` 看 `last_fired_at` 是否停了、`enabled`；③`fire_trigger` 试发一次，读报错（thread resolved／session 不存在）；④`get_session` 看绑定会话状态；⑤才轮到令牌（`gh api` dispatch 报 401/403/404）与 Actions 本身（run 是否 failure）。
+3. 每小时 tick 里带自查：最近一次 collect-all run 距今超 3 小时就 `send.py GM4` 报 Book（见 12-14 新建的「GM4 每小时 tick」）。
+4. 新建定时任务时在名字或提示里写明「绑在哪个线程，别 resolve」。
