@@ -96,8 +96,8 @@ def main():
         for ch in chars:
             dec.update(per_char.get(ch, {}))
         o = open_by[g]["open"] if g in open_by else 0
-        if d.get("canon") or d.get("fold"):
-            typ = "已归一"
+        if d.get("type") == "variant" and (d.get("canon") or d.get("fold")):
+            typ = "已归一"        # 只有异体组算归一；异义组里的 fold 只是把组内某字的异体归到它（侯候俟 的 𠉀𠋫→候），侯候 仍是异义（用户 12-14 PST）
         elif g in wyids:
             typ = "混用字（文意）"
         elif d.get("type") == "variant":
