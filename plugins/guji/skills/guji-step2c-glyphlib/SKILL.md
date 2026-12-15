@@ -7,6 +7,10 @@ description: 第二步 2c 少见字入库与字形库维护的做法：库里缺
 
 只写顺序、判断和入口。总图见 [第二步主流程](../../knowledge/2-自动化流程/主流程.md)。**切分没稳不补字**：补了会被重切作废。
 
+## 出口（12-15 复盘）
+
+**新字清零才出 v0.1**：`lib_missing` 且 `detail=all_zero:*` 的格＝0。`guji launch prepare --gate-only` 会数，非 0 退出 2（`--allow-first-entry` 为人定放行，收口单写明）。这类格不是「留人审」，不要带进待审单上线拖成 4a。每批新册 2a 第一轮标 main 后当天出一次按字归并的快审页，备数据、分档、裁图、收结果见[lib_missing 新字快审](../../knowledge/4-反馈迭代/特殊情况/lib_missing新字快审-按字出char_card页.md)；`own_zero_borrow_has` 走 `guji glyph-db backfill`。
+
 ## 顺序
 
 1. **先量**：待审里 L01／L03／L04／L05／R03 占多少；`lib_missing` 先查是不是**执行机 glyph.db 读不到刻例**（版本旧），不是真缺样本——同字已补过刻例仍待审，先查开关和库读取，不再补。
