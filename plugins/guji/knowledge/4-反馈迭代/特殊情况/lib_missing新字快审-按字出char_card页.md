@@ -7,7 +7,7 @@ source: 汉书 12-15 lib_missing 新字快审（82 字 219 格，用户点完 81
 
 # lib_missing 新字快审：按字出 char_card 页
 
-**归属（12-15 复盘）**：这套是 **2c 的出口**，新册 2a 第一轮标 main 后就该做，不是 v0.1 之后的 4a 活；汉书拖到 v0.1 后才做是流程漏洞，已加硬闸（`guji launch prepare`）。老册遗留才在 4a 补。
+**归属（12-15 复盘）**：这套是 **2c 的出口**，新册 2a 第一轮标 main 后就该做，不是 v0.1 之后的 4a 活；汉书拖到 v0.1 后才做是流程漏洞，已加硬闸（`guji feedback launch prepare`）。老册遗留才在 4a 补。
 
 **什么时候用**：待审里 `lib_missing`（整理本有字、字形库该字零样本，`detail` 为 `all_zero:字`）的格，一批里同一个整理本字常有好几格。机器无从匹配，要人看一眼定字，定了才能回库（回库归 CV3/GM2，书线只出页、收结果，不直接落字）。常规做法见 manager wiki 的[字形快速入库](https://github.com/open-guji/guji-manager/blob/main/wiki/自动化流程/字形快速入库.md)，本页是其中「整理本有字、库没样本」这一支的数据准备。
 

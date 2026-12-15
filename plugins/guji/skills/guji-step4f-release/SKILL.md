@@ -24,7 +24,8 @@ description: 第四步 4f 升 1.0 的质量控制与冻结（目前暂停）：�
 1. **锁输入**：`scripts/zhengli/text_release.py pin`；之后改册配置、语料、参照本等之前先 `check-pin`（冲 1.0 期间别的会话可能改它们，现产物会被判「参数变了」）。pin 会进中心库，推之前问。
 2. **抽查**：`scripts/zhengli/qa_pick.py pick` 挑格出图，人判后 `tally`；已知错单 `known_errors.py check`。记下样本、种子、文本版本、每个错。抽查页要用户点；错要改字时走裁定事件，不手改。
 3. **总检**：`scripts/zhengli/text_release.py run`（只读），再按发布标准补脚本没覆盖的项（如「看不出」占比、书影与切分一致、读者侧可达）。逐项列「过、不过、没核」。
-4. **出口检查**：用 `guji feedback exit-check <册> --text-dir <default 目录>`，逐格比用 `guji feedback char-diff`。文档里的 `guji release …`、`guji qa` 现不存在，别用；标「待建」的项按人工核，并在报告里写明是人工核的。
+4. **出口检查 `guji feedback exit-check` 本来是升 1.0、冻结之后的动作**（发布标准第 8 步，release.md 里与总检并列，不是总检的一部分）：它查 book-text 本章文件＋册 yaml 冻结段，共 E1–E11。暂停期只读试跑可以，但要这样读结果：文本线 <1.0.0 时 E1、E2、E7 记「不适用」；E5–E8（冻结登记、cv 版本、tag）**未冻结必然不过，不算问题**；E9 没给 `--frozen-char` 记「没核」；E4（有字却标缺字）、E10（本章文件未提交／HEAD 不在 origin/main）、E11（cord 里 marks id 重复）现在就有意义，**报这三项**。报告里把「冻结后才能核」的项单列。
+   `guji feedback char-diff <文本 char.json> <冻结导出 char.json>`（G2）是「发布文本＝冻结导出」的逐格比，**要先有冻结快照导出**，暂停期不做。文档里的 `guji release …`、`guji qa` 现不存在，别用；标「待建」的项按人工核，并在报告里写明是人工核的。
 5. **出报告交用户**：每项结果、错误率、没核的项、「将要做的动作」（打 1.0 与冻结分别说清）；只报告，不动手。
 
 任一必过项不过：不放行，按错误类型退回切分或识别，退回后重新计数。

@@ -13,7 +13,7 @@ description: 古籍第五步「排版输出」（guji output）的分步向导�
 
 - 第四步已结束（用户 12-12 定）：待审归零，校验过的文本、标点、专名在 book-text（main）上。没到就停，告诉用户这本书还在第四步哪一小步，不拿半成品导出。
 - **输入以 book-text 为准**（用户 12-12 定）：先说清导出的是 book-text 哪个分支、哪个 `text_version`（读 `Book/…/<书ID>/default/index.json`），不和别的版本混着说。
-- 注意：早期命令 `md／format` 等读的是 ★main 包或本地 `products/`，与「以 book-text 为准」不一致，待 GM5 逐条核。用它们前要告诉用户「这次导出读的是产物包，不是 book-text」，并核两边一致（`guji pipeline products pack list <册> -w <工作区>` 看现行 ★main 包）；不一致就说明导出的是哪一版。
+- **注意（12-15 查 manager 代码确认）：`md／format／wikisource` 都从产物（`ProductStore`、seed_admit）渲染，不读 book-text。** v0.1 之后不重跑、4a／4b 的放行与人裁写成事件落进 book-text，**产物里没有这些**——所以第四步之后直接用这几个命令导出，会**静默漏掉全部 4a／4b 的修改**（还会照旧提示「没有 seed_admit 产物的页」）。用它们前必须：①告诉用户「这次导出读的是产物包，不是 book-text」；②用 `guji output export format <册> --format char-cord …` 出一份 char.json，再 `guji char-diff <book-text 的 NNN.char.json> <导出的 NNN.char.json>`（两份 char 逐格比，只读）看差多少格、差在哪；差异不为 0 就不要把产物导出当最终稿，说明差异来源（多半是 4a／4b 的修改）。book-text 直出的两条路（luatex-cn 脚本、下载页 guji-markdown）才是最终稿的正路，等 GM5 补完再用。
 
 ## 一轮的顺序
 

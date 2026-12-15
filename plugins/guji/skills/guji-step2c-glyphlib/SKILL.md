@@ -9,7 +9,7 @@ description: 第二步 2c 少见字入库与字形库维护的做法：库里缺
 
 ## 出口（12-15 复盘，用户定）
 
-**新字清零才出 v0.1**：`lib_missing` 且 `detail=all_zero:*` 的格＝0。`guji launch prepare --gate-only` 会数，非 0 退出 2（`--allow-first-entry` 为人定放行，收口单写明）。这类格**不是**「留人审」，不要带进待审单上线拖成 4a。每批新册 2a 第一轮标 main 后**当天**出一次按字归并的快审页（做法在 references）。`own_zero_borrow_has` 走 `guji glyph-db backfill`，不用人点。
+**新字清零才出 v0.1**：`lib_missing` 且 `detail=all_zero:*` 的格＝0。`guji feedback launch prepare --gate-only` 会数，非 0 退出 2（`--allow-first-entry` 为人定放行，收口单写明）。这类格**不是**「留人审」，不要带进待审单上线拖成 4a。每批新册 2a 第一轮标 main 后**当天**出一次按字归并的快审页（做法在 references）。`own_zero_borrow_has` 走 `guji glyph-db backfill`，不用人点。
 
 ## 入口检查
 
