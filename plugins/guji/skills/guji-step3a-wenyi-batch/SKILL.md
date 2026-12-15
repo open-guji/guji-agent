@@ -16,3 +16,8 @@ description: 一小批待审格按文意判字（天夭、未末、日曰、己�
 ## 不等批准、产出给 sheldon 审的页（12-09 定）
 
 放行、写 confirm、写 ai_notes、推库、撤自己这批的 AI 事件，都属流程内，直接做，事后一行报数（批次名、格数、放行/留审各几格、怎么撤），**不挂卡、不等 Book**。拿不准的格留网站待审，不聊天里问。需要 sheldon 过目时，不贴文字清单：用 `templates/review-page-ctx/ctx_strips.py` 出带遮格上下文条的审阅页，套 Book 标注页标准格式（见 knowledge 4-反馈迭代「Book标注队列与标注页标准格式」），发布成 artifact 链接交审。脚本取数出图失败时自己改脚本、把改动与坑写回 `templates/wenyi-batch/` 和本 skill，不转 GM3。
+
+## 异义字对与混用字的批量多数票（12-15，用户 12-14 PST 定）
+
+形近字组里**所有异义字对与混用字**的待审格，不必逐批两路：按[形近字组总览](../../knowledge/形近字组总览.md)第五节走**三路独立盲判多数票**（正序／候选倒序／乱序各一路，AI 不看图），manager `python -m guji_manager.feedback.majority` 写**普通 AI 放行 confirm**（缺省放行，不再写低置信档；`--low-conf` 才写旧档）。取格、出材料、汇总用 `templates/near-groups/majority_pipeline.py`（scan／prep／agg）。条件：≥3 次独立判断、≥2/3 同字、授权组（代码 `GROUPS`，新组要用户点名）、搭配硬检查不矛盾、任一路判人名地名的格不写。撤销：`ruling_void --kind confirm --batch <批>`。
+

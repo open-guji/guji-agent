@@ -23,7 +23,7 @@ description: 第四步 4a 待审压缩（循环）：换包出包收尾 land、�
    - 缺件（C01）：补件重跑，不进人审。
    - 切分、列没对上：用 2b 的钉子、重切、`seg check`（[guji-step2b-cut](../guji-step2b-cut/SKILL.md)）；库缺字、认不出：2c 入库（[guji-step2c-glyphlib](../guji-step2c-glyphlib/SKILL.md)）；形近字组、码位：2d（[guji-step2d-near-groups](../guji-step2d-near-groups/SKILL.md)）；靠文意的：3a（[guji-step3a-judge](../guji-step3a-judge/SKILL.md)，高置信即放，混用字组按文意）。
    - 参校差异、参校无字：先看是不是夹注半格或对位断了（页级补位），再第二文字证人；剩下的网站待审给人点。**AI 二选一盲判已停，网站二选一卡已撤**。
-   - 形近对：[从待审格分析](../../knowledge/4-反馈迭代/形近字组-从待审格分析.md)；新对第一次出现就登记。
+   - 形近对：先读[形近字组总览](../../knowledge/形近字组总览.md)；[从待审格分析](../../knowledge/4-反馈迭代/形近字组-从待审格分析.md)；新对第一次出现就登记。**异义字对的待审格交 3a 文意多数票直接放行**（`templates/near-groups/majority_pipeline.py`：scan→prep→三路盲判→agg→manager `feedback.majority`）；**不带组的格要反查**（看板只统计带 grp 的格）；异体对只登记、留待审。
 6. **选改法**：钉子（写事件）＞局部重跑＞整册重跑；只改判字名单只对待审格单跑（[不重跑改走待审单](../../knowledge/4-反馈迭代/v0.1后不重跑改走待审单.md)）。改动先小批证明放错字 0、变坏 0，再批量。
 7. **写事件、推库、读回**：confirm 事件带 u 与 level／by／channel，AI 级过 `release_gate`；推库后 `unpushed=0`；再数网站 `cells` 当下一轮基线（[口径与报数](../../knowledge/4-反馈迭代/待审口径与报数格式.md)）。报数拆「改标／对账关单／真减少」。
 
