@@ -5,6 +5,8 @@ description: 第四步 4a 待审压缩（循环）：换包出包收尾 land、�
 
 # 4a 待审压缩（循环）
 
+> **一页版流程**：[4a 分析与操作流程](../../knowledge/4-反馈迭代/4a-分析与操作流程.md)（分析→分桶→做法→写事件→报数→出口自检，吸收 12-13～12-15 实跑）。下面是 skill 的逐步提示。
+
 只写顺序、判断和入口；命令参数现查（`guji feedback -h`），逐步命令表在 `guji-iterate` 的 [proofing](../guji-iterate/references/proofing.md)。总图见 [第四步主流程](../../knowledge/4-反馈迭代/主流程.md)，这条线的指示与痛点见 [GM4 线](../../knowledge/4-反馈迭代/GM4线-指示与经验.md)。
 
 ## 入口检查
