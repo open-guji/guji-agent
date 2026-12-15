@@ -1,0 +1,50 @@
+# 4a 形近字桶：反查、三路盲判、多数票放行（完整命令）
+
+适用：待审格里属**混用字**（己已巳、日曰、千干于…）或**异义字对**的格；异体对不走这里（只登记）。全文背景见[形近字组总览](../../../knowledge/形近字组总览.md)。已在全唐文 356 格、前漢書 1011 格实跑。
+
+## 前提
+
+- 授权组＝manager `feedback.majority` 的 `GROUPS`（现 76 组：混用字与已点名的异义组）。**组外的字对和新增混用字组要用户点名**。
+- **AI 不看图**，只按文意；人名、地名、字号留人审。
+- 缺省写**普通 AI 放行**（`level=ai`，`basis=wenyi_majority`），没有低置信档（用户 12-14 PST 定；旧档只在 `--low-conf` 显式开）。
+
+## 步骤
+
+1. **取格（含反查）**
+   ```
+   python templates/near-groups/majority_pipeline.py scan <书id> --vols … --vol-width <3|2> --cv <cv 仓> --out <目录>
+   ```
+   挑两类：页面带 grp 的异义型；**不带 grp 但库首位与整理本字落在同一异义字对里的格**（前漢書有 418 格）。不挑：切分类、缺字、符号、乱码、异体型。
+2. **出材料**：`… prep --dir <目录> --book-text <book-text 目录>`。每组一个目录，出 A（正序）、B（倒序）、C（乱序）三份盲判材料；book-text 要先稀疏检出含这些册的 `<册>.char.json`。`cells.json` 里 `cell` 写成 `册:页:列:格`。
+3. **三路盲判**：三个独立子会话（主线程直接开），各只读自己那份 `blind*.txt`、写同目录 `out*.json`（每条 `{idx, char, conf, both, isname, why}`）；不联网、不看图、不看别路输出；每路一次可读多组文件。
+4. **汇总**：`… agg --dir <目录>` → `majority_in.jsonl`；任一路 `isname=1` 的格不写。
+5. **写事件**（缺省干跑，确认后 `--apply`）：
+   ```
+   GUJI_WORKSPACE=<书工作区> GUJI_ACTOR=<署名> python -m guji_manager.feedback.majority <目录>/majority_in.jsonl \
+       --groups <逗号分隔授权组> --batch R-<书>-<主题>-<月日> --apply
+   guji db sync -w <工作区> --only feedback/events/<批>.jsonl
+   ```
+   条件：≥3 次独立判断、≥2/3 同字、多数字在授权组内、无人裁／AI 钉、前后字搭配硬检查不矛盾（如「子日」后接引语应为曰）。覆盖旧低置信批用 `--upgrade-batch <旧批>`。
+6. **异体组待审格**写归一字：库首位在组内、整理本在组内或缺、AI 字不在组外、非切分缺陷时，`basis=canon`、`channel=script`，批次名 `C-<书>-canon-<月日>`。
+7. **读回**：中心库只读 SQL（curl）
+   `select batch,count(*),count(distinct u) from text_decision where ws=? and batch like ?`；重取 `/api/pending`。
+8. **抽样**：大太、几凡、傅傳、十干等字对错率比混用字高，放行后抽 30 格看原图；错了按批次 `ruling_void --kind confirm --batch <批>` 撤。
+
+## 登记新字对（别凭感觉加否决对）
+
+- 新异义字对 → cv `config/near_groups/shape_pairs.json`（不挂现役、不进产物指纹）。
+- 新异体对 → `shape_pairs.json` ＋ `type_override.json` 记 `variant`；是否暂归一另走 `registry.py` 的 `PROVISIONAL`（会让 seed_admit 指纹变、各册产物过期，先问用户）。
+- 混用字 → `wenyi.json`（要用户拍板）。
+- 改完 `python scripts/build_near_groups_v2.py`（`--check` 验）、`pytest tests/groups tests/clustering`、推 cv dev。
+
+## 找下一波
+
+看板 `near_group_board.sh <cv 仓> <输出目录>`（只读）；缺口 `near_group_book_audit.py`；分类建议 `near_group_classify.py`；高频新字对＝待审格里「库首位≠整理本字」按次数排、不在同一组的。私用码（整理本是 PUA 字）是码位问题，不是字组。
+
+## 坑
+
+- `u` 不一定全书唯一：前漢書同一 u 在不同册是不同格，事件键是（册，u）。
+- 事件 `channel` 不在枚举会被严格模式拒写；册号补零（全唐文 3 位、前漢書 2 位）。
+- `guji db sync --only` 会顺带推本地其他未推事件。
+- cv `config/model-registry.json` 别用 `guji model registry` 整体重写，手工插条目。
+- 看板把带 fold 的 near 组错标「已归一」的问题已改（只 variant 型算）；侯候是异义不归一。
