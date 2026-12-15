@@ -75,8 +75,8 @@ def main():
         w = csv.writer(fo, delimiter="\t")
         w.writerow(["组", "名", "类型", "现网待审格", "12-14分类", "登记方法", "缺项", "默认做法"])
         w.writerows(rows)
-    n_skip = sum(1 for r in rows if r[7].startswith("跳过"))
-    print(f"{len(rows)} 组，缺项需跳过 {n_skip}；group_flow={'缺省' if gflow is None else len(gflow)}，书 3b 接线 {len(near)} 组，pair_clf {len(pcs)} 对")
+    n_skip = sum(1 for r in rows if r[7].startswith("缺项"))
+    print(f"{len(rows)} 组，默认做法有缺项 {n_skip}；group_flow={'缺省' if gflow is None else len(gflow)}，书 3b 接线 {len(near)} 组，pair_clf {len(pcs)} 对")
 
 
 main()
