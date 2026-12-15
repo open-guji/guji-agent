@@ -7,7 +7,7 @@
 #     --max N：同时在手的未完成单上限（仅 submit，缺省 16，GM2 12-10 建议 16–20、不要更大；靠 guji job ls 数；数不出就只按本次批量上限）
 # 单号账本：经验/批量单号.tsv（册\t种类\t单号\t时间）；roundcheck/promote 从账本读各册最新整册单号，不用逐个抄。
 #   submit --go 的预检（12-15 @19 事故后加，见 knowledge/2-自动化流程/批量交单前预检-语料与组配置对版.md）：
-#     ①整批预检：每册跑 wyg_first_run check（册 yaml cv_version、corpus 钉到 b$BASE_VER 且 verify 干净、中心库无未推）＋组配置最低 cv 比对（GROUP_MIN_CV，见下）；任一册 ✗ 整批不交。--skip-preflight 可绕（要在回报里写明原因）。
+#     ①整批预检：先跑 manager 自带 guji job precheck --book-id（≥0.8.10，核语料钉／models 登记／用目标 cv 构造参数；job submit 本身也会再核），老版本退回 GROUP_MIN_CV 粗比；再每册跑 wyg_first_run check（册 yaml cv_version、corpus 钉到 b$BASE_VER 且 verify 干净、中心库无未推）＋组配置最低 cv 比对（GROUP_MIN_CV，见下）；任一册 ✗ 整批不交。--skip-preflight 可绕（要在回报里写明原因）。
 #     ②先交 1 册（试跑册）等它过 prep 再交余下：每 60s 看一次 guji job show，最多 PILOT_WAIT 秒（缺省 600）；失败就停整批；超时没过 prep（排队未领）也停，默认不盲交，--no-pilot 才跳过。
 #     ③交完后 WATCH_WAIT 秒（缺省 600）内每 60s 查本批各单，prep/glyph_match 同因失败 ≥2 册就大声告警，请按 job 撤整批（撤单命令用 guji job 现行写法）。单独看：bash wyg_batch.sh watch all。
 #   环境：GROUP_MIN_CV="19:v0.11.5"（组配置版本:该版本要求的最低 cv tag；组升级时发起方写进组版本说明，没写先问 CV3）。设了才比：册配置的组版本 ≥ 该组号而 CV_TAG 低于最低 cv（按 vX.Y.Z 数字比）就拒交。
@@ -57,7 +57,10 @@ if [ "$MODE" = watch ]; then
 fi
 if [ "$MODE" = submit ] && [ "$GO" = 1 ] && [ "$PREFLIGHT" = 1 ]; then
   echo "== 整批预检（任一册 ✗ 整批不交；--skip-preflight 可绕）"
-  PF=0; group_min_cv_check || PF=1
+  PF=0
+  if guji job precheck --help 2>&1 | grep -q -- --book-id; then     # manager ≥0.8.10 自带对版预检（语料钉、models 登记、用目标 cv 构造参数）
+    CSV=$(echo $VOLS | tr ' ' ','); PO=$(guji job precheck --books "$CSV" --book-id "$BOOK_ID" --cv "${CV_TAG:-v0.10.50}" 2>&1) || { PF=1; echo "✗ manager 对版预检未过："; echo "$PO" | tail -15; }
+  else group_min_cv_check || PF=1; echo "！ manager < 0.8.10 没有自带对版预检，只用了 GROUP_MIN_CV 粗比"; fi
   for V in $VOLS; do bash "$ONE" "$V" check >/tmp/wyg_pf_$V.log 2>&1 || { PF=1; echo "✗ 册 $V 预检未过："; grep -E '^✗' /tmp/wyg_pf_$V.log | head -4; }; done
   [ "$PF" = 0 ] || { echo "预检未过，整批未交。先改（prep／提 CV_TAG／对版），再重跑 submit --go。"; exit 1; }
   echo "✓ 预检全过"
