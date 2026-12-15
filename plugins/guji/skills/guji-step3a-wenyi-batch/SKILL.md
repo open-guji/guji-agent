@@ -1,23 +1,75 @@
 ---
 name: guji-step3a-wenyi-batch
-description: 一小批待审格按文意判字（天夭、未末、日曰、己已巳、戍戌等刻形分不开的字组）：两个独立子会话盲判、过放行闸、写 confirm 和 ai_notes、推库。用户或 GM 线说"按文意判这批格""天夭""混用字这 N 格""交给你判""两路文意放行"时用；书线自己做，不转 GM3。
+description: 一小批待审格按文意判字（天夭、未末、日曰、己已巳、戍戌等刻形分不开的字组）：两个独立子会话盲判、过放行闸、写 confirm 和 ai_notes、推库。用户或 GM 线说"按文意判这批格""天夭""混用字这 N 格""交给你判""两路文意放行""wenyi-batch""prep gate finish""参校缺字开放填字""R01 R02 文意"时用；书线自己做，不转 GM3。
 ---
 
 # 小批待审格按文意判（书线自己做）
 
-做法和全部坑见 knowledge：[小批待审格按文意自判](../../knowledge/3-文意与知识/小批待审格按文意自判-书线自己做.md)。口径细则读 manager `doc/3-文意与知识/AI放行规则.md`（会变，别抄）。脚本样板见 [templates/wenyi-batch](../../templates/wenyi-batch/)。
+**这页是可直接照做的手册**：一条命令走完的顺序、判断表、停下来问的条件都在本页；手工备用路径、汉书试跑的坑、参校缺字开放填字在 [references/manual-and-pitfalls.md](references/manual-and-pitfalls.md)。依据在 [小批待审格按文意自判](../../knowledge/3-文意与知识/小批待审格按文意自判-书线自己做.md)、[3a 放行规则](../../knowledge/3-文意与知识/3a放行规则-各档定义.md)（口径唯一说明，会变，别抄）；模板与脚本样板见 [templates/wenyi-batch](../../templates/wenyi-batch/README.md)。口径总览见 [guji-step3a-judge](../guji-step3a-judge/SKILL.md)。命令参数现查（`guji text wenyi-batch -h`）。
 
-顺序：取清单（册、u、机器首选、整理本字）→ 从 book-text 取前后各 25 字并遮格 → 两个独立子会话只看文意盲判（不给机器字、不联网；B 路别用倒序）→ 两路同字且都高把握、非专名、过硬拦项就进放行（用户 12-13：高置信即放，不要求字＝机器首选或整理本字；中置信 ≥1、低置信 ≥2 个其他证据） → `ctx-ruling write`（先 dry-run）→ 放行格写 `kind=confirm`（level=ai）→ 52 格全写 ai_notes → `db sync --dry-run` 后推库 → 读回待审数、复读抽查。
+## 入口检查
 
-红线：有人裁的格不动；人名地名书名里的混用字不放行；AI 不再看图（用户 12-13），字与机器首选、整理本都不同的高置信格也放，放后抽查；撤销走 `ruling_void --kind confirm --batch`。碰到本文没写的问题，反馈 GM3。 中档放宽（己已巳、千干于、予子于，裁定带 mid_relax）与二选一盲读（pick2 不放）见 knowledge「AI放行口径与留痕」末节。
+- 有清单：字组（如天夭、己已巳）、册、u、页:列:格、机器首选。整理本字从 `https://www.openguji.com/api/pending?book=<书id>&vol=<册>` 的 `refc` 取（偶发 503，重取）；或取包里 `align_ref.chars`。
+- 格在**登记的文意字组**里（任一方属组：机器首选、整理本字、候选）；组外格不判（见 judge 的入口检查）。
+- 有人裁的格不动；人名、字号、地名、书名里的混用字不放行（留待审）。
+- 环境：云端若没有 `/opt/guji-venv`，自己 `uv venv` 后 `uv pip install -e <cv 检出> -e <manager 检出>`；临时工作区只含 `workspace.yaml`（`id: <书id>`），`GUJI_WORKSPACE` 指向它，设 `GUJI_ACTOR`。
 
-大套书（50 册以上）按分档推进：本批属 G 类，档内不升版，收尾给人裁归因／单边倒对表并记五个数，重复出现的字组登记前移，见 knowledge「小批待审格按文意自判」末节与「大套书分档推进与4a闭环」。
+## 一轮的顺序（12-14 起一条命令走完）
 
-## 不等批准、产出给 sheldon 审的页（12-09 定）
+1. **清单**：`pending-stats` 的 `cells.tsv` 按 `wenyi` 列筛字组；逐格 `guji uid show <册> --cell <格> --json` 取 u；写 `cells.json`：`[{"vol","cell","u","machine","ref"}]`。**`vol` 写成不带前导零的字符串**（`"32"`，不是 32 也不是 `"032"`）。
+2. **取数前先 pull**：`guji db pull --vol <涉及册，不带前导零>`（拉册配置、身份账、notes；不要拉整个 feedback/events）。**写事件之后再 pull 会丢未推事件**，写完先 sync。
+3. **book-text 上下文**：只稀疏检出需要的册（整仓 11G）：`git clone --depth 1 --filter=blob:none --sparse …` 后 `git sparse-checkout set --no-cone 'Book/v/k/0/<书id>/default/*.char.json'`。不同书路径不同（汉书是 `Book/s/z/v/988g89tszv/default`，要 `fetch origin dev` 后再 set）。u 在册内唯一，**按页→列→cells 读序拼字流，按 u 定位，别按位置排序**。
+4. **出盲判材料**：
+   ```
+   guji text wenyi-batch prep <目录> --cells cells.json --book-text <book-text>/Book/v/k/0/<书id>/default --cand <字组，如 己已巳>
+   ```
+   出 `blindA.txt`／`blindB.txt`（B 路打乱序，别用倒序：倒序时子代理会把理由对错编号，天夭实测 7 格串位）。每格前后各 25 字、待判格遮成「？」，不给机器首选、整理本字。
+5. **两路盲判**：两个 general-purpose 子会话（主线程直接开，子会话不能再开子会话），各只读自己一个文件、写 `outA.json`／`outB.json`；不联网、不看图、不看对方输出。每条 `{idx, char, conf, both, isname, why}`。
+6. **过闸**：`guji text wenyi-batch gate <目录> --cand <字组>` → `gate.json`。**只过很少是正常的**（己已巳 117 格只过 6 格：两路常「把握不高」或「两读皆通」）。核对 why 与上下文，串位的格重跑。
+7. **演练再落**：`guji text wenyi-batch finish <目录> --batch <批> --subclass <书级子类，全唐文用 A> --model <名> --fetch`，看输出无误再加 `--apply`。它写 ctx_ruling（`--wenyi-2lu`）、放行格的 confirm（落 `decisions/pending`）、**全部格**的 `ai_notes`。
+8. **推库**：`GUJI_DATA_TOKEN=$GUJI_DATA_TOKEN_PROD guji db sync --dry-run --only <finish 末尾打印的文件>`，看 local_changes 有数、remote_changes 空，再去掉 `--dry-run`。**不带 `--only` 的整库 sync 会被权限拦**。需要 manager 含 d1dce16（空 ws 修复；旧版报「决定接口 400 ws 无效」，升版后重跑 `db sync --only …` 即可）。
+9. **读回**：重取 `/api/pending?book=<书id>&vol=<册>`，放行格不在 `cells`、`live.ai` 增加；再跑 `guji text rulings-hits`；复读抽查几格上下文；结果写进书仓 `经验/`。
+10. **报一行**：批名、放行数、留审数及原因、怎么撤。**不挂卡、不等批准**（12-09 定）。
 
-放行、写 confirm、写 ai_notes、推库、撤自己这批的 AI 事件，都属流程内，直接做，事后一行报数（批次名、格数、放行/留审各几格、怎么撤），**不挂卡、不等 Book**。拿不准的格留网站待审，不聊天里问。需要 sheldon 过目时，不贴文字清单：用 `templates/review-page-ctx/ctx_strips.py` 出带遮格上下文条的审阅页，套 Book 标注页标准格式（见 knowledge 4-反馈迭代「Book标注队列与标注页标准格式」），发布成 artifact 链接交审。脚本取数出图失败时自己改脚本、把改动与坑写回 `templates/wenyi-batch/` 和本 skill，不转 GM3。
+## 判断表
 
-## 异义字对与混用字的批量多数票（12-15，用户 12-14 PST 定）
+| 情形 | 做法 |
+|---|---|
+| 两路同字、都 high、都不是「两读皆通」、非专名、过硬拦项 | 放行（不要求字＝机器首选或整理本字，用户 12-13；放后抽查） |
+| 中置信 | 要 ≥1 个其他证据；低置信 ≥2 个；没有就留审 |
+| 两路字不同、两读皆通、任一路判人名地名 | 留网站待审，仍写 ai_notes |
+| 整理本无字且 AI 字≠机器首选 | 不放（ref_gap 推翻例外，见 judge） |
+| 己已巳、千干于、予子于，中置信 | 可放（`mid_relax`，官方提示词重判 4 次同字） |
+| 异义字对、混用字的大批待审格 | 不逐批两路，改三路多数票：[near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md) |
+| 参校缺字格（R01／R02）开放填字 | `prep` 不给 `--cand`；`gate` **必加 `--require-machine`**，细节见 references |
+| 有人裁的格、已放行的格 | 不动 |
+| 事后发现放错 | `ruling_void --kind confirm --batch <批>`（先 `--dry-run`，不带 `--sync`） |
 
-形近字组里**所有异义字对与混用字**的待审格，不必逐批两路：按[形近字组总览](../../knowledge/形近字组总览.md)第五节走**三路独立盲判多数票**（正序／候选倒序／乱序各一路，AI 不看图），manager `python -m guji_manager.feedback.majority` 写**普通 AI 放行 confirm**（缺省放行，不再写低置信档；`--low-conf` 才写旧档）。取格、出材料、汇总用 `templates/near-groups/majority_pipeline.py`（scan／prep／agg）。条件：≥3 次独立判断、≥2/3 同字、授权组（代码 `GROUPS`，新组要用户点名）、搭配硬检查不矛盾、任一路判人名地名的格不写。撤销：`ruling_void --kind confirm --batch <批>`。
+## 要问用户
 
+放行、写 confirm 与 ai_notes、推库、撤自己这批的 AI 事件，都属流程内，直接做、做完报一行。**要问**：新增混用字组、未点名的组套用多数票、新放行档或新阈值、花钱超 30 美元。拿不准的格留网站待审，不在聊天里问。要 sheldon 过目时不贴文字清单：用 `templates/review-page-ctx/ctx_strips.py` 出带遮格上下文条的审阅页（套 Book 标注页标准格式，见 [人标页与审阅页规则](../../knowledge/4-反馈迭代/人标页与审阅页规则.md)），发成 artifact 链接。脚本取数出图失败时自己改脚本，把改动与坑写回 `templates/wenyi-batch/` 和本 skill，不转 GM3。
+
+## 坑
+
+- **重跑 `finish` 前先清掉上次写出的 `events/<批>-confirm.jsonl` 和 `rulings/<批>.jsonl`，并把 notes 截回原行数**：旧 confirm 会被当「有人裁」，下一遍全部 SKIP；notes 是追加写，不清会重复。
+- 摘要不能写「已放行」，除非放行事件已进库；没放行的 notes 别记 `released`（`released` 必须带 `--release-batch`）。
+- 提示里不给机器字、整理本字；B 路别倒序。
+- 写出的行缺 u、推库被拒：给每行 payload 补 `u`，或 `guji uid stamp <文件> --write`。
+- 推库不设 `GUJI_ACTOR` 或事件缺 `u` 会被拒。
+- AI 不再看图（12-13）：字与机器首选、整理本都不同的高置信格也放，放后抽查。
+- `ctx_ruling` 本身不会让格离开待审，放行格必须另写 confirm。
+- 大套书（50 册以上）按分档推进：本批属 G 类，**档内不升版**（只写事件，不改 cv、组配置）；收尾给人裁归因（G 类各字组放行／留审／人点推翻数）与单边倒对表并记五个数；同一字组后面还会出现（本批格数×剩余批数 ≥30）就在前移登记开一行。见 [大套书分档推进与4a闭环](../../knowledge/4-反馈迭代/大套书分档推进与4a闭环.md)。
+
+## 脚本入口
+
+| 要做什么 | 用什么 |
+|---|---|
+| 一条龙 | `guji text wenyi-batch prep／gate／finish` |
+| 手工备用（manager 版本太旧时） | `templates/wenyi-batch/` 的 `ctx.py`、`gate.py`、`mkconfirm.py`、`mknotes.py`；天夭样例 `*_tianyao_example.py` |
+| 取 u | `guji uid show <册> --cell <格> --json` |
+| 带遮格上下文条的审阅页 | `templates/review-page-ctx/ctx_strips.py` |
+| 撤销 | `ruling_void --kind confirm --batch <批>` |
+
+## 经验页
+
+[小批待审格按文意自判](../../knowledge/3-文意与知识/小批待审格按文意自判-书线自己做.md)、[AI 放行口径与留痕](../../knowledge/3-文意与知识/AI放行口径与留痕.md)（含中档放宽与 pick2 末节）、[混用字组规则](../../knowledge/3-文意与知识/混用字组规则.md)、[常见坑](../../knowledge/3-文意与知识/特殊情况/常见坑.md)。碰到本页没写的问题，反馈 GM3。
