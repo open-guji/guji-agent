@@ -59,7 +59,8 @@
 
 - **前提**：新包的格号集合或次序和现行文本不同。该投的票**先**收完（4a）。有字格身份账的册，裁定和票按 `u` 跟格。
 - **做什么**：只走格级对照表一条路：`guji feedback swap run`（自动走）或 `guji feedback swap book-text --books … -w … --book-text … --text-id <书ID> --cv <cv 仓>`（不加 `--push` 先看结果），落完 `guji land <册> --apply` 让条目跟上；合并后 `guji feedback swap finish-merged`（同样给 `--books`、`-w`、`--book-text`、`--text-id`）。不要单独跑不带对照表的标点专名重挂工具。
-- **核对**：守卫和本地检查通过；人裁账平；对照表随提交入库；字的取舍和复核清单看过。
+- **出处（manager ≥ v0.8.21，12-16 起必带）**：book-text 每日合并会跑 `check_cell_provenance`，换包提交信息的「版本记录: <书id>/<章号> | …」行必须带出处标记（Jira 卡号 `GUJI-n`、事件 `evt_…`、意见 `op_…` 或精校 r 号），缺了整册卡住合并（12-16 全唐文 38 章因此卡 2 天）。换包命令加 `--provenance GUJI-n`（`guji land --text-apply` 也认；或设环境变量 `GUJI_PROVENANCE`，`swap run` 走环境变量），manager 会给每行版本记录补 `| <出处>`；没有出处就拒落库（blocked，「提交信息缺出处」），不要靠随手写个标题绕过。卡号由调用方传，一般是本轮的 Jira 卡；没有卡就先开卡。collect／land-web 路径缺出处只告警。
+- **核对**：守卫和本地检查通过；人裁账平；对照表随提交入库；字的取舍和复核清单看过；提交信息版本记录行带出处（`git log -1 --format=%B` 看）。
 - **停下**：报 guard-stop、r1-stop、local-check-fail（book-text 保持不动，把原因交给用户，切分类退回 2b 切分、锚点类退回 3b／3c 标点专名）。
 - 主文：`wiki/反馈迭代/换包落book-text-增删格.md`、`wiki/字格永久编号u与身份账.md`。
 
