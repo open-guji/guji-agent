@@ -1,4 +1,4 @@
-"""列几何读取：金标 jsonl 或产物包 row_segment。坐标一律 raw_page_px@top-right（x 从右往左量）。"""
+"""列几何读取：金标 jsonl、产物包 row_segment（pack:）或 cell_shrink 字框 char_index.bbox_page（ci:）。坐标一律 raw_page_px@top-right（x 从右往左量）。"""
 from __future__ import annotations
 import json
 from pathlib import Path
@@ -103,4 +103,26 @@ def load(spec: str, vol: str, page: int):
         return load_gold(Path(path), vol, page)
     if kind == "pack":
         return load_pack(Path(path), page)
-    raise SystemExit(f"--geom 只认 gold:<目录> 或 pack:<产物根/书>，收到 {spec!r}")
+    if kind == "ci":
+        return load_ci(Path(path), page)
+    raise SystemExit(f"--geom 只认 gold:<目录>、pack:<产物根/书>（row_segment 行线）或 ci:<产物根/书>（字框 char_index.bbox_page），收到 {spec!r}")
+
+
+def load_ci(book_products, page):
+    """char_index.bbox_page 版：每列 char 格字框 → bounds（相邻字框中点，首为首字上沿、末为末字下沿）。"""
+    from pathlib import Path as P
+    import json as J
+    f=P(book_products)/"cell_shrink"/f"p{int(page):04d}.json"
+    if not f.exists(): return {}
+    d=J.loads(f.read_text(encoding="utf-8"))["char_index"]
+    out={}
+    for cc in d.get("columns") or []:
+        ch=[c for c in cc.get("chars") or [] if c.get("cell_type")=="char" and c.get("bbox_page")]
+        if not ch: continue
+        ch.sort(key=lambda c:c["bbox_page"][1])
+        tops=[c["bbox_page"][1] for c in ch]; bots=[c["bbox_page"][3] for c in ch]
+        xs=[c["bbox_page"][0] for c in ch]+[c["bbox_page"][2] for c in ch]
+        b=[tops[0]]+[(bots[i]+tops[i+1])/2 for i in range(len(ch)-1)]+[bots[-1]]
+        hs=sorted(bots[i]-tops[i] for i in range(len(ch)))
+        out[cc.get("col")]=dict(x0=min(xs),x1=max(xs),y0=tops[0],y1=bots[-1],kinds=["char"]*len(ch),plain=True,bounds=b,n=len(ch),segments=[{"type":"char","n":len(ch),"bounds":b,"pitch":hs[len(hs)//2]}])
+    return out
