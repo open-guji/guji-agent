@@ -42,3 +42,7 @@ source: 后汉书（988g25ri0x）先行册 01/02/10/25 切分验收，Sheldon 12
 - 一页一列：点击次数太多，用户会直接说「要点一百多次」。默认就出 12 列/屏。
 - 重发新版本用同一个 Artifact（`publish_files` 带 `slug`、`base_version`）：旧点击留在 db，id 相同自动恢复。
 - 二十四史同版式整套书当一个 group：抽样时多册合抽，分层按正文／夹注，不按册各抽一套；册间同质性看一眼再合并。
+
+## 点名几列／几格请人看（不是抽样）与页级一问（12-16，Agent，用户令：用已有页型，别再手搓页）
+- **就这几列请人看哪格切错**（seg check／reconcile 点出的「需钉子」列、脉经环墨候选格等）：用 `plugins/guji/templates/col-check/mk_colcheck_ids.py --packs <产物根> --imgs <原图根> --ids ids.txt --out DIR`，ids 每行 `册:页:列` 或 `册:页:列:格号`（给到格号的会在列标题写「请看第 N 格」，其余格照常叠框当上下文），再走 `review-pages build col_check` ＋ `regroup_screens.py`。产物根要按册分目录（`pack fetch` 的结果），原图目录名要和册号对上（脉经册 2 的图在 `data_full/02`，需要 `ln -s 02 data_full/2`）。叠图自检同上，别把机检旗印在卡上。
+- **整页要不要按页声明版式／页型（页级一问，不是点格）**：用已有的 `seg_cause` 页型，不新做模板。每页一张卡：`{key:"册:页", vol, page, cause_name:"整页版式是否特殊", advice, detail, flags:[], pre:"看不出", cells:[{id:"册:页:整页", reason:"整页", img:页缩略图(≤560×840 灰度 JPEG)}]}`，选项沿用「特殊页型（要按页声明）／切对了不是切分（正常页，不用声明）／切分错／看不出」，在 `--hint` 里写明这个对应。新唐书 vol12 的 36 页（29 页整页型嫌疑＋GM1 的 7 页漏声明页型）就这样出。页缩略图 36 张约 4.5 MB。

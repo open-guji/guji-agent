@@ -50,7 +50,7 @@ python $S/report.py --result result.json --adjud adjud.json --spot spot.json --l
 
 ## 四、col_check 抽查页（人点版）
 
-详见 [col_check 用法](../../../knowledge/1-新书启动/切分验收抽查页col_check-用法.md)。顺序：
+详见 [col_check 用法](../../../knowledge/1-新书启动/切分验收抽查页col_check-用法.md)（含「点名几列请人看」用 `mk_colcheck_ids.py`、「整页要不要按页声明」用 seg_cause 页级一问，不手搓页）。顺序：
 
 1. 册包先标 main（验的是最终产物）；按层随机抽整列、固定种子并记下（例：正文 100＋夹注 50）；样本单进书仓 `经验/实验记录/`。
 2. 用 `templates/col-check/mk_colcheck.py` 出列图：叠 `row_segment` 的 `quad_page`（不是 cell_shrink 缩框），跳过 blank 格，画图用 `W−x`。
