@@ -32,6 +32,8 @@ import geom
 
 def _row_cmp(ai, ref, tol):
     """一行（一列界线）比对 → (verdict, max_inner_dev, max_outer_dev)。"""
+    if ref["n"] == 0 and ai.get("n") == 0:   # 只有右行小注：左行两边都是 n=0、bounds=[]，算一致
+        return "agree", 0.0, 0.0
     if ai.get("n") != ref["n"] or len(ai.get("bounds") or []) != ref["n"] + 1:
         return "count_diff", None, None
     if ref["n"] == 0:
