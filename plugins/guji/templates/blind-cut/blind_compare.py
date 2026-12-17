@@ -45,10 +45,16 @@ def _row_cmp(ai, ref, tol):
     return ("agree" if mi <= tol else "cut_diff"), mi, round(max(dev[0], dev[-1]), 3)
 
 
-def compare_segments(m, g, tol):
+def compare_segments(m, g, tol, trim_ends=False):
     """含雙行小注的列：marks["segments"] 与参照 g["segments"] 逐段比。段类型序列不同 → seg_diff；
     否则逐行（char／solo 一行，jiazhu 的 a 右行、b 左行各一行）比字数与界线，列的结论取最差。"""
     ai, ref = m["segments"], g["segments"]
+    if trim_ends:   # 产物（row_segment）列首/尾常有空白位上的 char 格；AI 没有该首/尾 char 段时，把参照这端多出的 char 段去掉再比
+        ref = list(ref)
+        if len(ref) > len(ai) and ref and ref[0]["type"] == "char" and ai and ai[0]["type"] != "char":
+            ref = ref[1:]
+        if len(ref) > len(ai) and ref and ref[-1]["type"] == "char" and ai and ai[-1]["type"] != "char":
+            ref = ref[:-1]
     r = {"n_seg_ai": len(ai), "n_seg_ref": len(ref)}
     if [s["type"] for s in ai] != [s["type"] for s in ref]:
         r.update(verdict="seg_diff", seg_ai=[s["type"] for s in ai], seg_ref=[s["type"] for s in ref])
@@ -68,7 +74,7 @@ def compare_segments(m, g, tol):
     return r
 
 
-def compare(marks, geom_spec, vol, tol=0.4):
+def compare(marks, geom_spec, vol, tol=0.4, trim_ends=False):
     rows, cache = [], {}
     for key, m in marks.items():
         page, col = (int(x) for x in key.split(":"))
@@ -78,7 +84,7 @@ def compare(marks, geom_spec, vol, tol=0.4):
         if m.get("skip"):
             r.update(verdict="skip", why=m["skip"])
         elif m.get("segments") is not None and g is not None and not m.get("unsure"):
-            r.update(compare_segments(m, g, tol))
+            r.update(compare_segments(m, g, tol, trim_ends))
         elif g is None or not g["plain"]:
             r.update(verdict="skip", why="参照列不是纯正文单字列或缺失")
         elif m.get("unsure"):
@@ -109,8 +115,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--marks", required=True); ap.add_argument("--geom", required=True)
     ap.add_argument("--vol", required=True); ap.add_argument("--tol", type=float, default=0.4)
-    ap.add_argument("--out"); a = ap.parse_args()
-    summ, rows = compare(json.loads(Path(a.marks).read_text(encoding="utf-8")), a.geom, a.vol, a.tol)
+    ap.add_argument("--out"); ap.add_argument("--trim-ends", action="store_true", help="夹注列：参照列首/尾比 AI 多的 char 段（产物空白位上的格）忽略后再比")
+    a = ap.parse_args()
+    summ, rows = compare(json.loads(Path(a.marks).read_text(encoding="utf-8")), a.geom, a.vol, a.tol, a.trim_ends)
     print(json.dumps(summ, ensure_ascii=False))
     for r in rows:
         if r["verdict"] not in ("agree",):
