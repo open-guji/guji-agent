@@ -103,3 +103,15 @@ GUJI 站上没有专属 GM3 的卡；相关的有：
 **又定（12-13 深夜）**：3b、3c 生产命令先不补；不再按书、按波抽查或验收抽样，缺金标时用户标一次、以后不再按书标；人标预算不再按书算，只剩一次性金标（SGW 补 ≥60 格、3a 评测金标 ≥30 格与 ≥15 错例、标点专名金标集）。
 
 **仍待定**：无。
+
+## 八、12-17 接手原 CV1／CV4 的验证活（Agent 令，用户 12-17：账号 A 额度紧，能不等 CV 就不等）
+
+**GM3 自己做**（确需改 cv 代码才找 CV2；动缺省或接口 send.py 知会 CV0）：
+1. **页型／版面验证**：改了册的 `page_kinds`（cover、roster、table、layout_off_pages、banxin_cols 等）后，抽页按 page_kinds 声明对图自验，不再等 CV1。判据与召回、误报数字记在 ai-team `domain/CV/CV1/页型判据按书记录表.md`（任何判据至少在三种版式的书上量过再谈缺省）；zhiming 判据只作建议，不自动写页型。注意 layout_off_pages／cover_pages 在册配置里，改了会动整步 params_hash，不是页级开关能表达的。
+2. **落册后核人裁**：落库前后都跑 `guji uid advance <册> --products <根> --no-book-text`，再用 `pack_cmp.py` 自核。脚本在 ai-team `domain/CV/A22/列尾版框带-GUJI-792-1215/pack_cmp.py`，用法 `python3 pack_cmp.py <册> <现行包根> <待落包根> [--tol 4]`（包先 `guji products pack fetch` 到本地）；看 cell_shrink 框位移格数、人裁（channel=human）保留数、放行与未放行互翻数；**退出码 2＝位移格>0.5% 或人裁掉格>0，不落**。要求 lost=0。位移成百上千说明待落包不可复现（执行机缓存或缺人裁事件目录），不要落。
+3. **page_switches 表维护与提交页级重放单**：格式是 CV0 页级开关表（cv `core/page_switch.py`，cv ≥v0.11.25），jsonl 每行 `{book, step, pages, set, why}`，`set` 键必须是该步已有参数，否则校验拒收。受影响页由 cv `scripts/affected_pages.py <册> --items … --jsonl <文件> --why <标>` 出（环境 `GUJI_WORKSPACE`／`GUJI_PRODUCTS_DIR`／`GUJI_CACHE_DIR`），必须读开关关着时的 main 包产物，落库前换成当时 main 包重生成。现有表在 ai-team `domain/CV/A22/列尾版框带-GUJI-792-1215/批D页级开关表-1217/`（三国志 06/11/13/14、后汉书 08/18/25、汉书 02/13/32/35、新唐书 12；新唐书12 是旧 ★ 包，须重生成）。组层不要把 patch_line_erase、seam_band_erase、no_table_raise_guard、roster_title_dp 写成开（会让整册该步过期），一律走页级表；页级重放不整册重跑；jiazhu_seam_snap 行等 cv v0.11.29 才能进库。
+4. 检测器验证规矩：整册新旧对比（同代码同上游，只差开关），逐页比产物；漏一页不登记。与 main 比未放行数会奖励漏列／记空，须同时核 main 有无 0 格列。
+
+**GM3 现有空闲能力**：全唐文待审分类、4a 待审压缩整理，可立即接。
+
+**未核实的缺口**：页型自验的逐步清单我是从 CV1 工作口径与检测器文档拼出来的，CV1 没有一页现成的「自验步骤」；做第一次时把实际步骤补写到这里。
