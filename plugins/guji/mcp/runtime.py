@@ -7,7 +7,7 @@
     python runtime.py guji -- <参数…>   # 跑环境里的 guji（cv 装进这个环境才有）
 
 - 每个版本一个环境：<GUJI_RUNTIME_HOME，缺省 ~/.guji/runtimes>/manager-<版本>-<sha 前 12 位>/。旧环境不删。
-- 「最新」＝ GitHub releases/latest 的正式版，结果缓存在 <runtime home>/latest.json（1 小时）；查不到时用缓存，
+- 「最新」＝ GitHub 上版本号最高的正式版（不用 releases/latest，它按发布时间不按版本号），结果缓存在 <runtime home>/latest.json（1 小时）；查不到时用缓存，
   缓存也没有就用本机已装的最高版本。wheel 的 sha256 取自该版 Release 的 SHA256SUMS（防下载损坏）。
   GUJI_MANAGER_VERSION=X.Y.Z 可临时钉某一版（排查用）。
 - 只管 manager。cv（open-guji-cv）单独安装，用哪版由 manager 的依赖声明决定；
@@ -78,12 +78,22 @@ def fetch_version(version: str) -> dict:
 
 
 def latest_version() -> str | None:
-    """GitHub 上 guji-manager 最新正式版号；联不上返回 None。"""
+    """GitHub 上 guji-manager 最新正式版号（取版本号最高的正式版）；联不上返回 None。
+
+    不用 releases/latest：它指向「最近发布」而不是「版本最高」。12-17 v0.7.148（旧线补丁）比 v0.8.29 晚 3 秒发，
+    releases/latest 就指到了 0.7.148，runtime 默认装了旧版。"""
     try:
-        tag = str(_api_json("releases/latest").get("tag_name", "")).lstrip("v")
+        rels = _api_json("releases?per_page=50")
     except (OSError, ValueError):
         return None
-    return tag if re.fullmatch(r"\d+\.\d+\.\d+", tag) else None
+    best = None
+    for r in rels if isinstance(rels, list) else []:
+        if not isinstance(r, dict) or r.get("draft") or r.get("prerelease"):
+            continue
+        tag = str(r.get("tag_name", "")).lstrip("v")
+        if re.fullmatch(r"\d+\.\d+\.\d+", tag) and (best is None or ver_tuple(tag) > ver_tuple(best)):
+            best = tag
+    return best
 
 
 def _installed_best() -> dict | None:
