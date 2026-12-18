@@ -1,8 +1,8 @@
 ---
 step: 4a
 applies_to: all
-updated: 2026-12-15
-source: 汉书 12-15 lib_missing 新字快审（82 字 219 格，用户点完 81 字对、1 字改）
+updated: 2026-12-18
+source: 汉书 12-15 lib_missing 新字快审（82 字 219 格，用户点完 81 字对、1 字改）；康熙字典第4册 12-18（按整理本字归卡被退回，改按图识别首位归卡后一次点完）
 ---
 
 # lib_missing 新字快审：按字出 char_card 页
@@ -12,6 +12,8 @@ source: 汉书 12-15 lib_missing 新字快审（82 字 219 格，用户点完 81
 **什么时候用**：待审里 `lib_missing`（整理本有字、字形库该字零样本，`detail` 为 `all_zero:字`）的格，一批里同一个整理本字常有好几格。机器无从匹配，要人看一眼定字，定了才能回库（回库归 CV3/GM2，书线只出页、收结果，不直接落字）。常规做法见 manager wiki 的[字形快速入库](https://github.com/open-guji/guji-manager/blob/main/wiki/自动化流程/字形快速入库.md)，本页是其中「整理本有字、库没样本」这一支的数据准备。
 
 ## 一、先分档（只靠文本证据，不判字）
+
+> **12-18 更正（康熙字典第4册）**：下表「按整理本字归并」只适用于整理本字**可靠**的零样本新字（汉书 lib_missing/all_zero）。**凡是整理本与图常对不上的格**（replace_align、参校差异、少例字），**一律按图识别首位归卡，不按整理本字**，否则一卡里 3 张图常不是同一个字，被用户退回。键怎么取、纯度怎么查、全流程见 [审阅页 Artifact 全流程](审阅页Artifact-出页发布读回落库全流程.md)。
 
 从各册待审明细（round-check 的 cells.tsv，列有 `pending_reason`、`ref`＝整理本字、`top`＝机器首选、`tok`、`detail`）取 `pending_reason=lib_missing` 的行，按整理本字归并：
 
