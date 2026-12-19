@@ -59,7 +59,7 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 | 切分 | S01–S05、seg_defect、L05 | [2b](../guji-step2b-cut/SKILL.md)：钉子→重切→`seg check`；整页对不上先 1d 重对位；并格按 jiazhu 拆左右 | 并格判据：宽高比 (1.6,3.0] 且框高 ≥0.7×本页同类中位数；扁字（一入八寸）不是并格；seg_defect 里可能混着撤库重审／外来墨降级残留，先分 X06；起手先 `guji seg check <册>` 再 `guji seg reconcile <册> --check <目录>` 对账（盲区＝seg check 少判据或标签非几何，放行漏＝按册抽 12–20 列看图定查准），见[切分问题检测](../../knowledge/2-自动化流程/特殊情况/切分问题检测-盘点与流程优化-2026-12-15.md) |
 | 撤库复核 | X06 | 比当年撤的库标与现字：同＝撤错，恢复库例并放行；异＝撤对，只放行现字；拿不准交书线标注 | QTW 29 格：26 放行、1 留网站、2 本在待审 |
 | 缺字／没认出 | L01、L02、L04 | [2c](../guji-step2c-glyphlib/SKILL.md) 入库：按簇首例人裁入库，重跑由库放 | 先补库后放比放宽规则稳；`lib_missing/all_zero` 新字本是 2c 出口，v0.1 前清零 |
-| **文意类** | H01，形近 Z/N/V 里的**混用字**与**异义字对**，R02 的 `ref_absent` | **3a 文意三路盲判多数票，高置信直接放，AI 不看图**；中低置信要其他证据 | 形近字固定做法见 [references/near-groups-majority.md](references/near-groups-majority.md)；R02 开放填字用 `guji text wenyi-batch gate --require-machine` |
+| **文意类** | H01，形近 Z/N/V 里的**混用字**与**异义字对**，R02 的 `ref_absent` | **3a 文意三路盲判多数票，高置信直接放，AI 不看图**；中低置信要其他证据 | 形近字固定做法见 [references/near-groups-majority.md](references/near-groups-majority.md)；R02 开放填字已停用（12-19，AI 只在登记形近组里选，组外格留人审） |
 | 形近异体 | V01、异体对 | **只登记成异体，不处理，自然留待审**；字形特别像且字少才暂归一（先问用户）；有空逐对训练 | 异体对不走多数票 |
 | 参校差异 | P01、P02 | `near`→第二文字证人（`templates/ref-witness/`）**只给人点的格排序，不放行**；`ref_frag`→勘误层；`codepoint`→码位表；`shift`→CV2 重切；`no_top`→人审 | **AI 二选一已停、网站二选一卡已撤**（用户 12-13）；没有可放行子类 |
 | 参校缺字 | R01、R04 | R01：`box`／`dropped` 先判是不是字，`pua` 是码位问题不是字组；R04 找第二文字证人，没有就人审预填库首选 | 圈号符号 L06 开 5-b 符号字表放行 |

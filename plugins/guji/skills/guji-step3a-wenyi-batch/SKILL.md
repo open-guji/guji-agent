@@ -21,11 +21,11 @@ description: 一小批待审格按文意判字（天夭、未末、日曰、己�
 3. **book-text 上下文**：只稀疏检出需要的册（整仓 11G）：`git clone --depth 1 --filter=blob:none --sparse …` 后 `git sparse-checkout set --no-cone 'Book/v/k/0/<书id>/default/*.char.json'`。不同书路径不同（汉书是 `Book/s/z/v/988g89tszv/default`，要 `fetch origin dev` 后再 set）。u 在册内唯一，**按页→列→cells 读序拼字流，按 u 定位，别按位置排序**。
 4. **出盲判材料**：
    ```
-   guji text wenyi-batch prep <目录> --cells cells.json --book-text <book-text>/Book/v/k/0/<书id>/default --cand <字组，如 己已巳>
+   guji text wenyi-batch prep <目录> --cells cells.json --book-text <book-text>/Book/v/k/0/<书id>/default --cand <字组，如 己已巳>   # 也可不给，cells.json 带 machine／ref 时按 cv wenyi.json 自动取组；候选外的字 gate 不放
    ```
    出 `blindA.txt`／`blindB.txt`（B 路打乱序，别用倒序：倒序时子代理会把理由对错编号，天夭实测 7 格串位）。每格前后各 25 字、待判格遮成「？」，不给机器首选、整理本字。
 5. **两路盲判**：两个 general-purpose 子会话（主线程直接开，子会话不能再开子会话），各只读自己一个文件、写 `outA.json`／`outB.json`；不联网、不看图、不看对方输出。每条 `{idx, char, conf, both, isname, why}`。
-6. **过闸**：`guji text wenyi-batch gate <目录> --cand <字组>` → `gate.json`。**只过很少是正常的**（己已巳 117 格只过 6 格：两路常「把握不高」或「两读皆通」）。核对 why 与上下文，串位的格重跑。
+6. **过闸**：`guji text wenyi-batch gate <目录>`（候选随格，不再传 --cand） → `gate.json`。**只过很少是正常的**（己已巳 117 格只过 6 格：两路常「把握不高」或「两读皆通」）。核对 why 与上下文，串位的格重跑。
 7. **演练再落**：`guji text wenyi-batch finish <目录> --batch <批> --subclass <书级子类，全唐文用 A> --model <名> --fetch`，看输出无误再加 `--apply`。它写 ctx_ruling（`--wenyi-2lu`）、放行格的 confirm（落 `decisions/pending`）、**全部格**的 `ai_notes`。
 8. **推库**：`GUJI_DATA_TOKEN=$GUJI_DATA_TOKEN_PROD guji db sync --dry-run --only <finish 末尾打印的文件>`，看 local_changes 有数、remote_changes 空，再去掉 `--dry-run`。**不带 `--only` 的整库 sync 会被权限拦**。需要 manager 含 d1dce16（空 ws 修复；旧版报「决定接口 400 ws 无效」，升版后重跑 `db sync --only …` 即可）。
 9. **读回**：重取 `/api/pending?book=<书id>&vol=<册>`，放行格不在 `cells`、`live.ai` 增加；再跑 `guji text rulings-hits`；复读抽查几格上下文；结果写进书仓 `经验/`。
@@ -41,7 +41,7 @@ description: 一小批待审格按文意判字（天夭、未末、日曰、己�
 | 整理本无字且 AI 字≠机器首选 | 不放（ref_gap 推翻例外，见 judge） |
 | 己已巳、千干于、予子于，中置信 | 可放（`mid_relax`，官方提示词重判 4 次同字） |
 | 异义字对、混用字的大批待审格 | 不逐批两路，改三路多数票：[near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md) |
-| 参校缺字格（R01／R02）开放填字 | `prep` 不给 `--cand`；`gate` **必加 `--require-machine`**，细节见 references |
+| 参校缺字格（R01／R02）、字形库缺字等不在登记形近组的格 | **不交 AI 判**（12-19 Sheldon 令：AI 只在形近组里选，开放填字停用）；`prep` 无候选的格自动跳过，留网站人审 |
 | 有人裁的格、已放行的格 | 不动 |
 | 事后发现放错 | `ruling_void --kind confirm --batch <批>`（先 `--dry-run`，不带 `--sync`） |
 

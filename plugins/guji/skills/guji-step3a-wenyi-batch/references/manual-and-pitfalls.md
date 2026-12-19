@@ -20,7 +20,9 @@
 - 重跑 `finish` 前清掉上次的 confirm 与 rulings 文件、notes 截回原行数（见主手册坑）。
 - 选格：从 `/api/pending` 取 `grp=='jys'` 且 `pending_reason=='hard_pair'` 的格，机器首选取 `lib_top[0].c`。
 
-## 参校缺字格（R01 ref_lacuna／R02 ref_absent）：开放填字（QTW 12-14 试跑，744 格）
+## 参校缺字格（R01 ref_lacuna／R02 ref_absent）：开放填字（QTW 12-14 试跑，744 格；已作废）
+
+**【12-19 作废】开放填字已停用**：Sheldon 令 AI 判字只在登记的形近组里选，不让 AI 自己认字；`prep` 无候选的格会被跳过（不判、留网站人审）。下面是 12-14 的历史试跑记录，仅供参考，不要再照做。
 
 - 没有固定字组：`prep` 不给 `--cand`＝开放填字（只依文意填一个字）。`cells.json` 要带 `machine`（机器首选，取自产物 `book_cells(...).char`），`cell` 写页:列:格也行（命令会补册前缀）。
 - 两路各 90 格左右一块分给子会话（744 格＝9 块×2 路，18 个子会话约 3 分钟）；子会话偶尔漏几条，合并后缺 idx 的格按未判处理。
