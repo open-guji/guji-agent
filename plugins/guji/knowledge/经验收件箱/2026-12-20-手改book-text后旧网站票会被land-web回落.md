@@ -1,6 +1,6 @@
 ---
 step: 4a
-applies_to: guji-manager land-web；史記 988g3f0wsu
+applies_to: all
 updated: 2026-12-20
 source: 史記 book-text PR 645 / commit 8c8531a7 / PR 651
 ---
