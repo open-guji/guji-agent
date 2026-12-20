@@ -12,3 +12,7 @@ status: 待提炼
 4. **公文書館全分辨率取图**：IIIF `full/max` 只给半分辨率（3000×2100）；全分辨率 JPEG2000 走 `POST /contentDownload/<item>?type=imageJp2`（表单 `cid=da12/C…` 取自 IIIF 清单图片路径，匿名可用，每次 ≤100 页，返回 zip）。img2pdf 嵌 6000×4200 JP2 极慢，自写 PDF 写入器（`/JPXDecode` 直接嵌入）几秒一册且逐字节确定。云端出口被 Wikimedia 全局封禁（读偶尔通、写不了），Commons 上传必须在用户机用 pywikibot；云端登记 Commons 册用 `source commons --djvu <本地PDF> --commons-json <手拼 imageinfo>`，`--src-sizes` 与 `--ws --book` 缺一不可。
 5. **任务库执行机没装 Paddle**：自由版式整链交单（`--pipeline guji_default@free`）在执行机报「本机缺依赖，拒跑：没装 paddleocr」（字贯 12-20 两单）。目前只能在云端沙箱分步跑。
 6. **无参校本、本书字形库空时，`context` 和 `group_flow` 通道成批错放**：字贯两册抽 context 放行 80 格错约 22 格（叶→卟、月→丌、民→氐、二→三、框线→丁/一），group_flow 抽 80 格错十来格（于↔子、入→八、横线→一）。`decide_gate` 每页报 `unanchored_ref_admit` 就是这个信号，别当噪音。做法：册配置 `page_kinds.no_ref` 覆盖全册，`seed_admit.no_ref_params` 加 `use_context: false, group_flow: []`，放行降到只剩 ○，靠 AI 预判＋快审冷启动字形库。
+7. **AI 预判按库首选字归组时，首选是生僻字会被顺着认**：字贯「于」在康熙库里首选「亍」，AI 两轮都说 ok，28 格「于」以「亍」入库，接着 match_solo 把更多「于」放成「亍」。归组键是生僻字（不在常用 3500 字里）的组，要么不给首选直接问「这是什么字」，要么与形近常用字并列让 AI 二选一。补救：对这些格写一条 AI 级 confirm 新字，`glyphdb_admit` 会改标（报 `updated`）。
+8. **单横类字（一、二、丁）机器放行要带上下文复核**：字贯两册 match_solo/iron 放行的 一/丁 505 格，AI 看整列（同列前后各 4 格、1 倍原图、红框）判 18% 不是字：三/二/其他字的上一横被切成单格、书名线、框线。单格紧框图看不出来，必须看列。
+9. **无金标需要时不出人审页**：AI 拿不准的单字格不新出 artifact，先 AI 带上下文再判一轮（level=ai），剩下的留网站待审；只有针对特定问题做金标才出页（用户 12-15 规矩）。字贯第三轮 726 格 AI 有把握 630（抽 40 错 1–2），只剩约 100 格留待审。
+10. **`review-pages char ingest --level ai` 入的刻例，库里来路记成 human**：之后 `glyph-db ai-audit` 把它当人裁来路，AI 级只能「撤库保留字」且要求最后一条人裁是这个字，常常撤不了。AI 入库前要更严（抽查、排除生僻首选、看上下文）。
