@@ -6,7 +6,7 @@
 
 0. 本仓分三部分：**文本化**（`plugins/guji`）、**目录整理**（`plugins/guji-catalog`）、**实体整理**（`plugins/guji-entity`）。先读 [docs/结构设计.md](docs/结构设计.md) 判断归哪一部分，再读该部分的 overview skill；共守的约定在 [docs/共用约定.md](docs/共用约定.md)，部分之间的交接在 `docs/接口/`。下面的 1–3 是文本化部分的读法。
 1. [plugins/guji/knowledge/主流程.md](plugins/guji/knowledge/主流程.md)（五步总图，点进各步 `主流程.md`，特殊情况从那里按症状进 `特殊情况/`）和 [总则.md](plugins/guji/knowledge/总则.md)（跨步规矩唯一真源，冲突以它为准）；索引与页面约定见 [knowledge/README.md](plugins/guji/knowledge/README.md)。
-2. 做具体流程时读 `plugins/guji/skills/` 下对应的 `SKILL.md`：`guji-overview`（总览路由）、`guji-new-book`（开新书）、`guji-iterate`（迭代降人审）。
+2. 做具体流程时读 `plugins/guji/skills/` 下对应的 `SKILL.md`：`guji-overview`（总览路由）、`guji-new-book`（开新书）、`guji-iterate`（迭代降人审）、`guji-scada`（全厂监控数据、遥测报警与缺陷工单查询/更新）。
 3. 规格、命令参数以 guji-manager 仓（open-guji/guji-manager）的 `doc/`、`wiki/` 为准，经验页只链回去，不抄。
 
 ## 怎么写回经验

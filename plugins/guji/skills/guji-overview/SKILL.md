@@ -57,6 +57,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 某个待审原因怎么处理 | `guji_pending_reason` |
 | 装的是哪版 manager、装没装好、cv 能不能用（开工先调；末尾有「落后于最新正式版」就先升） | `guji_runtime_status` |
 | 线上现状：各册进度与版本、产物包和现行 main、待审、任务 | `guji_api_read` |
+| 全厂监控、深度遥测、四引擎异常与缺陷工单（查数据、查字段定义、触发刷新、更新工单） | `guji-scada` skill |
 
 各 skill 里引用的 `doc/`、`wiki/` 路径按 manager 的小步号版本（PR 1371／1372）写成。插件所装的版本若还没带这次改名，路径会查不到：改用 `guji_doc_search` 按关键词找，并告诉用户锁文件该升了。
 
