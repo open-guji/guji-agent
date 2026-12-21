@@ -18,7 +18,7 @@ SCADA 支持**云端只读快照**与**本机服务**两种入口（地址与密
 | **云端快照（首选，0 D1 读）** | `SCADA_BASE_URL`（见 `ai-team` 环境说明） | `Authorization: Bearer $SCADA_ACCESS_KEY` + 非默认 `User-Agent`（如 `guji-scada-cli/1.0`，避免被 WAF 拦截 403） | 任意云端/本机会话查最新数据、报警、工单、触发刷新 |
 | **本机控制台** | `http://127.0.0.1:8765` | 无需密钥 | 需要直接调用写接口（改工单状态、确认/搁置报警、本地重算） |
 
-> 找不到 `SCADA_BASE_URL` 或 `SCADA_ACCESS_KEY` 时，向用户确认或按 `ai-team` 环境变量规范获取，不要让用户把明文密钥贴进聊天或提交进任何仓库。
+> **密钥与地址取法**：云端登录令牌（`SCADA_ACCESS_KEY`）已存入 `guji-dev-secret`（`secrets.env.age`），各会话可按常规方式用 `age` + `SECRETS_AGE_KEY` 在**内存中解密读取**，也可从当前环境变量直接读取；**严禁打印明文、贴进聊天或提交进任何仓库**。找不到 `SCADA_BASE_URL` 时见 `ai-team` 环境说明。
 
 ---
 
