@@ -79,6 +79,9 @@ def cmd_scan(a):
                 continue
             for c in d.get("cells", []):                  # found:false 的册没有 cells
                 stat["待审总数"] += 1
+                if c.get("u") is None:                    # 没盖 u 的格（册没做 uid advance／anchor-fill）写不了事件，先跳过并点名
+                    stat[f"无 u（跳过，册 {vol}）"] += 1
+                    continue
                 r = c.get("pending_reason") or "?"
                 g = c.get("grp")
                 g = g.get("id") if isinstance(g, dict) else g
@@ -143,6 +146,10 @@ def cmd_prep(a):
         r = subprocess.run(["guji", "text", "wenyi-batch", "prep", str(d / "run" / sub), "--cells", str(d / f"cells_{sub}.json"),
                             "--book-text", a.book_text, "--cand", cand[g]], capture_output=True, text=True)
         print(g, cand[g], (r.stdout.strip().splitlines() or [r.stderr.strip()[:80]])[-1][:50])
+        if not (d / "run" / sub / "blindA.txt").exists():       # 本组的格全在 book-text 缺的册里：没材料，跳过（留待审）
+            print(f"  跳过 {g}：没出 blindA（book-text 缺这些册的 char.json）")
+            cand.pop(g, None)
+            continue
         L = (d / "run" / sub / "blindA.txt").read_text(encoding="utf-8").split("\n")
         head = [x for x in L if not x[:1].isdigit()]
         body = [x for x in L if x[:1].isdigit()]
