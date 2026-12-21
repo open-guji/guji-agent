@@ -1,0 +1,16 @@
+---
+name: 现行包与book-text不一致-对账与自动换包
+description: ★main 包没落进 book-text（框停在旧包）的成因、swap main-audit 用法、标 main 后自动换包、land-web 旧包单票不落
+---
+# 现行 main 包没落进 book-text（12-20 史記 30 册，12-21 根治）
+
+- **事故**：史記 30 册 11-30 标了新 main 包（重切第 2 页，2:7:9/10/11 切成 第/十/六），但 book-text 的 30.cord.json 一直是旧包的框（producers.cv.rev 42989a9b 那版）。12-05 旧单（截断图）上的 seg_defect=第 票 12-20 被 land-web 落成「第」，篇题成了「第第六」。
+- **成因**：`promote`（标 main）后钩子 `online_lists.follow_main` 只做 `guji land --apply`（对账网站条目、推库、发站），**不碰 book-text 的 cord**；写 book-text 要 `GUJI_AUTO_LAND_TEXT=1`，且那条只改字、不换框；册挂标点／实体层时换框要走 `guji swap book-text`（按格级对照表挪标点专名），从来没人自动跑。史記各册都挂层，11-30 后没人手动 swap；12-20 别的会话只换了 01/04/18/34/37/42。
+- **查法（只读）**：`guji swap main-audit -w <工作区> --book-text <检出> --text-id <书ID> --books 01-42`。逐页比 book-text cord 每页 `producers.cv.products_sha`（border_detect／row_segment／cell_shrink）与 ★main 包同页文件的 sha256；列不一致册、页、页上格数，写 `<工作区>/reports/_main_audit.tsv`。退出码 1＝有不一致。sha 不同＝这页的框与包不是同一份（不一定格号变）；格号变了的格数看 `guji land <册> --text` 报的「格号与 book-text 不同 N 格」。
+- **修法**：`guji land <册> -w . --text-id <书ID> --book-text <检出> --text --no-pull`（只读，出 `reports/<册>/_land/export`）→ `guji swap book-text --books <册> -w . --book-text <检出> --text-id <书ID> --export reports/<册>/_land/export --provenance GUJI-xxx --push`。一条命令版：`guji swap main-audit … --fix-text`（0.x 册自动做，1.x 只报）。
+- **自动化（manager dev 4df93b0）**：标 main 后钩子 land 对账完，自动核 book-text 与 main 包是否同一切分，不同就换包推 dev（`GUJI_AUTO_SWAP_TEXT=0` 关；1.x 不自动）；条目已对到 main 的册也照核。换不了的（守卫停、1.x）写 `reports/<册>/_land/text_gap.json`、打 ⚠、follow_main 退出码 5。
+- **land-web 守卫（同版）**：①票的 u 已在身份账退役（into／gone，不在现行 map）→ 不落、转人审；②切分档（cut／jiazhu／main）票所见格号≠book-text 现行该 u 的格号 → 不落。字档（char）按 u 认格，同框改号不拦。理由进 `留给collect.tsv`。
+- **换包守卫两处放宽（booktext.py）**：①受保护的人裁格被判「删」，但相邻旧格（同页同列行号±1）改号成的新格正是这个人裁字（重切把字的框挪到邻格位置，史記 30:2:7:10「十」）→ 人裁跟字走，不报账不平；②after 标点的校验字在旧格号上变成「新增」格（旧框挪到邻格号）→ 标点锚不变、u 刷成新增格（30:2:7:11 六后的断段）。
+- **仍会拦、要人看**：人裁字与新包字冲突（如殿本以外 史記 04：10:2:18a/19a 人裁「垣」、新包 unk「无法识别」）——保人裁还是跟新包是书线的判断，swap 停在 guard-stop，不替人定。
+- **注意**：重切后身份账里旧 u 退役（30 册 u70 into u69），按旧 u 写的人裁事件不再绑活格；活格要保护就对新 u 补人裁。手改 book-text 的格必须同时写覆盖人裁（见 手改格与旧网站票回落-land-web守卫）。
+- 建议：每日全量档后跑一次 main-audit（只读，几分钟一书，取包 steps 只取三步），有不一致就 `--fix-text`。
