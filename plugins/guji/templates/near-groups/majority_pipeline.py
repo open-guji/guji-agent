@@ -37,7 +37,7 @@ from pathlib import Path
 API = "https://www.openguji.com/api/pending?book={book}&vol={vol}"
 #: 这些待审原因不是形近字问题（切分、缺字、符号、乱码、复查），不挑
 SKIP_REASONS = ("seg_", "symbol_cell", "garble_gate", "manual_cells_remapped", "recheck", "ref_lacuna", "lib_missing",
-                "occluded_no_ref")
+                "occluded_no_ref", "variant_tie")
 
 
 def _vols(spec: str, width: int) -> list[str]:
