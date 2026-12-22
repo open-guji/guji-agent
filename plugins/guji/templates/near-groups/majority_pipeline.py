@@ -196,6 +196,9 @@ def cmd_agg(a):
             if any(x.get("isname") for x in t):
                 stat["有一路判人名地名（不写，留人审）"] += 1
                 continue
+            if sum(1 for ch in (c.get("L", "") + c.get("R", "")) if ch not in "□〓▣") < 4:      # 空上下文不投票不放（QTW 12-22，086:21:9:4a）
+                stat["上下文为空或太少（不放，退回待审）"] += 1
+                continue
             rows.append({"book": c["vol"], "cell": c["cell"], "u": c["u"], "group": g,
                          "machine": c.get("machine") or "", "ref": c.get("ref") or "", "cand": c.get("cand") or "",   # majority.plan 核看图读法／刻形字对要用（12-22 GM3）
                          "trials": [{"char": x["char"], "conf": x["conf"]} for x in t],
