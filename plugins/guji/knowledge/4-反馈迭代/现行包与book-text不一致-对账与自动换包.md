@@ -16,3 +16,4 @@ description: ★main 包没落进 book-text（框停在旧包）的成因、swap
 - 建议：每日全量档后跑一次 main-audit（只读，几分钟一书，取包 steps 只取三步），有不一致就 `--fix-text`。
 - **码位归一与换包：比日期定去留（2026-12-22，QTW 与总管定）**：换包／收单写字时按书的 `config/codepoints.yaml` 归一（`guji_manager/codepoint_canon.canon_release`），但人裁字与口径比日期——人裁**晚于**该口径的码位页确认的，不动；**早于**口径的，随口径走。例：全唐文「陰→隂」第五张码位页 11-05 点「统一」，11-13 之后逐格点的人裁「陰」保留。拆判字组（cv `groups.registry.SHAPE_GROUPS`，如 侯候𠉀𠋫俟）和「暂不归一」清单（`tools/dianjiao/canon_hold/暂不归一.tsv`）里的对一律原样。cv 读不到时必须报错、不归一，不得静默当不豁免（12-22 候→𠋫 事故）。
 - **book-text 的 u 比账多（手改/退回后补账，2026-12-22）**：退回换包或手补格新编的 u 若不在中心库 `feedback/uid/<册>.jsonl`，`uid advance` 不会登（产物 cells_sha 没变＝skipped；`--force` 会另发新号、不按 book-text 认领，还会拆页内别的格）。用 `guji uid adopt-book-text`（manager dev 5ab34c4）把 book-text 已发的号认领进账，写后核：账 u 最大值 ≥ book-text 的 u_max、u_retired 都有 lineage、lost=0。后汉书 01 退回（a951b261a5）即这样补的。
+- **恢复换包的条件（2026-12-22）**：全书换包暂缓（`GUJI_SWAP_HOLD` 缺省 `*`）。v0.8.76 只带换包删格硬拦，不含换包归一（canon）。恢复条件三样齐备：带 canon 的 manager 版本发出、干跑通过、CV0 点头。
