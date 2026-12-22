@@ -141,10 +141,18 @@ def cmd_prep(a):
         cand[g] = "".join(s)
         sub = g.replace(":", "_")
         (d / "run" / sub).mkdir(parents=True, exist_ok=True)
-        rows = [{k: v for k, v in x.items() if k not in ("lt", "pair", "src", "group")} for x in lst]
+        # 候选一格一份，只给本格自己的字对（GM3 12-22：全唐文 093 祇祗放揚——整组并集当候选，投票者可越出本格字对）
+        def _own(x):
+            own: list[str] = []
+            for ch in (x.get("pair") or "") or x["lt"][:4] + [x["ref"]]:
+                if ch and ch not in own and (not chars or ch in chars):
+                    own.append(ch)
+            return "".join(own[:3])
+        rows = [{k: v for k, v in x.items() if k not in ("lt", "pair", "src", "group")} | {"cand": _own(x)} for x in lst]
+        rows = [r for r in rows if len(r["cand"]) >= 2]
         (d / f"cells_{sub}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
         r = subprocess.run(["guji", "text", "wenyi-batch", "prep", str(d / "run" / sub), "--cells", str(d / f"cells_{sub}.json"),
-                            "--book-text", a.book_text, "--cand", cand[g]], capture_output=True, text=True)
+                            "--book-text", a.book_text, "--cand", ""], capture_output=True, text=True)
         print(g, cand[g], (r.stdout.strip().splitlines() or [r.stderr.strip()[:80]])[-1][:50])
         if not (d / "run" / sub / "blindA.txt").exists():       # 本组的格全在 book-text 缺的册里：没材料，跳过（留待审）
             print(f"  跳过 {g}：没出 blindA（book-text 缺这些册的 char.json）")
