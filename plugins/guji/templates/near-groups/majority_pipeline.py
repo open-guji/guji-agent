@@ -182,6 +182,7 @@ def cmd_agg(a):
                 stat["有一路判人名地名（不写，留人审）"] += 1
                 continue
             rows.append({"book": c["vol"], "cell": c["cell"], "u": c["u"], "group": g,
+                         "machine": c.get("machine") or "", "ref": c.get("ref") or "", "cand": c.get("cand") or "",   # majority.plan 核看图读法／刻形字对要用（12-22 GM3）
                          "trials": [{"char": x["char"], "conf": x["conf"]} for x in t],
                          "ctx": {"left": c["L"][-6:], "right": c["R"][:6]}})
     (d / "majority_in.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
