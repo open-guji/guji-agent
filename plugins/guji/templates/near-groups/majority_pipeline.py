@@ -88,6 +88,13 @@ def cmd_scan(a):
                 lt = _lib_top(c)
                 rec = {"vol": vol, "cell": f"{vol}:{c['cell']}", "u": c["u"], "machine": lt[0] if lt else "", "ref": c.get("refc") or "",
                        "cur": "", "reason": r, "ai": "", "lt": lt}
+                # 真实卡片：网站把 variant_tie 归进 variant_pair、iron_near_pair 归进 near_form_guard，原码不在 pending_reason 里；
+                # 靠卡片上的 variant_tie／iron_near_pair 键（evidence 标记）识别，命中不送判（near_form_guard 整类不拦）
+                _ev = c.get("evidence") if isinstance(c.get("evidence"), dict) else {}
+                _flag = next((k for k in ("variant_tie", "iron_near_pair") if c.get(k) or _ev.get(k) or r.startswith(k)), "")
+                if _flag:
+                    stat[f"带{_flag}标记（硬拦，不送判）"] += 1
+                    continue
                 if g:
                     if r.startswith(SKIP_REASONS):
                         stat[f"带组但原因是{r}（不挑）"] += 1
