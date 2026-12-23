@@ -32,6 +32,18 @@ free 版式的序跋凡例类卷首页：有的页列间刻了竖界栏，有的
 - **看了 C 的结果再修的列（给 box 收空列、第三看再钉）只算「这一册现状」，不算准确率**：准确率只认修前数，也不能外推到别的册。box 后变空的列要看原图确认真没有正文字才不计，确认一列记一列。C 和产物不一致、怀疑 C 标错的列，由没参与 A、B、C 的另一路看图来定（只给原图、问中性问题），定之前按不符算，单列报。
 - 下一册起先定标准再标，验收集标完不再动。
 
+## 4. free 钉子不能拿 grid 链重放，也不要补 geom
+
+- free 版式的整列钉，和 grid 版式的整列钉放在同一个分片 `char-segmentation/manual-cells` 里，靠 `expected.layout: free` 区分。free 钉的 y 是**页面 y**，x 只写 `0/1` 占位。只有 free 链的 cell_cut（开 `col_pins`）会读它。
+- 如果拿 grid 链（column_warp→row_segment）重放 free 版式的册，row_segment 也会把 free 钉当成列图坐标的钉吃进去。cv v0.12.19 的 `resolved_manual_cells` 没按 layout 过滤：
+  - 缺省 `manual_nogeom: refuse` 时，所有有钉的页都会被拒；
+  - 开 `allow` 时，y 超出列图的页在 cell_shrink 报「字框反框」，其余有钉的页**不报错**，切出来却是约 20px 宽的窄条，整列都是错的。
+- 字貫册1（12-23）：CV0 用 grid 重放，23 个有钉页里 8 页报反框（8、12、20、22、30、31、32、34），另外 15 页悄悄切坏。本机用 `--override '{"layout":"grid"}'` 复现了 4、8 两页。按册 yaml 走 free 链，这几页都不报错。
+- 做法：
+  - 重放、回放都按册 yaml 的 layout 走链，free 版式的册不进 grid 重放。
+  - **不要给 free 钉补 `column_basis.geom`**：free 钉本来就不在列图坐标系里，补了也不对。
+  - 看到 free 版式的册报「钉子没记列图几何底」或「反框」，先查是不是走错了链。
+
 ## 相关
 
 - [切分复核钉子与重切](切分复核钉子与重切.md)
