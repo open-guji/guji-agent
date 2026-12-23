@@ -1,4 +1,8 @@
 ---
+step: 1, 2b
+applies_to: 0.8.x
+updated: 2026-12-20
+source: 字贯（内閣文庫経048-0003）开书
 date: 2026-12-20
 from: 字贯（993dm79nup，内閣文庫経048-0003）开书
 status: 待提炼
