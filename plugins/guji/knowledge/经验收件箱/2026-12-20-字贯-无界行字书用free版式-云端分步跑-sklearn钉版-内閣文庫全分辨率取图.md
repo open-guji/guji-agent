@@ -1,5 +1,5 @@
 ---
-step: 1, 2b
+step: 1b, 2b
 applies_to: 0.8.x
 updated: 2026-12-20
 source: 字贯（内閣文庫経048-0003）开书
