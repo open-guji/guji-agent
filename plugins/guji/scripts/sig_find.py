@@ -36,13 +36,15 @@ def page_windows(img, bd, n=34):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--ws', default='.'); ap.add_argument('--vol', required=True); ap.add_argument('--products', required=True)
-    ap.add_argument('--pages', default='1-400')
+    ap.add_argument('--pages', default=None, help='起-止页，缺省查 border_detect 目录里实有的全部页')
     a = ap.parse_args()
-    lo, _, hi = a.pages.partition('-'); lo = int(lo); hi = int(hi or lo)
     d = f'{a.products}/{a.vol}/border_detect' if os.path.isdir(f'{a.products}/{a.vol}') else f'{a.products}/border_detect'
-    for pg in range(lo, hi + 1):
+    pages = sorted(int(x[1:-5]) for x in os.listdir(d) if x.startswith('p') and x.endswith('.json') and x[1:-5].isdigit())
+    if a.pages:
+        lo, _, hi = a.pages.partition('-'); lo = int(lo); hi = int(hi or lo)
+        pages = [p for p in pages if lo <= p <= hi]
+    for pg in pages:
         f = f'{d}/p{pg:04d}.json'
-        if not os.path.exists(f): continue
         r = page_windows(f'{a.ws}/data_full/{a.vol}/{pg}.png', json.load(open(f)))
         if not r: continue
         ink = [i for i, _ in r]
