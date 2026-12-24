@@ -18,10 +18,19 @@ GM4 12-06 研究：live 待审里有近一半在「页内待审≥5 格」的页
   ref_ocr_diff／ref_gap／ref_lacuna／ref_final_diff 占 ≥50% → 1d 整页对位／参校本版次是否错开
   其余混合                                              → 逐格，但先抽样看图确认成因
 """
-import argparse, collections, csv, json, re, time, urllib.request
+import argparse, collections, csv, json, os, re, sys, time, urllib.request
 from pathlib import Path
 
-API = "https://www.openguji.com/api/pending?book={b}&vol={v}"
+API = "https://data.open-guji.com/v1/web/pending-doc?book={b}&vol={v}"
+
+def _req(url, name="pending_page_scan"):
+    """待审改读 Worker（Web 12-24）：不再打网站 /api/pending；要只读令牌与来源头。同一章别循环反复读，没有缓存。"""
+    tok = os.environ.get("GUJI_DATA_TOKEN_READ")
+    if not tok:
+        sys.exit("需要 GUJI_DATA_TOKEN_READ（只读令牌，先 eval 密钥导出）；待审改读 Worker /v1/web/pending-doc")
+    return urllib.request.Request(url, headers={"Authorization": "Bearer " + tok, "x-guji-src": os.environ.get("GUJI_ACTOR", "GM4") + "/" + name,
+                                                 "User-Agent": "guji-agent-" + name})
+
 SEG = {"seg_defect", "seg_page_unaligned", "seg_col_unaligned", "col_width_out_of_band", "anchor_miss", "manual_cells_remapped"}
 LIB = {"lib_unrecognized", "garble_gate"}
 REF = {"ref_ocr_diff", "ref_gap", "ref_lacuna", "ref_final_diff"}
@@ -41,7 +50,7 @@ def fetch_book(book, cache: Path, refresh=False):
                 d = {}
                 for _ in range(4):
                     try:
-                        d = json.load(urllib.request.urlopen(API.format(b=book, v=vol), timeout=30))
+                        d = json.load(urllib.request.urlopen(_req(API.format(b=book, v=vol)), timeout=30))
                     except Exception as e:
                         d = {"err": str(e)}
                     if "cells" in d or d.get("found") is False:

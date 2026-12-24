@@ -5,7 +5,7 @@
 `python -m guji_manager.feedback.majority`。本脚本管前后：
 
   scan  <书id> --vols 1-120 --vol-width 3 --cv <cv 仓> --out <目录>
-        取现网 /api/pending（无需令牌），把「该走文意」的格挑出来写 <目录>/cells.json 并打印分类统计。
+        取 Worker /v1/web/pending-doc（要 GUJI_DATA_TOKEN_READ，12-24 起不再打网站 /api/pending），把「该走文意」的格挑出来写 <目录>/cells.json 并打印分类统计。
         两类格：①页面带 grp（待审原因 group_*）；②**不带 grp 但库首位与整理本字（或库第二位）同在 v2 登记表一个异义组里**
         （待审原因是 near_form_guard／ref_ocr_diff／lib_sparse_dissent／variant_pair…，看板统计不到，必须反查）。
         异体型（type=variant）的组不挑——它们走归一字事件或留待审；切分类、缺字、符号、乱码等原因也不挑。
@@ -34,7 +34,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-API = "https://www.openguji.com/api/pending?book={book}&vol={vol}"
+API = "https://data.open-guji.com/v1/web/pending-doc?book={book}&vol={vol}"
 #: 这些待审原因不是形近字问题（切分、缺字、符号、乱码、复查），不挑
 SKIP_REASONS = ("seg_", "symbol_cell", "garble_gate", "manual_cells_remapped", "recheck", "ref_lacuna", "lib_missing",
                 "occluded_no_ref", "variant_tie", "iron_near_pair")
@@ -50,7 +50,8 @@ def _vols(spec: str, width: int) -> list[str]:
 
 def _fetch(book: str, vol: str):
     for _ in range(3):
-        r = subprocess.run(["curl", "-s", "--max-time", "120", API.format(book=book, vol=vol)], capture_output=True, text=True)
+        r = subprocess.run(["curl", "-s", "--max-time", "120", "-A", "guji-agent-majority_pipeline", "-H", "Authorization: Bearer " + os.environ["GUJI_DATA_TOKEN_READ"],
+                            "-H", "x-guji-src: " + os.environ.get("GUJI_ACTOR", "GM4") + "/majority_pipeline", API.format(book=book, vol=vol)], capture_output=True, text=True)
         try:
             return vol, json.loads(r.stdout)
         except Exception:

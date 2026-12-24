@@ -4,7 +4,7 @@
     python near_group_status.py --cv ~/open-guji-cv --book 995ejelvk0 --name 全唐文 --out-dir /tmp/status
 
 数据：
-- 待审格：公开接口 https://www.openguji.com/api/pending?book=<书>&vol=<册>（无需令牌；含 grp、pending_reason、ai 说明）
+- 待审格：Worker 接口 https://data.open-guji.com/v1/web/pending-doc?book=<书>&vol=<册>（要只读令牌与 x-guji-src；12-24 起不再打网站 /api/pending；含 grp、pending_reason、ai 说明）
 - 已定格：中心库 text_decision（level＝human／ai／machine／reader 的 confirm，按终字落进哪个组的字统计；令牌 GUJI_DATA_TOKEN_READ，不打印）
 - 组：cv config/near_groups/v2.json（组、类型、归一字）＋wenyi.json（混用字组）
 云端：SSL_CERT_FILE=~/.ccr/ca-bundle.crt；一律用 curl（python urllib 会被拦）。
@@ -61,7 +61,8 @@ def main():
 
     def fetch(v):
         try:
-            return v, curl_json(f"https://www.openguji.com/api/pending?book={a.book}&vol={v}")
+            return v, curl_json(f"https://data.open-guji.com/v1/web/pending-doc?book={a.book}&vol={v}",
+                             headers={"Authorization": "Bearer " + os.environ["GUJI_DATA_TOKEN_READ"], "x-guji-src": os.environ.get("GUJI_ACTOR", "GM4") + "/near_group_status", "User-Agent": "guji-agent-near_group_status"})
         except Exception as e:
             return v, {"error": str(e)}
     open_by = collections.defaultdict(lambda: collections.Counter())

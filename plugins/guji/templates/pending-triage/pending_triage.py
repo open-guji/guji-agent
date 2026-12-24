@@ -20,10 +20,19 @@
   S 单格切分   切分类、不在成片页：单格钉或 recut-precheck 后重跑
   H 人看图     其余（参校这里没字、裁定冲突、机器改字、退回重审、无参校遮挡等）
 """
-import argparse, collections, csv, html, json, re, time, urllib.request
+import argparse, collections, csv, html, json, os, re, sys, time, urllib.request
 from pathlib import Path
 
-API = "https://www.openguji.com/api/pending?book={b}&vol={v}"
+API = "https://data.open-guji.com/v1/web/pending-doc?book={b}&vol={v}"
+
+def _req(url, name="pending_triage"):
+    """待审改读 Worker（Web 12-24）：不再打网站 /api/pending；要只读令牌与来源头。同一章别循环反复读，没有缓存。"""
+    tok = os.environ.get("GUJI_DATA_TOKEN_READ")
+    if not tok:
+        sys.exit("需要 GUJI_DATA_TOKEN_READ（只读令牌，先 eval 密钥导出）；待审改读 Worker /v1/web/pending-doc")
+    return urllib.request.Request(url, headers={"Authorization": "Bearer " + tok, "x-guji-src": os.environ.get("GUJI_ACTOR", "GM4") + "/" + name,
+                                                 "User-Agent": "guji-agent-" + name})
+
 SITE = "https://www.openguji.com/proofing/{b}/{v}"
 NEAR = {"group_abstain", "group_conflict", "group_demoted", "group_ref_dissent", "group_unconfirmed", "group_weak",
         "group_form_open", "hard_pair", "near_form_guard", "variant_pair", "variant_form_open"}
@@ -45,7 +54,7 @@ def fetch_book(book, cache: Path, refresh=False):
             else:
                 for _ in range(4):
                     try:
-                        d = json.load(urllib.request.urlopen(API.format(b=book, v=vol), timeout=30))
+                        d = json.load(urllib.request.urlopen(_req(API.format(b=book, v=vol)), timeout=30))
                     except Exception as e:
                         d = {"err": str(e)}
                     if "cells" in d or d.get("found") is False:
