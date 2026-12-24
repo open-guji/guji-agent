@@ -124,7 +124,7 @@ function renderStatus(){
   const todo=G.filter(g=>!judged(g)),bad=G.filter(g=>judged(g)&&!savedOK(g));
   if(!todo.length&&!bad.length){sb.className="alldone";sb.textContent="全部 "+G.length+" 张卡都已判完并存好，可以关页了。";return}
   sb.className="";
-  const li=(arr)=>{for(const g of arr){const a=mk("a",null,"第"+g.cluster_no+"簇（"+g.book+"）");a.href="#c_"+g.gid;sb.append(a)}};
+  const li=(arr)=>{for(const g of arr){const a=mk("a",null,g.forms.join("／")+" 第"+g.cluster_no+"簇（"+g.book+"）");a.href="#c_"+g.gid;sb.append(a)}};
   if(bad.length){sb.append(mk("b",null,"这些卡还没存好（请等一下，别关页）："));li(bad);sb.append(mk("br"))}
   if(todo.length){sb.append(mk("b",null,"还没判的卡 "+todo.length+" 张："));li(todo)}
 }
