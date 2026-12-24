@@ -94,6 +94,7 @@ def main():
     ap.add_argument("--max", type=int, default=40)
     ap.add_argument("--note", default="")
     ap.add_argument("--big", type=int, default=0)
+    ap.add_argument("--skip-align", action="store_true", help="跳过 u+书文现址框对位核（须在交页说明里写明为什么）")
     ap.add_argument("--exclude", action="append", default=[], help="人裁名单 TSV（有 册/ws 与 u 列，或 key 列）；名单里的格不进页，不进簇（不要用 ctrl 列做过滤：ctrl 是混进簇的对照格）")
     a = ap.parse_args()
     table = pathlib.Path(a.table)
@@ -104,6 +105,12 @@ def main():
     no_u = [r["key"] for r in rows if not r["u"].strip()]
     if no_u:
         sys.exit(f"{len(no_u)} 格没有 u，先补 u 再出页：{no_u[:5]}")
+    if not a.skip_align:
+        import align_check
+        cnt, bad, fix = align_check.check(rows)
+        print(f"对位核：{dict(cnt)}", file=sys.stderr)
+        if bad:
+            sys.exit(f"对位核有 {len(bad)} 格不过，先修再出页（取框一律以书文现址框为准）：{bad[:8]}")
     excl_u, excl_k = set(), set()
     for ex in a.exclude:
         for er in csv.DictReader(open(ex, encoding="utf-8-sig"), delimiter="\t"):
