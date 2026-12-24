@@ -107,7 +107,7 @@ def overlay(img_path, col, ys, off, out_png):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--ws', default='.'); ap.add_argument('--vol', required=True)
-    ap.add_argument('--products', required=True); ap.add_argument('--target', action='append', default=[], help='页:列')
+    ap.add_argument('--products', required=True); ap.add_argument('--target', action='append', default=[], help='页:列[:lam]；lam 是格高先验权重，缺省0.35，界线切进字时单列加大到2.0（会整列移位，用后必看图）')
     ap.add_argument('--out', required=True); ap.add_argument('--n', type=int, default=34)
     ap.add_argument('--why', default='卷末署名列34字并字，按墨块切点整列钉')
     ap.add_argument('--scan', help='页码列表如 1-168 或 51,67：在 --products 里扫这些页的所有列，只打印像署名列的（不出钉）')
@@ -129,19 +129,20 @@ def main():
                 if ok: print(f'候选 {a.vol}:{pg}:{c["col"]} 格数 {len(c["cells"])} 得分 {sc}')
         return
     for t in a.target:
-        pg, cn = map(int, t.split(':'))
+        tp = t.split(':'); pg, cn = int(tp[0]), int(tp[1]); lam = float(tp[2]) if len(tp) > 2 else 0.35
         rs = json.load(open(f'{a.products}/{a.vol}/row_segment/p{pg:04d}.json')) if os.path.isdir(f'{a.products}/{a.vol}') \
             else json.load(open(f'{a.products}/row_segment/p{pg:04d}.json'))
         col = next(c for c in rs['cells']['columns'] if c['col'] == cn)
         img = f'{a.ws}/data_full/{a.vol}/{pg}.png'
-        ys, off, _ = cut_dp(img, col, a.n)
+        ys, off, _ = cut_dp(img, col, a.n, lam)
         hs = np.diff(ys); print(f'{a.vol}:{pg}:{cn} 原格数 {len(col["cells"])} -> {a.n}；格高 min {hs.min():.0f} max {hs.max():.0f} 均 {hs.mean():.0f}')
         tag = f'{a.vol}-{pg}-{cn}'
         overlay(img, col, ys, off, f'{a.out}/{tag}.png')
         json.dump(ys, open(f'{a.out}/{tag}.ys.json', 'w'))
         if not a.no_draft:
+            env = dict(os.environ); env['GUJI_PRODUCTS_DIR'] = os.path.abspath(a.products)
             subprocess.run(['guji', 'seg', 'pin', f'{a.vol}:{pg}:{cn}', '--ys', ','.join(str(y) for y in ys),
-                            '--why', a.why, '--out', f'{a.out}/{tag}', '-w', a.ws], check=True)
+                            '--why', a.why, '--out', f'{a.out}/{tag}', '-w', a.ws], check=True, env=env)
 
 
 if __name__ == '__main__':
