@@ -93,6 +93,8 @@ def main():
     ap.add_argument("--model")
     ap.add_argument("--max", type=int, default=40)
     ap.add_argument("--note", default="")
+    ap.add_argument("--big", type=int, default=0)
+    ap.add_argument("--exclude", action="append", default=[], help="人裁名单 TSV（有 册/ws 与 u 列，或 key 列）；名单里的格不进页，不进簇（不要用 ctrl 列做过滤：ctrl 是混进簇的对照格）")
     a = ap.parse_args()
     table = pathlib.Path(a.table)
     rows = list(csv.DictReader(table.open(encoding="utf-8-sig"), delimiter="\t"))
@@ -102,17 +104,29 @@ def main():
     no_u = [r["key"] for r in rows if not r["u"].strip()]
     if no_u:
         sys.exit(f"{len(no_u)} 格没有 u，先补 u 再出页：{no_u[:5]}")
+    excl_u, excl_k = set(), set()
+    for ex in a.exclude:
+        for er in csv.DictReader(open(ex, encoding="utf-8-sig"), delimiter="\t"):
+            if (er.get("u") or "").strip():
+                excl_u.add((str(er.get("册") or er.get("vol") or "").lstrip("0"), str(er["u"]).strip()))
+            for kk in ("key", "格键", "现址"):
+                if (er.get(kk) or "").strip():
+                    excl_k.add(er[kk].strip())
+    if excl_u or excl_k:
+        keep = [r for r in rows if r["key"] not in excl_k and (str(r["vol"]).lstrip("0"), str(r["u"]).strip()) not in excl_u]
+        print(f"按人裁名单剔 {len(rows) - len(keep)} 格", file=sys.stderr)
+        rows = keep
     for r in rows:
         r["path"] = table.parent / r["img"]
 
     by = collections.defaultdict(list)
     for r in rows:
-        by[(r["ws"], r["book"], r["pair"])].append(r)
+        by[(r["ws"], r["book"], r["pair"], r.get("part") or "")].append(r)
     groups, data_groups = [], []
-    for (ws, book, pair), rs in by.items():
+    for (ws, book, pair, part), rs in sorted(by.items(), key=lambda kv: (kv[0][3], kv[0][2])):
         forms = list(pair)
-        if len(forms) != 2:
-            sys.exit(f"pair 要正好两个字：{pair!r}")
+        if len(forms) not in (2, 3):
+            sys.exit(f"pair 要 2 或 3 个字：{pair!r}")
         paths = [r["path"] for r in rs]
         E = model_features(paths, a.model) if a.model else pixel_features(paths)
         if rs[0].get("cluster"):
@@ -131,10 +145,10 @@ def main():
             idx = sorted(idx, key=lambda i: float(E[i] @ cen))  # 最不像的排前
             outs = set(idx[:min(4, len(idx) // 5)])
             # 存档 id 只许 ASCII，汉字转码位
-            gid = f"cg_{ws}_{''.join(f'{ord(c):x}' for c in pair)}_{n}"
-            g = dict(gid=gid, book=book, ws=ws, pair=pair, forms=forms, cluster_no=str(n),
+            gid = f"cg_{ws}_{''.join(f'{ord(c):x}' for c in pair)}_{(part or 'x').lower()}{n}"
+            g = dict(gid=gid, book=book, ws=ws, pair=pair, forms=forms, cluster_no=str(n), part=part, **({"note": rs[0]["note"]} if rs[0].get("note") else {}),
                      cluster_method="sim_cnn_kmeans" if a.model else "pixel24_kmeans")
-            cells = [dict(k=rs[i]["key"], u=int(rs[i]["u"]), vol=rs[i]["vol"], img=b64(rs[i]["path"]), out=i in outs)
+            cells = [dict(k=rs[i]["key"], u=int(rs[i]["u"]), vol=rs[i]["vol"], img=b64(rs[i]["path"]), **({"big": b64(rs[i]["path"], a.big)} if a.big else {}), out=i in outs)
                      for i in idx]
             groups.append(dict(g, cells=cells, samples=samples))
             data_groups.append(dict(g, cells=[

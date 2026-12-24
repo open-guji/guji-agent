@@ -40,7 +40,7 @@ button.sel{background:var(--accent);color:var(--accent-fg);border-color:var(--ac
 .tile.s2{border-color:var(--warn);background:var(--warn-bg)}.tile.s2 .tag{background:var(--warn);color:#fff}
 .tile.s3{border-color:var(--muted);background:var(--gray-bg)}.tile.s3 .tag{background:var(--muted);color:#fff}
 .tile.pend{border-style:dashed}.more{margin:8px 0 2px}.more button{min-height:34px;font-size:13px}
-.grid.off{opacity:.35;pointer-events:none}
+.grid.off{opacity:.55;pointer-events:none}.grid.off .zoom{pointer-events:auto}
 .legend{color:var(--muted);font-size:13px;margin:4px 0 8px}
 .segh{margin:18px 0 -4px;padding:8px 14px;border-left:4px solid var(--accent);background:var(--panel);border-radius:6px}.segh h2{font-size:18px;margin:0}.done{color:var(--accent);font-weight:600;font-size:13px}
 .rc{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
@@ -59,10 +59,11 @@ button.sel{background:var(--accent);color:var(--accent-fg);border-color:var(--ac
 <div id="nodb" hidden>本页没连上后台存档，点了只存在本浏览器、收不回。请先别标，告诉出页方。</div>
 <header><h1>__TITLE__</h1><span id="prog"></span></header>
 <div class="intro">
+<p><b>三句话先说清：只记您亲手点的簇或格；没点的卡不记；整簇改线上的字之前，会再问您一次。</b></p>
 <ol>
 <li>每张卡是一簇长得相近的字图。<b>先点卡上方「这一簇都是：某字」一下</b>，这张卡就算判完了。</li>
-<li>橙框的是这一簇里「最不像」的几格，请扫一眼。<b>有格和整簇不是同一个字，就点那一格</b>：点一下标「另一形」，再点标「都不是／切分错」，再点「看不清」，再点复原。没点的格算整簇的字。</li>
-<li>整簇都不是给出的两个字，点「都是别的字」并填那个字。不想判的卡点「只看过，不判」，不算判断。</li>
+<li>橙框的是这一簇里「最不像」的几格，请扫一眼。<b>有格和整簇不是同一个字，就点那一格</b>：点一下标「另一形」，再点标「都不是／切分错」，再点「看不清」，再点复原。点了整簇之后，没单独点的格按整簇的字算；整张卡没点就不记。</li>
+<li>整簇都不是给出的字，点「都是别的字」并填那个字。整簇都看不清，点「整簇看不清」。不想判的卡点「只看过，不判」，不算判断。</li>
 <li>每张卡右上角会显示「已存好 ✓」。页面上方的横条变绿并写明全部存好后，再关页。</li>
 </ol>
 <div class="legend" id="note"></div>
@@ -76,7 +77,7 @@ const $=s=>document.querySelector(s);
 const cp=f=>f&&Array.from(f).length===1?"U+"+f.codePointAt(0).toString(16).toUpperCase():"";
 const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 let DB=null;const LS="cj-"+D.page_id+"-"+D.coll;
-$("#note").textContent=D.note||"";
+withG($("#note"),D.note||"",20);if(D.refimg){const ri=document.createElement("img");ri.src=D.refimg;ri.style.cssText="display:block;max-width:100%;margin-top:6px;background:#fff";$("#note").append(ri)}
 let ST={};try{ST=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){ST={}}
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(ST))}catch(e){}};
 const tip=$("#savetip");let tipT=null;
@@ -90,7 +91,7 @@ function sv(g){return SAVE[g.gid]||(SAVE[g.gid]={want:0,done:0,err:false,busy:fa
 function judged(g){const m=gState(g).major;return m!==null&&m!==undefined&&m!=="__viewed__"}
 function touched(g){const m=gState(g).major;return m!==null&&m!==undefined}
 function gDoc(g){const s=gState(g);s.secs=Math.round(((s.secs||0)+(T[g.gid]||0))*10)/10;T[g.gid]=0;
-  return {page_type:D.page_type,tpl_version:D.tpl_version,book:g.book,ws:g.ws,pair:g.pair,gid:g.gid,forms_shown:g.forms,major:s.major==="__viewed__"?null:s.major,status:s.major==="__viewed__"?"viewed_only":"clicked",fill:s.major==="__fill__"?(s.fill||""):undefined,
+  return {page_type:D.page_type,tpl_version:D.tpl_version,book:g.book,ws:g.ws,pair:g.pair,part:g.part||'',gid:g.gid,forms_shown:g.forms,major:s.major==="__viewed__"?null:s.major,status:s.major==="__viewed__"?"viewed_only":"clicked",fill:s.major==="__fill__"?(s.fill||""):undefined,
     ex:s.major==="__viewed__"?[]:Object.entries(s.ex).filter(([k,v])=>v).map(([k,v])=>{const c=g.cells.find(x=>x.k===k);const other=g.forms.find(f=>f!==s.major);
       const pick=s.major==="__fill__"?({1:"__none__",2:"__unclear__"})[v]:({1:other,2:"__none__",3:"__unclear__"})[v];
       return {cell:k,u:c.u,vol:c.vol,mark:v,pick}}),
@@ -123,22 +124,26 @@ function renderStatus(){
   const todo=G.filter(g=>!judged(g)),bad=G.filter(g=>judged(g)&&!savedOK(g));
   if(!todo.length&&!bad.length){sb.className="alldone";sb.textContent="全部 "+G.length+" 张卡都已判完并存好，可以关页了。";return}
   sb.className="";
-  const li=(arr)=>{for(const g of arr){const a=mk("a",null,g.pair+"（"+g.cluster_no+"）");a.href="#c_"+g.gid;sb.append(a)}};
+  const li=(arr)=>{for(const g of arr){const a=mk("a",null,"第"+g.cluster_no+"簇（"+g.book+"）");a.href="#c_"+g.gid;sb.append(a)}};
   if(bad.length){sb.append(mk("b",null,"这些卡还没存好（请等一下，别关页）："));li(bad);sb.append(mk("br"))}
   if(todo.length){sb.append(mk("b",null,"还没判的卡 "+todo.length+" 张："));li(todo)}
 }
+function gimg(f,h){const u=(D.glyphs||{})[f];if(!u)return null;const im=mk("img");im.src=u;im.alt=f;im.style.cssText="height:"+(h||28)+"px;vertical-align:middle;margin:0 2px";return im}
+function bigShow(src,g,c){let d=document.getElementById("bigdlg");if(!d){d=document.createElement("dialog");d.id="bigdlg";d.style.cssText="max-width:92vw;padding:10px;text-align:center";d.innerHTML='<img style="max-width:86vw;max-height:78vh;background:#fff"><div style="margin-top:8px"><button type="button">关闭</button></div>';d.querySelector("button").onclick=()=>d.close();d.addEventListener("click",e=>{if(e.target===d)d.close()});document.body.append(d)}
+  d.querySelector("img").src=src;d.showModal()}
+function withG(el,text,h){for(const ch of Array.from(text)){const gi=(D.glyphs||{})[ch]?gimg(ch,h||20):null;if(gi)el.append(gi);else el.append(ch)}return el}
 function render(){
   const main=$("#main");main.textContent="";
   let lastSeg=null;
   for(const g of D.groups){
     if(g.seg&&g.seg!==lastSeg){lastSeg=g.seg;const sg=(D.segs||[]).find(x=>x.id===g.seg);if(sg){const hd=mk("div","segh");hd.append(mk("h2",null,sg.title));hd.append(mk("div","legend",sg.note));main.append(hd)}}
     const s=gState(g),card=mk("section","card");card.id="c_"+g.gid;
-    const h=mk("h2");h.append(mk("span",null,g.book+" · "+g.forms.join("／")+" · 第 "+g.cluster_no+" 簇"),mk("small",null,g.cells.length+" 格"));const bd=mk("span","badge");bd.id="b_"+g.gid;h.append(bd);card.append(h);
-    if(g.note)card.append(mk("div","legend",g.note));
+    const h=mk("h2");{const sp=mk("span",null,g.book+" · ");g.forms.forEach((f,i)=>{if(i)sp.append("／");const gi=gimg(f,24);if(gi)sp.append(gi);else sp.append(f)});sp.append(" · 第 "+g.cluster_no+" 簇");h.append(sp,mk("small",null,g.cells.length+" 格"))};const bd=mk("span","badge");bd.id="b_"+g.gid;h.append(bd);card.append(h);
+    if(g.note){const nd=mk("div","legend");g.note.split("𡻕").forEach((t,i)=>{if(i){const gi=gimg("𡻕",22);if(gi)nd.append(gi);else nd.append("𡻕")}nd.append(t)});card.append(nd)}
     if(g.samples){const sm=mk("div","samples");for(const f of g.forms){if(!(g.samples[f]||[]).length)continue;const d=mk("div");d.append(mk("b",null,f+" 参考样图："));for(const u of g.samples[f]){const im=mk("img");im.src=u;im.alt=f+"样图";d.append(im)}sm.append(d)}card.append(sm)}
     const st=mk("div","step");st.append(mk("span",null,"这一簇都是："));
-    const opts=[...g.forms.map(f=>[f,"form"]),["__fill__",""],["__viewed__",""]];
-    for(const [f,cls] of opts){const b=mk("button",cls,f==="__fill__"?"都是别的字（请填）":f==="__viewed__"?"只看过，不判":f);if(cp(f)&&cls==="form"){const sp=mk("span",null," "+cp(f));sp.style.cssText="font:11px system-ui;color:inherit;opacity:.7";b.append(sp)}
+    const opts=[...g.forms.map(f=>[f,"form"]),["__fill__",""],["__unclear__",""],["__viewed__",""]];
+    for(const [f,cls] of opts){const b=mk("button",cls,f==="__fill__"?"都是别的字（请填）":f==="__unclear__"?"整簇看不清":f==="__viewed__"?"只看过，不判":(gimg(f)?"":f));if(cls==="form"&&gimg(f))b.append(gimg(f,30));if(cp(f)&&cls==="form"&&!gimg(f)){const sp=mk("span",null," "+cp(f));sp.style.cssText="font:11px system-ui;color:inherit;opacity:.7";b.append(sp)}
       if(s.major===f)b.classList.add("sel");
       b.onclick=()=>{tick(g.gid);if(s.major!==f){s.major=f;if(f!=="__fill__")s.fill="";s.ex={}}queue(g);render()};st.append(b)}
     if(s.major==="__fill__"){const inp=mk("input");inp.type="text";inp.maxLength=2;inp.placeholder="填一个字";inp.value=s.fill||"";inp.style.cssText="font:600 24px/1 serif;width:3.2em;padding:6px;min-height:40px;border:1px solid var(--line);border-radius:6px";
@@ -147,10 +152,11 @@ function render(){
     const lg=mk("div","legend");
     if(s.major===null||s.major===undefined)lg.textContent="先点上面「这一簇都是」哪个字（一下就行），有不一样的格再点出来。";
     else if(s.major==="__viewed__")lg.textContent="记成「只看过」：不算你的判断。想判的话点上面任一选项。";
+    else if(s.major==="__unclear__")lg.textContent="记成「整簇看不清」：这一簇的格都不按任何字算。";
     else if(s.major==="__fill__")lg.textContent="这一簇都是你填的那个字；和它不一样的格点出来：都不是／切分错 → 看不清 → 复原。";
-    else lg.textContent="没点的格都算「"+s.major+"」。点出例外：另一形 → 都不是／切分错 → 看不清 → 复原。";
+    else lg.textContent="您点了整簇「"+s.major+"」，没单独点的格按「"+s.major+"」算。点出例外：另一形 → 都不是／切分错 → 看不清 → 复原。";
     card.append(lg);
-    const grid=mk("div","grid"+(!touched(g)||s.major==="__viewed__"?" off":""));
+    const grid=mk("div","grid"+(!touched(g)||s.major==="__viewed__"||s.major==="__unclear__"?" off":""));
     for(const c of g.cells){
       const t=mk("div","tile"),im=mk("img");im.src=c.img;im.alt="字块";t.append(im);
       const v=s.ex[c.k]||0,tag=mk("span","tag");
@@ -159,6 +165,7 @@ function render(){
       if(tag.textContent)t.append(tag);
       t.title=c.k;
       if(c.out){t.classList.add("out");t.append(mk("span","odd","最不像"))}
+      {const z=mk("button","zoom","放大");z.type="button";z.style.cssText="display:block;position:static;width:100%;min-height:0;height:24px;margin:3px 0 0;padding:0;font:600 12px/22px system-ui;border:1px solid var(--line);border-radius:4px;background:#f3f1ea;color:#333;cursor:zoom-in";z.onclick=e=>{e.stopPropagation();bigShow(c.big||c.img,g,c)};t.append(z)}
       t.onclick=()=>{tick(g.gid);const mx=s.major==="__fill__"?3:4;s.ex[c.k]=((s.ex[c.k]||0)+1)%mx;if(!s.ex[c.k])delete s.ex[c.k];queue(g);render()};
       grid.append(t)}
     card.append(grid);main.append(card)}
