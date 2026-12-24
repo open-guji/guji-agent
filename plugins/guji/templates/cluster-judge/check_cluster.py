@@ -6,7 +6,7 @@
   页数据＝build.py 出的 页数据.json。
 规则：
 - 只落页上展示过的格（shown_cells）；「只看过」和没点的卡不落。
-- 对照格（ctrl）判得不符 → 整簇不落，退回重分。
+- 不再有对照格／复点（用户 12-24 定）：页数据里 ctrl 一律为空；旧页若带 ctrl，读回时忽略，不因对照不符退簇。点完与否只看「该簇有没有点」，不看有没有复点。
 - 与已有逐格人裁（同 ws＋册＋u，取最新）相反的不覆盖，单列到 stderr。
 - 整簇「看不清」（major=__unclear__）和单格「看不清」一样：不当字落；不会把 __unclear__ 当成选的字。
 - 「看不清」按字对类型走（用户 12-23：只看文字的 AI 放行只适用于含义不同的形近字，含义相同的异体字只能按字形判）：
@@ -71,13 +71,7 @@ def main(export, page, dirs, types=None):
         exc = {x["cell"]: x["pick"] for x in d.get("ex") or []}
         shown = set(d.get("shown_cells") or [])
         picks = [(exc.get(c["k"], major), c) for c in g["cells"] if c["k"] in shown]
-        bad = [(c["k"], p, c["ctrl"]) for p, c in picks if c.get("ctrl") and p != c["ctrl"]]
-        if bad:
-            print(f"拒簇 {g['gid']}：对照不符 {bad}", file=sys.stderr)
-            continue
         for p, c in picks:
-            if c.get("ctrl"):
-                continue
             ws, vol = c["loc"]["ws"], str(c["loc"]["vol"]).lstrip("0")
             if p in ("__none__", "__unclear__"):
                 status, p = ("待审" if p == "__none__" else unclear_status(g, types)), ""

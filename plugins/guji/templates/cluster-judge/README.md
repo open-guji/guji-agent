@@ -15,7 +15,7 @@ python3 build.py 格表.tsv --title "异体整簇判：史記五对" --page-id s
 python3 check_cluster.py 点选导出.json out/页数据.json <决定表目录…> > 可落清单.tsv
 ```
 
-`--exclude 人裁名单.tsv`：已有逐格人裁的格先剔掉再出页（不要塞 ctrl 列，ctrl 是混进簇里的对照格）。整簇「看不清」按钮：点后整簇不按任何字算。
+`--exclude 人裁名单.tsv`：已有逐格人裁的格先剔掉再出页（对照格／复点已取消（用户 12-24），ctrl 列不再起作用）。整簇「看不清」按钮：点后整簇不按任何字算。
 
 格表列见 `python3 build.py -h`。`pair` 一行只放两个候选字；三个以上的字族走 [shape-family](../shape-family/README.md)。
 每个 `page-id` 对应一个页面；换了格或重新聚类就换 `page-id`、发新页，别覆盖用户点过的页。

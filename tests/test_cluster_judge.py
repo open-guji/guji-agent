@@ -37,6 +37,19 @@ class T(unittest.TestCase):
         self.assertEqual(self._run("__unclear__", gtype="near", types={"宜冝": "variant"})[0][5], "转待审")  # --types 覆盖页数据
         self.assertEqual(self._run("__unclear__", types={"宜冝": "near"})[0][5], "交AI按文意")
 
+    def test_old_ctrl_ignored_no_recheck_needed(self):
+        g = {"gid": "g1", "pair": "宜冝", "cells": [{"k": "2:1:1:1", "u": 5, "ctrl": "冝", "loc": {"ws": "w", "vol": "2"}}]}
+        doc = {"data": {"gid": "g1", "major": "宜", "status": "clicked", "ex": [], "shown_cells": ["2:1:1:1"]}}
+        with tempfile.TemporaryDirectory() as t:
+            e, p = pathlib.Path(t) / "e.json", pathlib.Path(t) / "p.json"
+            e.write_text(json.dumps([doc])); p.write_text(json.dumps({"groups": [g]}))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                cc.main(str(e), str(p), [], None)
+        rows = [l.split("\t") for l in out.getvalue().splitlines()]
+        self.assertEqual(len(rows), 1)          # 旧页的 ctrl 不再让整簇退回、也不被跳过
+        self.assertEqual(rows[0][4], "宜")
+
     def test_chosen_character_is_kept(self):
         rows = self._run("宜")
         self.assertEqual(rows[0][4], "宜")

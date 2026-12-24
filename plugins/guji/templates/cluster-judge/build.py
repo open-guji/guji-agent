@@ -2,7 +2,7 @@
 """整簇判页出页：读格表 → 按字形聚类 → 出 index.html＋页数据（读回用）。
 
 格表 TSV（带表头）必填列：pair（两个候选字，如 黃黄）、book、ws、vol、key（格键 册:页:列:格）、u、img（单字图路径，相对格表所在目录）。
-可选列：ctrl（对照格：已有逐格人裁的字，页上不显示）、cluster（已经分好簇就用它，不再聚类）。
+可选列：ctrl（已废弃：用户 12-24 定不出复点／对照格；读到也不进页，人裁格请用 --exclude 剔掉）、cluster（已经分好簇就用它，不再聚类）。
 别的列一律不进页面，尤其现书文、模型读数，免得影响人判。
 
 用法：
@@ -152,7 +152,7 @@ def main():
                      for i in idx]
             groups.append(dict(g, cells=cells, samples=samples))
             data_groups.append(dict(g, cells=[
-                dict(k=rs[i]["key"], u=int(rs[i]["u"]), ctrl=(rs[i].get("ctrl") or "").strip(),
+                dict(k=rs[i]["key"], u=int(rs[i]["u"]), ctrl="",
                      loc=dict(ws=ws, vol=rs[i]["vol"], cell=rs[i]["key"])) for i in idx]))
 
     D = dict(page_type="cluster_judge", tpl_version="2.0.0", page_id=a.page_id, coll="cluster_judge",
