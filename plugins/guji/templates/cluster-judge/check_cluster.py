@@ -8,8 +8,11 @@
 - 只落页上展示过的格（shown_cells）；「只看过」和没点的卡不落。
 - 对照格（ctrl）判得不符 → 整簇不落，退回重分。
 - 与已有逐格人裁（同 ws＋册＋u，取最新）相反的不覆盖，单列到 stderr。
-- 整簇「看不清」（major=__unclear__）和单格「看不清」一样：不当字落，状态交AI按文意；不会把 __unclear__ 当成选的字。
-- 「都不是」「看不清」不当字落：状态列分别写 待审、交AI按文意；切分错的转切分修。三种都不能记成「非字」。
+- 整簇「看不清」（major=__unclear__）和单格「看不清」一样：不当字落；不会把 __unclear__ 当成选的字。
+- 「看不清」按字对类型走（用户 12-23：只看文字的 AI 放行只适用于含义不同的形近字，含义相同的异体字只能按字形判）：
+  同义异体（type=variant）→ 状态「转待审」；含义不同的形近字（type=near）→ 「交AI按文意」；类型没填 → 按「转待审」。
+  类型来源：页数据 group 的 type 字段（格表可选列 type），或命令行 --types 表（TSV：pair<TAB>type，覆盖页数据）。
+- 「都不是」状态写 待审；切分错的转切分修。三种都不能记成「非字」。
 输出列：ws、册、格键、u、字、状态、gid、备注。
 """
 import glob, json, sys
@@ -35,7 +38,23 @@ def human(dirs):
     return out
 
 
-def main(export, page, dirs):
+def load_types(path):
+    out = {}
+    if path:
+        for line in open(path, encoding="utf-8-sig"):
+            f = line.rstrip("\n").split("\t")
+            if len(f) >= 2 and f[0] != "pair":
+                out[f[0]] = f[1].strip()
+    return out
+
+
+def unclear_status(group, types):
+    t = types.get(group.get("pair")) or group.get("type") or ""
+    return "交AI按文意" if t == "near" else "转待审"
+
+
+def main(export, page, dirs, types=None):
+    types = types or {}
     groups = {g["gid"]: g for g in json.load(open(page, encoding="utf-8"))["groups"]}
     old = human(dirs)
     seen = set()
@@ -61,7 +80,7 @@ def main(export, page, dirs):
                 continue
             ws, vol = c["loc"]["ws"], str(c["loc"]["vol"]).lstrip("0")
             if p in ("__none__", "__unclear__"):
-                status, p = ("待审" if p == "__none__" else "交AI按文意"), ""
+                status, p = ("待审" if p == "__none__" else unclear_status(g, types)), ""
             else:
                 status = "可落"
                 o = old.get((ws, vol, int(c["u"])))
@@ -76,4 +95,10 @@ def main(export, page, dirs):
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], sys.argv[3:])
+    args = sys.argv[3:]
+    tmap = None
+    if "--types" in args:
+        i = args.index("--types")
+        tmap = load_types(args[i + 1])
+        del args[i:i + 2]
+    main(sys.argv[1], sys.argv[2], args, tmap)

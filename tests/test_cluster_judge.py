@@ -13,8 +13,8 @@ spec.loader.exec_module(cc)
 
 
 class T(unittest.TestCase):
-    def _run(self, major):
-        g = {"gid": "g1", "cells": [{"k": "2:1:1:1", "u": 5, "ctrl": "", "loc": {"ws": "w", "vol": "2"}}]}
+    def _run(self, major, gtype="", types=None):
+        g = {"gid": "g1", "pair": "宜冝", **({"type": gtype} if gtype else {}), "cells": [{"k": "2:1:1:1", "u": 5, "ctrl": "", "loc": {"ws": "w", "vol": "2"}}]}
         doc = {"data": {"gid": "g1", "major": major, "status": "clicked", "ex": [], "shown_cells": ["2:1:1:1"]}}
         with tempfile.TemporaryDirectory() as t:
             e, p = pathlib.Path(t) / "e.json", pathlib.Path(t) / "p.json"
@@ -22,14 +22,20 @@ class T(unittest.TestCase):
             p.write_text(json.dumps({"groups": [g]}))
             out = io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-                cc.main(str(e), str(p), [])
+                cc.main(str(e), str(p), [], types)
         return [line.split("\t") for line in out.getvalue().splitlines()]
 
     def test_unclear_cluster_is_not_a_character(self):
         rows = self._run("__unclear__")
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][4], "")            # 字列为空，不是 __unclear__
-        self.assertEqual(rows[0][5], "交AI按文意")
+        self.assertEqual(rows[0][5], "转待审")        # 类型没填按同义异体：转待审
+
+    def test_unclear_by_pair_type(self):
+        self.assertEqual(self._run("__unclear__", gtype="variant")[0][5], "转待审")
+        self.assertEqual(self._run("__unclear__", gtype="near")[0][5], "交AI按文意")
+        self.assertEqual(self._run("__unclear__", gtype="near", types={"宜冝": "variant"})[0][5], "转待审")  # --types 覆盖页数据
+        self.assertEqual(self._run("__unclear__", types={"宜冝": "near"})[0][5], "交AI按文意")
 
     def test_chosen_character_is_kept(self):
         rows = self._run("宜")

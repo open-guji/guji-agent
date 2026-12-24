@@ -146,7 +146,7 @@ def main():
             outs = set(idx[:min(4, len(idx) // 5)])
             # 存档 id 只许 ASCII，汉字转码位
             gid = f"cg_{ws}_{''.join(f'{ord(c):x}' for c in pair)}_{(part or 'x').lower()}{n}"
-            g = dict(gid=gid, book=book, ws=ws, pair=pair, forms=forms, cluster_no=str(n), part=part, **({"note": rs[0]["note"]} if rs[0].get("note") else {}),
+            g = dict(gid=gid, book=book, ws=ws, pair=pair, forms=forms, cluster_no=str(n), part=part, **({"type": rs[0]["type"]} if (rs[0].get("type") or "").strip() else {}), **({"note": rs[0]["note"]} if rs[0].get("note") else {}),
                      cluster_method="sim_cnn_kmeans" if a.model else "pixel24_kmeans")
             cells = [dict(k=rs[i]["key"], u=int(rs[i]["u"]), vol=rs[i]["vol"], img=b64(rs[i]["path"]), **({"big": b64(rs[i]["path"], a.big)} if a.big else {}), out=i in outs)
                      for i in idx]
