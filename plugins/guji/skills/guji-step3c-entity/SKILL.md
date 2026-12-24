@@ -77,6 +77,7 @@ description: 第三步 3c 专名的做法：书名、人名、官名、地名匹
 | 入库检查与升版 | book-text／book-index 仓 `local_check.py`、`bump_original.py` |
 | 金标集抽样 | `guji text entity sample／record／check` |
 | 口径机检（书名号内、机构名挂官名） | `tools/dianjiao/entity_lint.py` |
+| 标完专名后查一字之差（裘日修→裘曰修、素間→素問） | `tools/dianjiao/entity_near.py <各书 default 目录> --book-index <仓根> --out 清单.tsv`；只报不改，多数是刻本如此，逐格看书影再裁 |
 
 ## 经验页
 
