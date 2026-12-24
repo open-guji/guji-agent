@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<meta name="claude:search" content="古籍字形整簇判页：先聚类、整簇选是哪个字、单独点例外、可填别的字，点选自动存档并显示每张卡是否存好。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work
+   IDEA 古籍校对用的字形比对台：一对异体一张卡，全部刻例铺开
+   PICTURE 每张卡里 1 倍原尺寸的全部字块
+   COLOUR 纸白底、墨黑字、松绿主色、朱红标例外
+   TYPE 系统中文无衬线 + 宋体候选字
+   LAYOUT 页头说明与进度；每对一张卡：先选多数形，再点例外；页尾复点 */
+:root{--bg:#f6f5f1;--panel:#fff;--fg:#1d1f1c;--muted:#686c65;--line:#dad8d0;--accent:#2f5d50;--accent-fg:#fff;--bad:#b3372c;--bad-bg:#f8e1de;--warn:#8a5a00;--warn-bg:#fbf0d6;--gray-bg:#e9e9e6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171a18;--panel:#202421;--fg:#e7e9e4;--muted:#9aa096;--line:#363b35;--accent:#7fb7a4;--accent-fg:#11201a;--bad:#f0857a;--bad-bg:#3a1f1c;--warn:#f0c36a;--warn-bg:#3a3020;--gray-bg:#2c302c}}
+:root[data-theme="dark"]{--bg:#171a18;--panel:#202421;--fg:#e7e9e4;--muted:#9aa096;--line:#363b35;--accent:#7fb7a4;--accent-fg:#11201a;--bad:#f0857a;--bad-bg:#3a1f1c;--warn:#f0c36a;--warn-bg:#3a3020;--gray-bg:#2c302c}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;margin:0;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);margin-inline:calc(-1*max(5vw,16px));padding:10px max(5vw,16px);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+h1{font-size:20px;margin:0;letter-spacing:-.01em}
+#prog{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.intro{max-width:1100px;margin:14px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.intro ol{margin:6px 0 0;padding-left:22px}.intro b.first{color:var(--bad)}
+main{max-width:1100px;margin:14px auto 0;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h2{font-size:17px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.card h2 small{font-weight:400;color:var(--muted);font-size:13px}
+.step{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:6px 14px;min-height:40px}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.form{font:600 24px/1 "Noto Serif SC","Songti SC",SimSun,serif;padding:6px 16px}
+button.sel{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.grid{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.tile{position:relative;border:2px solid var(--line);border-radius:6px;background:#fff;padding:3px;line-height:0;cursor:pointer}
+.tile img{display:block;width:96px;height:auto;image-rendering:auto}
+.tile.out{border-color:var(--warn);border-width:3px}
+.tile .odd{position:absolute;top:-2px;left:0;font:600 11px/1.4 system-ui;background:var(--warn);color:#fff;border-radius:6px 0 6px 0;padding:0 4px}
+.samples{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 10px}.samples div{display:flex;gap:4px;align-items:center}.samples img{width:72px;background:#fff;border:1px solid var(--line)}
+.tile .tag{position:absolute;left:0;right:0;bottom:-2px;font:600 12px/1.4 system-ui,sans-serif;text-align:center;border-radius:0 0 4px 4px}
+.tile.s1{border-color:var(--bad);background:var(--bad-bg)}.tile.s1 .tag{background:var(--bad);color:#fff}
+.tile.s2{border-color:var(--warn);background:var(--warn-bg)}.tile.s2 .tag{background:var(--warn);color:#fff}
+.tile.s3{border-color:var(--muted);background:var(--gray-bg)}.tile.s3 .tag{background:var(--muted);color:#fff}
+.tile.pend{border-style:dashed}.more{margin:8px 0 2px}.more button{min-height:34px;font-size:13px}
+.grid.off{opacity:.35;pointer-events:none}
+.legend{color:var(--muted);font-size:13px;margin:4px 0 8px}
+.segh{margin:18px 0 -4px;padding:8px 14px;border-left:4px solid var(--accent);background:var(--panel);border-radius:6px}.segh h2{font-size:18px;margin:0}.done{color:var(--accent);font-weight:600;font-size:13px}
+.rc{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.rc:first-of-type{border-top:0}
+.rc .img{background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px;line-height:0}
+#savetip{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:9;padding:4px 10px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+#nodb{background:#b3372c;color:#fff;padding:10px 14px;font-weight:700;margin-inline:calc(-1*max(5vw,16px))}
+</style>
+<style>
+.badge{font:600 12px/1.6 system-ui,sans-serif;padding:0 8px;border-radius:10px;background:var(--gray-bg);color:var(--muted);white-space:nowrap}
+.badge.ok{background:var(--accent);color:var(--accent-fg)}.badge.wait{background:var(--warn-bg);color:var(--warn)}.badge.bad{background:var(--bad);color:#fff}
+#sumbar{max-width:1100px;margin:14px auto 0;border-radius:10px;padding:10px 16px;border:2px solid var(--line);background:var(--panel)}
+#sumbar.alldone{border-color:var(--accent);background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:17px}
+#sumbar a{color:inherit;margin-right:8px;white-space:nowrap}
+</style>
+<div id="nodb" hidden>本页没连上后台存档，点了只存在本浏览器、收不回。请先别标，告诉出页方。</div>
+<header><h1>__TITLE__</h1><span id="prog"></span></header>
+<div class="intro">
+<ol>
+<li>每张卡是一簇长得相近的字图。<b>先点卡上方「这一簇都是：某字」一下</b>，这张卡就算判完了。</li>
+<li>橙框的是这一簇里「最不像」的几格，请扫一眼。<b>有格和整簇不是同一个字，就点那一格</b>：点一下标「另一形」，再点标「都不是／切分错」，再点「看不清」，再点复原。没点的格算整簇的字。</li>
+<li>整簇都不是给出的两个字，点「都是别的字」并填那个字。不想判的卡点「只看过，不判」，不算判断。</li>
+<li>每张卡右上角会显示「已存好 ✓」。页面上方的横条变绿并写明全部存好后，再关页。</li>
+</ol>
+<div class="legend" id="note"></div>
+</div>
+<div id="sumbar"></div>
+<main id="main"></main>
+<div id="savetip" hidden></div>
+<script>
+const D=__DATA__;
+const $=s=>document.querySelector(s);
+const cp=f=>f&&Array.from(f).length===1?"U+"+f.codePointAt(0).toString(16).toUpperCase():"";
+const mk=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+let DB=null;const LS="cj-"+D.page_id+"-"+D.coll;
+$("#note").textContent=D.note||"";
+let ST={};try{ST=JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){ST={}}
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(ST))}catch(e){}};
+const tip=$("#savetip");let tipT=null;
+function say(t,stay){tip.hidden=false;tip.textContent=t;clearTimeout(tipT);if(!stay)tipT=setTimeout(()=>tip.hidden=true,2000)}
+const T={};let lastAct=Date.now();
+function tick(gid){const n=Date.now();T[gid]=(T[gid]||0)+Math.min(n-lastAct,30000)/1000;lastAct=n}
+const LABEL={0:"",1:"另一形",2:"都不是",3:"看不清"};
+function gState(g){return ST[g.gid]||(ST[g.gid]={major:null,ex:{},secs:0})}
+const SAVE={}; // gid -> {want:at, done:at, err:bool, busy:bool}
+function sv(g){return SAVE[g.gid]||(SAVE[g.gid]={want:0,done:0,err:false,busy:false})}
+function judged(g){const m=gState(g).major;return m!==null&&m!==undefined&&m!=="__viewed__"}
+function touched(g){const m=gState(g).major;return m!==null&&m!==undefined}
+function gDoc(g){const s=gState(g);s.secs=Math.round(((s.secs||0)+(T[g.gid]||0))*10)/10;T[g.gid]=0;
+  return {page_type:D.page_type,tpl_version:D.tpl_version,book:g.book,ws:g.ws,pair:g.pair,gid:g.gid,forms_shown:g.forms,major:s.major==="__viewed__"?null:s.major,status:s.major==="__viewed__"?"viewed_only":"clicked",fill:s.major==="__fill__"?(s.fill||""):undefined,
+    ex:s.major==="__viewed__"?[]:Object.entries(s.ex).filter(([k,v])=>v).map(([k,v])=>{const c=g.cells.find(x=>x.k===k);const other=g.forms.find(f=>f!==s.major);
+      const pick=s.major==="__fill__"?({1:"__none__",2:"__unclear__"})[v]:({1:other,2:"__none__",3:"__unclear__"})[v];
+      return {cell:k,u:c.u,vol:c.vol,mark:v,pick}}),
+    cells:g.cells.map(c=>({cell:c.k,u:c.u,vol:c.vol})),shown_cells:g.cells.map(c=>c.k),outlier_cells:g.cells.filter(c=>c.out).map(c=>c.k),
+    cluster_no:g.cluster_no,cluster_cells:g.cells.length,cluster_method:g.cluster_method,first_at:(s.t0=s.t0||Date.now()),n:g.cells.length,secs:s.secs,
+    not_gold:true,label_level:"cluster_click",selection:"整簇点选",actor:"user",at:Date.now()}}
+const timers={};
+function queue(g){lsSave();const v=sv(g);v.want=Date.now();v.err=false;clearTimeout(timers[g.gid]);timers[g.gid]=setTimeout(()=>flush(g),500);renderStatus()}
+async function flush(g,n=0){
+  const v=sv(g);if(!DB){v.err=true;renderStatus();say("未联网存档（只存在本浏览器）",true);return}
+  const doc=gDoc(g);v.busy=true;v.sent=doc.at;renderStatus();
+  const coll=g.coll||D.coll;
+  try{await DB.doc(coll+"/"+g.gid).set(doc);
+    const snap=await DB.doc(coll+"/"+g.gid).get();const d=snap&&(typeof snap.data==="function"?snap.data():(snap.data!==undefined?snap.data:snap));
+    if(!d||d.gid!==g.gid||d.at!==doc.at){if(v.want>doc.at){v.busy=false;renderStatus();return}throw new Error("readback")}
+    v.busy=false;v.err=false;if(doc.at>=v.done)v.done=doc.at;say("已存后台");renderStatus()}
+  catch(e){v.busy=false;if(v.want>doc.at){renderStatus();return}if(n<4){setTimeout(()=>flush(g,n+1),[2000,5000,10000,20000][n])}else{v.err=true;say("存档失败，请别关页，告诉出页方",true)}renderStatus()}
+}
+function savedOK(g){const v=sv(g);return touched(g)&&v.done>0&&v.done>=v.want&&!v.busy&&!v.err}
+function badge(g){const v=sv(g);
+  if(!touched(g))return ["还没点","badge"];
+  if(v.err)return ["存档失败","badge bad"];
+  if(savedOK(g))return [judged(g)?"已存好 ✓":"只看过 · 已存好","badge ok"];
+  return ["保存中…","badge wait"]}
+function renderStatus(){
+  const G=D.groups,nJ=G.filter(judged).length,nS=G.filter(g=>judged(g)&&savedOK(g)).length;
+  $("#prog").textContent=`已判 ${nJ}/${G.length} 张卡 · 已存好 ${nS}/${G.length} 张`;
+  const sb=$("#sumbar");sb.replaceChildren();
+  for(const g of G){const el=document.getElementById("b_"+g.gid);if(el){const [t,c]=badge(g);el.textContent=t;el.className=c}}
+  const todo=G.filter(g=>!judged(g)),bad=G.filter(g=>judged(g)&&!savedOK(g));
+  if(!todo.length&&!bad.length){sb.className="alldone";sb.textContent="全部 "+G.length+" 张卡都已判完并存好，可以关页了。";return}
+  sb.className="";
+  const li=(arr)=>{for(const g of arr){const a=mk("a",null,g.pair+"（"+g.cluster_no+"）");a.href="#c_"+g.gid;sb.append(a)}};
+  if(bad.length){sb.append(mk("b",null,"这些卡还没存好（请等一下，别关页）："));li(bad);sb.append(mk("br"))}
+  if(todo.length){sb.append(mk("b",null,"还没判的卡 "+todo.length+" 张："));li(todo)}
+}
+function render(){
+  const main=$("#main");main.textContent="";
+  let lastSeg=null;
+  for(const g of D.groups){
+    if(g.seg&&g.seg!==lastSeg){lastSeg=g.seg;const sg=(D.segs||[]).find(x=>x.id===g.seg);if(sg){const hd=mk("div","segh");hd.append(mk("h2",null,sg.title));hd.append(mk("div","legend",sg.note));main.append(hd)}}
+    const s=gState(g),card=mk("section","card");card.id="c_"+g.gid;
+    const h=mk("h2");h.append(mk("span",null,g.book+" · "+g.forms.join("／")+" · 第 "+g.cluster_no+" 簇"),mk("small",null,g.cells.length+" 格"));const bd=mk("span","badge");bd.id="b_"+g.gid;h.append(bd);card.append(h);
+    if(g.note)card.append(mk("div","legend",g.note));
+    if(g.samples){const sm=mk("div","samples");for(const f of g.forms){if(!(g.samples[f]||[]).length)continue;const d=mk("div");d.append(mk("b",null,f+" 参考样图："));for(const u of g.samples[f]){const im=mk("img");im.src=u;im.alt=f+"样图";d.append(im)}sm.append(d)}card.append(sm)}
+    const st=mk("div","step");st.append(mk("span",null,"这一簇都是："));
+    const opts=[...g.forms.map(f=>[f,"form"]),["__fill__",""],["__viewed__",""]];
+    for(const [f,cls] of opts){const b=mk("button",cls,f==="__fill__"?"都是别的字（请填）":f==="__viewed__"?"只看过，不判":f);if(cp(f)&&cls==="form"){const sp=mk("span",null," "+cp(f));sp.style.cssText="font:11px system-ui;color:inherit;opacity:.7";b.append(sp)}
+      if(s.major===f)b.classList.add("sel");
+      b.onclick=()=>{tick(g.gid);if(s.major!==f){s.major=f;if(f!=="__fill__")s.fill="";s.ex={}}queue(g);render()};st.append(b)}
+    if(s.major==="__fill__"){const inp=mk("input");inp.type="text";inp.maxLength=2;inp.placeholder="填一个字";inp.value=s.fill||"";inp.style.cssText="font:600 24px/1 serif;width:3.2em;padding:6px;min-height:40px;border:1px solid var(--line);border-radius:6px";
+      inp.oninput=()=>{tick(g.gid);s.fill=Array.from(inp.value.trim())[0]||"";queue(g)};st.append(inp)}
+    card.append(st);
+    const lg=mk("div","legend");
+    if(s.major===null||s.major===undefined)lg.textContent="先点上面「这一簇都是」哪个字（一下就行），有不一样的格再点出来。";
+    else if(s.major==="__viewed__")lg.textContent="记成「只看过」：不算你的判断。想判的话点上面任一选项。";
+    else if(s.major==="__fill__")lg.textContent="这一簇都是你填的那个字；和它不一样的格点出来：都不是／切分错 → 看不清 → 复原。";
+    else lg.textContent="没点的格都算「"+s.major+"」。点出例外：另一形 → 都不是／切分错 → 看不清 → 复原。";
+    card.append(lg);
+    const grid=mk("div","grid"+(!touched(g)||s.major==="__viewed__"?" off":""));
+    for(const c of g.cells){
+      const t=mk("div","tile"),im=mk("img");im.src=c.img;im.alt="字块";t.append(im);
+      const v=s.ex[c.k]||0,tag=mk("span","tag");
+      if(s.major==="__fill__"){if(v)t.classList.add("s"+(v+1));tag.textContent=v===1?"都不是":v===2?"看不清":""}
+      else{if(v)t.classList.add("s"+v);tag.textContent=LABEL[v]}
+      if(tag.textContent)t.append(tag);
+      t.title=c.k;
+      if(c.out){t.classList.add("out");t.append(mk("span","odd","最不像"))}
+      t.onclick=()=>{tick(g.gid);const mx=s.major==="__fill__"?3:4;s.ex[c.k]=((s.ex[c.k]||0)+1)%mx;if(!s.ex[c.k])delete s.ex[c.k];queue(g);render()};
+      grid.append(t)}
+    card.append(grid);main.append(card)}
+  renderStatus();
+}
+render();
+async function readBack(){
+  for(const g of D.groups){
+    try{const snap=await DB.doc((g.coll||D.coll)+"/"+g.gid).get();const d=snap&&(typeof snap.data==="function"?snap.data():(snap.data!==undefined?snap.data:snap));
+      if(d&&d.gid===g.gid){const s=gState(g);s.major=d.status==="viewed_only"?"__viewed__":(d.major??null);s.fill=d.fill||"";s.ex={};for(const x of d.ex||[])s.ex[x.cell]=x.mark;s.secs=d.secs||0;s.t0=d.first_at;const v=sv(g);v.done=d.at;v.want=Math.min(v.want||d.at,d.at)}}catch(e){}}
+  lsSave();render();
+  for(const g of D.groups){const v=sv(g);if(touched(g)&&!v.done){v.want=Date.now();flush(g)}}}   // 本机有、库里没有的卡：补存
+addEventListener("beforeunload",()=>{for(const g of D.groups){const v=sv(g);if(touched(g)&&v.want>v.done&&DB)DB.doc((g.coll||D.coll)+"/"+g.gid).set(gDoc(g))}});
+(async()=>{try{DB=await claude.use("db")}catch(e){DB=null}
+  if(!DB){$("#nodb").hidden=false;renderStatus();return}
+  await readBack()})();
+</script>

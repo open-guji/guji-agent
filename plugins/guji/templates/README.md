@@ -5,3 +5,6 @@ AI 放行一条龙：tsv（册、u、key、字、依据）→ 校验条目 open�
 
 ## stage-a-report/阶段A报告模板.md（WYG 12-20 P0-G）
 阶段 A 出口汇报模板：写死「切分类占比（P-SEG＋P-MISS）」与「全册已跑」覆盖行，数据来自 `guji pending-stats --cq-dir`、`guji pipeline seg audit`、`guji config lint`。
+
+## cluster-judge/（CV0 12-23）
+整簇判页：形近字、异体字要人标时的缺省页。先聚类、整簇选、可填字，带出页脚本和读回检查。见 [cluster-judge/README.md](cluster-judge/README.md)。
