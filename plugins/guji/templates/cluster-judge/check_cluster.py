@@ -14,8 +14,11 @@
   类型来源：页数据 group 的 type 字段（格表可选列 type），或命令行 --types 表（TSV：pair<TAB>type，覆盖页数据）。
 - 「都不是」状态写 待审；切分错的转切分修。三种都不能记成「非字」。
 输出列：ws、册、格键、u、字、状态、gid、备注。
+`--none-out 都不是看不清.tsv`：同时把点了「都不是／看不清」的格另存一张表（总是写，0 行也写表头），
+给 `guji decision from-artifact … --none-tsv` 用；写人裁时必须交这张表（确实 0 行就写 `--none-count 0`），
+否则 from-artifact 拒写——整簇页的「都不是」不会悄悄丢（cl-1208 曾漏 53 格）。列：ws、册:页:列:格、u、点选、被否字（该簇页上展示的全部候选字）、ts（UTC）。
 """
-import glob, json, sys
+import datetime, glob, json, sys
 
 
 def load(path):
@@ -53,8 +56,9 @@ def unclear_status(group, types):
     return "交AI按文意" if t == "near" else "转待审"
 
 
-def main(export, page, dirs, types=None):
+def main(export, page, dirs, types=None, none_out=None):
     types = types or {}
+    none_rows = []
     groups = {g["gid"]: g for g in json.load(open(page, encoding="utf-8"))["groups"]}
     old = human(dirs)
     seen = set()
@@ -74,6 +78,10 @@ def main(export, page, dirs, types=None):
         for p, c in picks:
             ws, vol = c["loc"]["ws"], str(c["loc"]["vol"]).lstrip("0")
             if p in ("__none__", "__unclear__"):
+                cands = "".join(dict.fromkeys(str(x) for x in (g.get("cands") or g.get("chars") or [])))
+                t = d.get("t") or d.get("ts") or 0
+                ts = datetime.datetime.fromtimestamp(t / 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if isinstance(t, (int, float)) and t else ""
+                none_rows.append([ws, c["k"] if str(c["k"]).count(":") == 3 else f"{vol}:{c['k']}", str(c["u"]), "都不是" if p == "__none__" else "看不清", cands or major, ts])
                 status, p = ("待审" if p == "__none__" else unclear_status(g, types)), ""
             else:
                 status = "可落"
@@ -84,6 +92,10 @@ def main(export, page, dirs, types=None):
             print("\t".join([ws, vol, c["k"], str(c["u"]), p, status, g["gid"], f"整簇 {len(shown)}/{len(g['cells'])}"]))
     for gid in groups.keys() - seen:
         print(f"没点 {gid}", file=sys.stderr)
+    if none_out:
+        with open(none_out, "w", encoding="utf-8") as o:
+            o.write("ws\t册:页:列:格\tu\t点选\t被否字\tts\n" + "".join("\t".join(r) + "\n" for r in none_rows))
+        print(f"都不是／看不清 {len(none_rows)} 格 → {none_out}；写人裁时 from-artifact 要 --none-tsv 它（0 行写 --none-count 0）", file=sys.stderr)
 
 
 if __name__ == "__main__":
@@ -95,4 +107,9 @@ if __name__ == "__main__":
         i = args.index("--types")
         tmap = load_types(args[i + 1])
         del args[i:i + 2]
-    main(sys.argv[1], sys.argv[2], args, tmap)
+    nout = None
+    if "--none-out" in args:
+        i = args.index("--none-out")
+        nout = args[i + 1]
+        del args[i:i + 2]
+    main(sys.argv[1], sys.argv[2], args, tmap, nout)
