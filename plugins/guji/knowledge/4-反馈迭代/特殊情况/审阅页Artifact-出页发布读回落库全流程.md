@@ -38,12 +38,23 @@ source: 康熙字典第4册 12-18 少例字快审（v1 按整理本字归卡被�
 3. **裁图**：`guji review-pages crop --cells ids.txt --shrink-dir <包>/cell_shrink --pack-dir <包> --pages-dir <原图目录> --page-name '{page}.png' --out crops`，读回 `missing` 要为 0。只用 cell_shrink 字框，不手写 quad_page 裁图。
 4. **纯度联系表**：见第一节，自己看过再发。
 5. **出页**：items.jsonl 每格一行 `{id, pre(卡头字＝图识别首位), pre_conf(high/mid), img, kind("图识别 X｜整理本 R｜库例n")}`；`guji review-pages build char_card --items items.jsonl --book <书ID> --out card.html --per-card 3 --allow-missing-u --skip-seg-gate "<理由>" --font-dir <cv>/fonts`。同时写 `card.cards.json`（卡片清单，**第 8 步展开结果要用，留着**）。
-6. **发布 Artifact**：给 card.html 加 `<title>` 和 `<meta name="claude:search" content="…">`，存成 `index.html`，`publish_files`（title、icon，路径用 `index.html`）→ **再 `declare_capabilities {"db":{}}`**（需要 publish 返回的版本号作 `base_version`）。页面用到 `db` 却没声明，用户点了存不上，页顶红条「没连上后台存档」。页面 4–6 MB（图是内嵌 data URI）可以，发布没问题；但内嵌 data URI 几百个以上的文件，**组织外的人打不开**，owner 自己没事。发给用户前：本机 Playwright 打开 index.html 看一眼不空白（本地没有后台，红条是正常的）；在线上实点一格、读回 db 里有文档，才通知用户。
+6. **发布审阅页（优先走自有后台，脱离 Claude Artifact）**：
+   - **原生 Open-Guji 托管（推荐，支持全部 18 套模板与 `cluster-judge`）**：
+     ```bash
+     eval "$(python3 <guji-dev-secret>/gsecrets.py export --names GUJI_DATA_TOKEN)"
+     python3 plugins/guji/scripts/review_host.py publish card.html --slug <ASCII-slug> --coll <集合名>
+     ```
+     脚本会自动注入兼容垫片（旧页也无缝生效）、上传至 `data.open-guji.com` 私有桶（`BACKUP_PRIV`，零 D1 写费）、签发 HMAC 浏览器链接（页面与链接不暴露原始令牌），并自动跑一次「真后台写测试条 → 读回核验 → 删除清理」自测；自测通过打印的 `https://data.open-guji.com/review/<slug>?coll=...&exp=...&sig=...` 可直接在任意浏览器打开，点一下即直存后台。
+   - **旧 Claude Artifact 路线（备用）**：给 card.html 加 `<title>` 和 `<meta name="claude:search" content="…">`，存成 `index.html`，`publish_files` → 再 `declare_capabilities {"db":{}}`。
 7. **用户点**：页上每卡看 3 格，点「本页其余都对」跟随格一并算对，点格子按「切分有问题→改字→看不清→对→取消」循环（卡头区可整卡改字）；点一下存一下，可随时关页再点。
 8. **读回**：
-   - `db_list`，`collection: review`，`limit: 1000`，`as_file: true`，存成 jsonl，每行 `{id, data, version, updatedAt}`。
+   - **原生托管读回（只需只读令牌 `GUJI_DATA_TOKEN_READ`）**：
+     ```bash
+     python3 plugins/guji/scripts/review_host.py pull --coll <集合名> --out-dir res/ --jsonl all.jsonl
+     ```
+     每份文档直接落地为 `res/<id>.json`，随后照旧跑 `guji review-pages expand --cards card.cards.json --results res/ --out dec.jsonl` 或 `cluster-judge/check_cluster.py`。
+   - **旧 Claude Artifact 读回**：`db_list`，`collection: review`，`limit: 1000`，`as_file: true`，存成 jsonl，每行 `{id, data, version, updatedAt}`。
    - 文档三种：**格文档** `c_<册>-3a<页>-3a<列>-3a<序>`（`data.v` ＝ `other`｜`seg`｜`unclear`｜`pick:<字>`，带 `card`、`u`）；**卡文档**（`data.card`、`ids`、`pick`、`u_of`）；**页文档** `c_b<书ID>_p<页号>`（`data.cards:[{char, pick, n, bad, cells}]`）。
-   - 把每份 `data` 单独存成一个 json 文件放进目录（如 `res/`），然后 `guji review-pages expand --cards card.cards.json --results res/ --out dec.jsonl`。逐格状态：`ok`（样例点对）、`follow`（跟随格，随整卡对而对）、`seg`（切分有问题）、`bad`（点「其他」，字不对）、`unclear`、`audit`（所在卡有样例不对，跟随格不放，退回逐格）。
    - **读不到一份文档不等于没点**：逐项文档是后台去抖补写的，页关得快会丢尾巴；`expand` 会用页文档里的 `page_items` 补齐。
 9. **落事件**：`ok`＋`follow` 的格写成 `{"book":"<册号>","ok":[[格号,字]…],"bad":[格号…]}`。**`book` 写册号（04），不是书 ID**。`GUJI_WORKSPACE`、`GUJI_PRODUCTS_DIR`（指向出页那一版包的根，里面要有 `04/cell_shrink`，否则「找不到框」整批不写）。先 `guji review-pages char ingest result.json --reviewer <点页人账号> --batch H-<人>-<日期>-<名> --level human --dry-run`，数字对了去掉 `--dry-run`。人点的页，`level=human`、`channel=console`；AI 自判才写 `ai`。输出里 `glyphdb_admit.added` ＝ 新入字形库的刻例数。
 10. **推库**：`guji db sync -w . --with-glyph --no-admit --dry-run`，看 `per_table` 只有 insert/update、**delete 全是 0**，再正式同步；`GUJI_ACTOR` 要设。本机缺字体或模板的话，在 cv 仓目录里 `guji font fetch`、`guji model fetch`。
