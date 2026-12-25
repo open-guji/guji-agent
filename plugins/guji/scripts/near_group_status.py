@@ -37,9 +37,12 @@ def curl_json(url, headers=None, data=None, timeout=90):
 
 
 def sql(q, params=()):
+    import re
     tok = os.environ["GUJI_DATA_TOKEN_READ"]
+    actor = re.sub(r"[^A-Za-z0-9_.:/-]+", "", os.environ.get("GUJI_ACTOR") or os.environ.get("GUJI_JOBS_WHO") or "guji-agent") or "guji-agent"
     r = curl_json("https://data.open-guji.com/v1/sql?branch=main",
-                  {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
+                  {"Authorization": f"Bearer {tok}", "Content-Type": "application/json",
+                   "User-Agent": "guji-agent-status", "x-guji-src": f"{actor}/near_group_status"[:64]},
                   json.dumps({"query": {"sql": q, "params": list(params)}}))
     if "error" in r:
         raise SystemExit(f"sql error: {r}")

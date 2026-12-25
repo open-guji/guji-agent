@@ -35,10 +35,12 @@ def _q(sql: str, params=None):
     tok = os.environ.get("GUJI_DATA_TOKEN_READ") or os.environ.get("GUJI_DATA_TOKEN")
     if not tok:
         sys.exit("缺令牌 GUJI_DATA_TOKEN_READ／GUJI_DATA_TOKEN")
+    actor = re.sub(r"[^A-Za-z0-9_.:/-]+", "", os.environ.get("GUJI_ACTOR") or os.environ.get("GUJI_JOBS_WHO") or "guji-agent") or "guji-agent"
     req = urllib.request.Request(f"{base}/v1/sql?branch=main", method="POST",
                                  data=json.dumps({"query": {"sql": sql, "params": params or []}}).encode(),
                                  headers={"authorization": f"Bearer {tok}", "content-type": "application/json",
-                                          "user-agent": "guji-agent-readiness"})
+                                          "user-agent": "guji-agent-readiness",
+                                          "x-guji-src": f"{actor}/near_groups_readiness"[:64]})
     ca = os.environ.get("SSL_CERT_FILE") or os.environ.get("REQUESTS_CA_BUNDLE")
     ctx = ssl.create_default_context(cafile=ca) if ca else ssl.create_default_context()
     try:
