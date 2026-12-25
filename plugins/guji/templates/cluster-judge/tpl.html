@@ -179,7 +179,26 @@ async function readBack(){
   lsSave();render();
   for(const g of D.groups){const v=sv(g);if(touched(g)&&!v.done){v.want=Date.now();flush(g)}}}   // 本机有、库里没有的卡：补存
 addEventListener("beforeunload",()=>{for(const g of D.groups){const v=sv(g);if(touched(g)&&v.want>v.done&&DB)DB.doc((g.coll||D.coll)+"/"+g.gid).set(gDoc(g))}});
-(async()=>{try{DB=await claude.use("db")}catch(e){DB=null}
+function openGujiDB(){
+  const m=/^\/review\/([A-Za-z0-9][A-Za-z0-9_-]{1,79})\/?$/.exec(location.pathname);
+  const sp=new URLSearchParams(location.search);
+  const slug=sp.get("slug")||(m&&m[1])||"",coll=sp.get("coll")||"",exp=sp.get("exp")||"",sig=sp.get("sig")||"";
+  if(!slug||!coll||!exp||!sig)return null;
+  const qs=`?slug=${encodeURIComponent(slug)}&exp=${encodeURIComponent(exp)}&sig=${encodeURIComponent(sig)}`;
+  const req=async(method,path,body)=>{
+    const r=await fetch(path+qs,{method,headers:body!==undefined?{"content-type":"application/json"}:undefined,body:body!==undefined?JSON.stringify(body):undefined,credentials:"omit"});
+    if(!r.ok)throw new Error("HTTP "+r.status);return r.json()};
+  const wrap=(id,d)=>({id,exists:d!=null,data:()=>d});
+  return {
+    doc(p){const i=p.indexOf("/"),c=i>0?p.slice(0,i):coll,id=i>0?p.slice(i+1):p;
+      const u=`/v1/review-docs/${encodeURIComponent(c)}/${encodeURIComponent(id)}`;
+      return {set:doc=>req("PUT",u,doc),get:async()=>{const r=await req("GET",u);return wrap(id,r.exists?r.data:null)},delete:()=>req("DELETE",u)}},
+    collection(c){const u=`/v1/review-docs/${encodeURIComponent(c||coll)}`;
+      return {get:async()=>{const r=await req("GET",u);return {docs:(r.docs||[]).map(x=>wrap(x.id,x.data))}}}}
+  };
+}
+(async()=>{DB=openGujiDB();
+  if(!DB){try{DB=await claude.use("db")}catch(e){DB=null}}
   if(!DB){$("#nodb").hidden=false;renderStatus();return}
   await readBack()})();
 </script>
