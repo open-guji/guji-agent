@@ -1,6 +1,6 @@
 ---
 name: guji-step4d-ref-compare
-description: 第四步 4d 参校本对照：用独立于管线的参校本做二遍逐字对比，出复核页点选，guji refvotes 落人裁事件；含参校通道（witness3、rare_ref、match_ref）的错放风险、异版参校本 ref_unsure_min_cov、参校缺字占位、参校本标点对比、维基文库抓取、网站参校复核卡、圈号 ○ 漏放行。用户说"4d""参校本对比""二遍对比""参校复核""refvotes""witness3""同源参校""维基文库""参校本标点""注内引号""圈号"时用。字形库自检用 guji-step4c-glyph-audit。
+description: 第四步 4d 参校本对照：用独立于管线的参校本做二遍逐字对比，出复核页点选，guji refvotes 落人裁事件；含参校通道（witness3、rare_ref、match_ref）的错放风险、异版参校本 ref_unsure_min_cov、参校缺字占位、参校本标点对比、维基文库抓取、网站参校复核卡、圈号 ○ 漏放行。收尾挑错字用四方对照 four_way.py。用户说"4d""挑错字""查漏""参校本对比""二遍对比""参校复核""refvotes""witness3""同源参校""维基文库""参校本标点""注内引号""圈号"时用。字形库自检用 guji-step4c-glyph-audit。
 ---
 
 # 4d 参校本对照
@@ -14,6 +14,12 @@ description: 第四步 4d 参校本对照：用独立于管线的参校本做二
 - **谁、何时**：各书线自己做，GM4 只验收，不代跑；v0.1 之后迭代到待审清零，各书收尾阶段、冲 1.0 之前；4c 已过。
 - 有一份**独立参校本**（管线用的不算；史記用维基三家註，殆知阁不算）。
 - 先看库首位：错放格里库首位多半是对的，**错在放行规则信参校本胜过库**，不是库错。
+
+- 核各份参照本的来源：同源的只算一票。跑 `four_way.py` 看「参照本相同率」，接近 1 就是同源。
+
+## 先跑四方对照
+
+`templates/ref-compare/four_way.py` 把书文、管线参照本、独立参照本、字形库首位逐格放在一起，出三份清单：**疑错**（首位＝独立参照本≠书文，全部看）、**列末少笔**（全部看）、**两边同错**（只交文意）。换包或大批改字之后重跑。条件、实测收益、核字次序和看不见的错怎么补查，见[四方对照](../../knowledge/4-反馈迭代/参校本二遍对比与复核页-收尾流程.md)。
 
 ## 一轮的顺序
 
@@ -67,7 +73,7 @@ description: 第四步 4d 参校本对照：用独立于管线的参校本做二
 
 ## 脚本与页入口
 
-`templates/ref-compare/`（`cmp2.py`、`mkpage.py`、`score.py`、`strips.py`、`varfilter.py`、`votes_to_events.py`、`punct/`）、`guji refvotes`、网站复核卡。
+`templates/ref-compare/`（`four_way.py`、`cmp2.py`、`mkpage.py`、`score.py`、`strips.py`、`varfilter.py`、`votes_to_events.py`、`punct/`）、`guji refvotes`、网站复核卡。
 
 ## 经验页
 
