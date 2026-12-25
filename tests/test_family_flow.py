@@ -63,6 +63,25 @@ class T(unittest.TestCase):
         c = cj['clusters'][0]['cells']
         self.assertEqual(c, [{'book': '058', 'key': '058:1:1:1', 'u': 7, 'img': 'png/058_1_1_1.png', 'tail': False}])
 
+    def test_emit_guard_blocks_none_mapped_to_char(self):
+        spec = {'merge': {'戸': '戶'}}
+        self.assertEqual(ff.emit_guard('a', {'char': '瓜', 'pick': '都不是本族字'}, spec)[0], False)
+        self.assertEqual(ff.emit_guard('a', {'char': '瓜', 'pick': '混杂（要拆）'}, spec)[0], False)
+        self.assertEqual(ff.emit_guard('a', {'char': '爪', 'pick': '𤓰'}, spec)[0], False)
+        self.assertEqual(ff.emit_guard('a', {'char': '戶', 'pick': '戸'}, spec)[0], True)   # merge 后一致
+        self.assertEqual(ff.emit_guard('a', {'char': '瓜'}, spec)[0], True)                  # 旧 gold 没 pick 不查
+
+    def test_emit_via_and_shown_keys(self):
+        import json, os, tempfile
+        self.assertEqual(ff.emit_via({'cluster': 'c1', 'shown': True}), 'cluster_shown')
+        self.assertEqual(ff.emit_via({'cluster': 'c1', 'shown': False}), 'cluster_follow')
+        self.assertEqual(ff.emit_via({'cluster': 'c1', 'shown': None}), 'cluster_unknown')
+        self.assertEqual(ff.emit_via({'char': '瓜'}), 'gold')
+        with tempfile.TemporaryDirectory() as t:
+            self.assertIsNone(ff.shown_keys(os.path.join(t, 'none.json')))
+            p = os.path.join(t, 'items.json'); json.dump([{'tiles': [['1:1:1:1', 'x', ''], ['1:1:1:2', 'y', '']]}], open(p, 'w'))
+            self.assertEqual(ff.shown_keys(p), {'1:1:1:1', '1:1:1:2'})
+
 
 if __name__ == "__main__":
     unittest.main()

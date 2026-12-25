@@ -328,6 +328,33 @@ def stage_clf(a, spec):
     print(' '.join(cmd)); subprocess.run(cmd, check=True)
 
 
+NON_CHAR_PICKS = ('都不是', '混杂', '看不清')
+
+
+def shown_keys(items_path):
+    """聚类页 items.json 里每类 tiles 的格号集合＝页上展示过的格；文件不在返回 None。"""
+    if not os.path.exists(items_path): return None
+    return {t[0] for it in json.load(open(items_path)) for t in it.get('tiles', [])}
+
+
+def emit_guard(k, v, spec):
+    """写人裁事件前的守卫（12-25 瓜族批：页上选「都不是本族字」的簇被事后映射成「瓜」写成人裁）：
+    只有页上真选了这个字的簇才写；选「都不是／混杂／看不清」的簇、或 pick 经 merge 后与要写的字不一致，一律不写。
+    返回 (能写, 原因)；没有 pick 记录的旧 gold（H- 批旧事件）不查。"""
+    pk = v.get('pick')
+    if pk is None: return True, ''
+    if str(pk).startswith(NON_CHAR_PICKS): return False, f'页上选的是「{pk}」，不是字'
+    want = (spec.get('merge') or {}).get(pk, pk)
+    if v.get('char') != want: return False, f'页上选「{pk}」，要写「{v.get("char")}」，不一致'
+    return True, ''
+
+
+def emit_via(v):
+    """事件的来路：cluster_shown＝页上展示过的格（簇点选，不是逐格点）；cluster_follow＝没展示、随整簇名带上的格；gold＝其余（旧金标）。"""
+    if v.get('cluster') is None: return 'gold'
+    return 'cluster_follow' if v.get('shown') is False else 'cluster_shown' if v.get('shown') else 'cluster_unknown'
+
+
 def stage_ingest(a, spec):
     """聚类定名页结果 → 格标签。--picks picks.json（{类: 字|都不是|混杂|看不清}）＋cl_map.json（格→类）＋可选 --outs out.json（点红剔除的格）。
     产出 gold_cluster.json（格→{char,u,batch}，只含选了本族字的类）、remix.json（混杂类的格，下一轮拆开重聚）。
@@ -335,11 +362,12 @@ def stage_ingest(a, spec):
     ws, work, droot = paths(a, spec)
     picks = json.load(open(a.picks)); cl = json.load(open(a.map or f'{work}/cl_map.json')); outs = set(json.load(open(a.outs))) if a.outs else set()
     gc, remix, skipped = {}, [], collections.Counter()
+    shown = shown_keys(getattr(a, 'items', None) or f'{work}/items.json')   # 页上实际展示过的格；没有 items 文件＝None（不知道）
     if a.append and os.path.exists(f'{work}/gold_cluster.json'): gc = json.load(open(f'{work}/gold_cluster.json'))   # 多轮累加
     for k, c in cl.items():
         p = picks.get(c)
         if k in outs: remix.append(k); continue
-        if p in spec['chars']: gc[k] = {'char': spec['merge'].get(p, p), 'u': None, 'batch': 'cluster-' + datetime.date.today().strftime('%Y%m%d'), 'cluster': c}
+        if p in spec['chars']: gc[k] = {'char': spec['merge'].get(p, p), 'u': None, 'batch': 'cluster-' + datetime.date.today().strftime('%Y%m%d'), 'cluster': c, 'pick': p, 'shown': None if shown is None else k in shown}
         elif p and p.startswith('混杂'): remix.append(k)
         elif a.none_as_other and p and p.startswith('都不是'):   # 「都不是本族字」并进「他」类训练（ci 里混入大量 利；不并分类器不会拒绝）
             gc[k] = {'char': '他', 'u': None, 'batch': 'cluster-' + datetime.date.today().strftime('%Y%m%d'), 'cluster': c}
@@ -377,9 +405,11 @@ def stage_emit(a, spec):
     with open(f'{work}/events.jsonl', 'w') as f:
         for k, v in gold.items():
             if not v.get('u'): continue
+            ok, why_not = emit_guard(k, v, spec)
+            if not ok and not a.force: print('不写', k, why_not); continue
             n += 1; b, pg, col, sl = k.split(':'); sub = not sl.isdigit()   # 夹注 a/b 格：col/page/slot 写 null（同 AI-qtw-audit 批）
             f.write(json.dumps({'actor': 'user', 'batch': batch, 'id': f'evt_{batch}_{n:06d}', 'kind': 'confirm',
-                                'payload': {'by': a.by, 'channel': 'console', 'level': 'human', 'shape': v['char'], 'source': 'family_flow_gold', 'v': 'confirm', 'why': a.why or f'{spec["name"]} 族金标（family_flow gold 重发）'},
+                                'payload': {'by': a.by, 'channel': 'console', 'level': 'human', 'shape': v['char'], 'source': 'family_flow_gold', 'via': emit_via(v), 'v': 'confirm', 'why': a.why or f'{spec["name"]} 族金标（family_flow gold 重发）'},
                                 'reviewer': a.by, 'seq': n, 'source_format': None,
                                 'target': {'anchor': {'u': v['u']}, 'book': b, 'col': None if sub else int(col), 'key': k, 'page': None if sub else int(pg), 'slot': None if sub else int(sl), 'step': 'seed_admit', 'unit': 'cell'}, 'ts': ts}, ensure_ascii=False) + '\n')
     print('events', n, '→', f'{work}/events.jsonl（批 {batch}，未落库；已在库的金标不必重发）')
@@ -455,7 +485,7 @@ if __name__ == '__main__':
     ap.add_argument('stage', choices=list(STAGES)); ap.add_argument('spec')
     ap.add_argument('--ws', default=os.environ.get('GUJI_WORKSPACE', '.')); ap.add_argument('--wsid', default='995ejelvk0')
     ap.add_argument('--work'); ap.add_argument('--cv', default=os.environ.get('GUJI_CV_ROOT', '/home/user/open-guji-cv'))
-    ap.add_argument('--why'); ap.add_argument('--remix', action='store_true'); ap.add_argument('--cluster', action='store_true'); ap.add_argument('--picks'); ap.add_argument('--outs'); ap.add_argument('--map', help='ingest：簇映射文件（缺省 cl_map.json；第 N 轮用 cl_maprN.json）'); ap.add_argument('--append', action='store_true', help='ingest：并入已有 gold_cluster.json（多轮）'); ap.add_argument('--none-as-other', action='store_true', help='ingest：「都不是本族字」的簇当「他」类样本'); ap.add_argument('--round', type=int, help='cluster：第 N 轮只聚未标格'); ap.add_argument('--no-pre', action='store_true', help='cluster：不预选（找少数字）'); ap.add_argument('--first', type=int, help='cluster：首批只出 N 簇（少数字簇优先）'); ap.add_argument('-k', help='cluster：直接给簇数'); ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch'); ap.add_argument('--dry-run', action='store_true', help='register：只打印不拷')
+    ap.add_argument('--why'); ap.add_argument('--remix', action='store_true'); ap.add_argument('--cluster', action='store_true'); ap.add_argument('--picks'); ap.add_argument('--outs'); ap.add_argument('--items', help='ingest：聚类页 items.json（缺省 <work>/items.json；用来记每格是否在页上展示过）'); ap.add_argument('--map', help='ingest：簇映射文件（缺省 cl_map.json；第 N 轮用 cl_maprN.json）'); ap.add_argument('--append', action='store_true', help='ingest：并入已有 gold_cluster.json（多轮）'); ap.add_argument('--none-as-other', action='store_true', help='ingest：「都不是本族字」的簇当「他」类样本'); ap.add_argument('--round', type=int, help='cluster：第 N 轮只聚未标格'); ap.add_argument('--no-pre', action='store_true', help='cluster：不预选（找少数字）'); ap.add_argument('--first', type=int, help='cluster：首批只出 N 簇（少数字簇优先）'); ap.add_argument('-k', help='cluster：直接给簇数'); ap.add_argument('--force', action='store_true'); ap.add_argument('--with-family', action='store_true', help='register 同时登记 K 类模型（cv 还没有读它的口子，缺省不拷）'); ap.add_argument('--by', default='sheldon'); ap.add_argument('--batch'); ap.add_argument('--dry-run', action='store_true', help='register：只打印不拷')
     ap.add_argument('--text', help='guji family 传入的文本书 id（本脚本不用）')
     a = ap.parse_args(); sp = load_spec(a.spec)
     if sp.get('sim_model_path'): SIM_PATH = sp['sim_model_path']
