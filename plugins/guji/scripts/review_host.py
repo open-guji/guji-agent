@@ -75,8 +75,17 @@ SHIM_SCRIPT = """<script data-openguji-db-shim="1">
 
 
 def inject_shim(html: str, coll: str) -> str:
-    """确保任何旧 Claude Artifact HTML 在 /review/<slug> 打开时自动走 Open-Guji 后台。"""
-    # 若页面内 D.coll 与签发 coll 不同，保持页面只用签发 coll（由 shim 的 doc()/collection() 强制或匹配）
+    """确保任何审阅页 HTML 在独立浏览器 /review/<slug> 打开时标准模式渲染、移动适配，且自动走 Open-Guji 后台。"""
+    head_prefix = ""
+    low = html[:1024].lower()
+    if "<!doctype" not in low:
+        head_prefix += "<!doctype html>\n"
+    if "charset=" not in low:
+        head_prefix += '<meta charset="utf-8">\n'
+    if 'name="viewport"' not in low and "name='viewport'" not in low:
+        head_prefix += '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
+    if head_prefix:
+        html = head_prefix + html
     if 'data-openguji-db-shim="1"' in html or "function openGujiDB()" in html:
         return html
     # 插在第一个 <script 之前，或 </body> 之前
