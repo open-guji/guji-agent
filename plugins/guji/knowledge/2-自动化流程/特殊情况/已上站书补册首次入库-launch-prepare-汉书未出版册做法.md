@@ -1,6 +1,6 @@
 ---
 step: 2e
-applies_to: manager ≥0.8.199（launch prepare 对旧 landed.json 的处理）；cv 0.12.x
+applies_to: manager ≥0.8.199（e50b4bd7 起 launch prepare 只看书文有没有这一章，旧 landed.json 一律先归档）；cv 0.12.x
 updated: 2026-12-27
 source: 汉书未出版 20 册（06、26、36–53）首次写书文前的本机试做（06 册走通）；GM4、GM2 的回答
 ---
@@ -23,8 +23,8 @@ GUJI_PRODUCTS_DIR=<沙箱产物根> guji launch -w <工作区> prepare <册> -w 
 - 它做的事：判停（算法再处理有剩就退出 2；本书库 0 例的新字有剩要 `--allow-first-entry`）→ 交接单 → 第五步产物 → 导出 char／cord／norm（text_version 0.1.0）→ 在检出里加章（index.json 章条目、total_chapters、manifest 的 chapters_total）→ 跑 `scripts/local_check.py --dev`。**不推任何东西**；末尾打印要人跑的后续命令。
 - 检出里会多出 `NN.char.json／cord／norm` 和改了的 `index.json`、`manifest.json`，要退回就 `git checkout` 这两个文件、删三个新文件；工作区里 `reports/<册>/_v01/` 等也是本机产物。
 
-## 二、旧 landed.json 会拦（manager <0.8.199）
-工作区 `reports/<册>/_land/landed.json` 是以前 land 待审单时留下的记录（只有 digest／pack／at）。旧版 launch prepare 见到它就拒绝：「已上过站：不是首发，换包走 guji land」，而这类册书文里没有这章，land 又走不通。**≥0.8.199（manager dev b4349f41）**：书文仓里还没有这一章、且旧记录里的包≠这次 `--label` 的 main 包时，把旧记录改名归档（`landed.json.<包>.<时间>`，不删）后照首发往下走；书文已有这章、记录就是现行包、读不到书文仓照旧拒绝。待审卡和人裁在中心库按 u／格键跟着格走，导出时读库带上，不用挪。
+## 二、旧 landed.json 会拦（manager 旧版）
+工作区 `reports/<册>/_land/landed.json` 是以前 land 待审单时留下的记录（只有 digest／pack／at）。旧版 launch prepare 见到它就拒绝：「已上过站：不是首发，换包走 guji land」，而这类册书文里没有这章，land 又走不通。**manager dev e50b4bd7（随 ≥0.8.199 发）起**：只看书文仓里有没有这一章——没有就放行（旧 landed.json 一律先改名归档为 `landed.json.<包>.<时间>`，不删），有就拒绝，读不到书文仓也拒绝。待审卡和人裁在中心库按 u／格键跟着格走，导出时读库带上，不用挪。用这版的 06 册试做，导出与前一版逐字节相同。
 
 ## 三、导出时自动发生、要心里有数的两件事
 1. **「没依据的 AI 字」变 □（必做，没有开关）**：包里放行、但来自 AI 事件又没有补依据（basis_class）的格，在拷贝里改成未放行、挂待审，导出成 □。汉书 20 册里每册 14–69 格，合计约 725 格。清单在 `reports/<册>/_v01/blank_unbacked_ai.tsv`。
