@@ -76,3 +76,15 @@ guji review-pages build char_card --items items.jsonl --book <书ID> --out card.
 5. **做法没写下来**：快审页要 char_card、裁图要 cell_shrink、数据备法分散在 manager wiki 多处，本页之前没有。
 
 **以后怎么做**：新书开书体检（1f）一并出「零样本整理本字头表」（本页第一节的分档），在 2c 切分稳定前后用 char_card 出一轮快审，字入库后再重跑，而不是等待审压到 v0.1 才补。
+
+## 七、文渊阁整套合成一页、不分书（用户 12-27 定）；备料脚本与踩坑
+
+**口径**：文渊阁整套共用一个字形库，少见字（库里零样本的新字）**不按书分页**：把各书 ★main 包里的 `lib_missing` 且 `all_zero:字` 的格并起来，同一个字只出一张卡，整套合成一个页，一次点完。由 WYG 宋书线统一出（晋书、汉书、后汉书、三国志后面新出的字交给它合并）。
+
+**做法**（脚本在 ai-team `domain/CV/WYG/少见字备料-文渊阁整套-1227/`）：
+1. `lib_missing_scan.py <产物根> <前缀>` 扫各册 ★main 包的 `char_decide`（只需 `--steps char_decide` 取包），得每格与按字汇总表；
+2. 分堆用**图像证据**，不用 AI 看图：取包的 `rare_candidates` 步（字体渲染候选字比格图的 emb 分数，`rare_rank.py`），整理本字排第 1＝「像真新字」上页；排第 2 以后或不在候选＝「疑似认错」（整理本与图对不上，如曇／雲、員／貝），留网站待审。宋书实测 237 格里 121 格排第 1；
+3. 裁图用 `review-pages crop`，取包用 `fetch_imgs.sh`（只取 cell_shrink 与页图）；每卡 3 张图拼联系表自查（单格完整、同卡字形一致）；
+4. 合并时格号会跨书撞号，items 的 id 前面加书代码（如 S/H/J）；`--book` 随便给一本；`--allow-missing-u`；
+5. **坑（12-27，白点了一轮）**：`review-pages build` 出的页里 `D.coll` 缺省是 `"review"`，页面实际往 `review` 集合写，而 `review_host.py publish --coll X` 签发的链接只允许写 X，浏览器写入被 403，点选全丢，而 publish 的自测只测链接自己的集合，**发现不了**。发布前必须把 html 里 `"coll": "review"` 改成与 `--coll` 相同的名字再 publish，并用真浏览器点一格、`review_host.py pull --coll X` 读回有一条、再删掉测试点（`DELETE /v1/review-docs/X/<id>` 用同一个签名链接），才算自测通过；
+6. 集合里用户点的结果读回：`review_host.py pull --coll X --out-dir 目录`，每格一个 `c_<id>.json`（`v`＝`pick:<字>`／`seg`／`unclear`／空＝页 ok 跟随），页文档带 cards。
