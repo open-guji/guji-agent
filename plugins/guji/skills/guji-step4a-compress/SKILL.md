@@ -113,6 +113,9 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 - 册号补零：全唐文 3 位，前漢書 2 位。
 - 推库不设 `GUJI_ACTOR`、事件缺 `u` 会被拒；先 `guji uid stamp <文件> --write`。
 - 子会话不能再开子会话，三路盲判要从主线程直接开。
+- **报数必须回读线上 `/api/pending-index` + `/api/pending`**：别只拿 `pending_live - text_decision` 估算；Worker `pendinglive.ts` 对 `recheck=1` 硬规则 `e.level <> 'ai'`、对 `a/b` 夹注硬规则 `jiazhuHoldSql` 会拦住 AI 级隐藏（全唐文实测差 647 格；不擅自伪造 `level='human'`，须用户明确授权后升级并挂 `supplement_of`）。
+- **切分卡先查 `u` 跳号与原列上下文**：如 `u` 前后连续中硬插大号 `u` 且 `cands` 全横画＝重切幽灵格（应删格）；`recheck` 只是布尔状态位，会覆盖 90% 的真实 `pending_reason`，须回溯原原因重分桶。
+- **抓到 1 处真错字立刻全卷同类回扫**（含不在待审单里的格），先合入 `book-text` `dev` 再现拉实字写 `confirm`（守 `GUJI-886` `ai_check`）；子格 `a/b` 的 `extra._ev.target.slot` 必传 `null`。
 
 ## 脚本与入口
 
@@ -126,4 +129,4 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 
 ## 经验页
 
-[4a 分析与依据](../../knowledge/4-反馈迭代/4a-分析与操作流程.md)、[原因码](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)、[形近字组总览](../../knowledge/形近字组总览.md)、[压待审通用做法](../../knowledge/4-反馈迭代/v0.1后压待审通用做法.md)、[常见坑](../../knowledge/4-反馈迭代/特殊情况/常见坑.md)、[写事件与落票的坑](../../knowledge/4-反馈迭代/特殊情况/写事件与落票的坑.md)、[落字四步](../../knowledge/4-反馈迭代/落字到book-text四步与F0-L0成因码.md)。
+[4a 分析与依据](../../knowledge/4-反馈迭代/4a-分析与操作流程.md)、[原因码](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)、[形近字组总览](../../knowledge/形近字组总览.md)、[压待审通用做法](../../knowledge/4-反馈迭代/v0.1后压待审通用做法.md)、[常见坑](../../knowledge/4-反馈迭代/特殊情况/常见坑.md)、[写事件与落票的坑](../../knowledge/4-反馈迭代/特殊情况/写事件与落票的坑.md)、[落字四步](../../knowledge/4-反馈迭代/落字到book-text四步与F0-L0成因码.md)、[全唐文 061–120 压审总结与前置根治](../../knowledge/4-反馈迭代/4a-全唐文压审总结与前置根治-2026-12-28.md)（W0–W6 七波法、脚本台账、6 条坑、形近字/文意/Pipeline 前置矩阵）。
