@@ -1,3 +1,10 @@
+---
+step: all
+applies_to: all
+updated: 2026-12-28
+source: CV3 12-28 三史 60 格盲看
+---
+
 # guji text crops 缺省把缓存写进 /tmp/gm3_cache，会写满根盘
 
 - 现象：`guji text crops`（manager）取产物包和页图，缓存缺省在 `/tmp/gm3_cache`（`prod/<书id>/…`、`pages/…`），没有上限、没有清理。共用机器上这个目录已到约 23G（全唐文单书 19G），根盘 0 空闲后，git、写文件、起命令全部失败。
