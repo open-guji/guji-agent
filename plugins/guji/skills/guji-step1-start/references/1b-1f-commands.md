@@ -40,7 +40,7 @@ Commons 在云端必 429：首选在**自己书仓**加一次性 GitHub Actions 
 
 ## 1f 先行册试跑与冷启动
 
-1. `guji pipeline cache warm`，首跑单**不写 `--base`／`--from`，加 `--no-base-check`**，一路跑到 `seed_admit`（只到 `cell_shrink` 不重算 `align_ref`）。放行 ≤约 20% 不要原样重跑，查借库、页钉位、切分。
+1. `guji pipeline cache warm`，首跑单**不写 `--base`／`--from`，加 `--no-base-check`**，一路跑到 `char_decide`（只到 `cell_shrink` 不重算 `align_ref`）。放行 ≤约 20% 不要原样重跑，查借库、页钉位、切分。
 2. 分流 `guji pipeline triage`，再 `guji review-pages`（`layer`、`char sheet`、`cold-items`、`cold-pages`、`hard-items`）。**别 `char sheet` 全出**：每字头约 3 个代表格，缺省 `--per-char 3`；多册先行册按字去重合出一份，或只做一册。四层页从上到下：快速审阅单→高置信→低置信→难认字（[速审页自动发布](../../../knowledge/2-自动化流程/速审页自动发布.md)）。整批标红 >2% 或单页 >5% 就停，查选字条件。
 3. 收结果写事件，`guji events lint`；`events route` 先 `--dry-run`，`unbound`、`errors` 为 0；route 后**不要** `glyph-db rebuild --no-replay`。
 4. `guji pipeline glyph-db selfcheck` → `snapshot` → `snapshot-upload`（加 `--execute` 才真传）→ `pin-verify`，册配置写 `glyph_pin`。

@@ -11,7 +11,7 @@ v0.1 之后，AI 读整段文意，一遍判三件事：
 
 | 小步 | 做什么 | 谁来读 |
 |---|---|---|
-| 3a 文意判字 | 日曰、己已巳、千干等靠文意才能定的字；形近字组里的全部异义字对（三路多数票放行） | [guji-step3a-judge](../guji-step3a-judge/SKILL.md)；一小批格书线自己判用 [guji-step3a-wenyi-batch](../guji-step3a-wenyi-batch/SKILL.md) |
+| 3a 文意判字 | 日曰、己已巳、千干等靠文意才能定的字；形近字组里的全部异义字对（三路盲判，全同且都高把握才放） | [guji-step3a-judge](../guji-step3a-judge/SKILL.md)；一小批格书线自己判用 [guji-step3a-wenyi-batch](../guji-step3a-wenyi-batch/SKILL.md) |
 | 3b 标点 | book-text 的 punct 线 | [guji-step3b-punct](../guji-step3b-punct/SKILL.md) |
 | 3c 专名 | 人名、地名、书名、官名匹配 book-index 实体 | [guji-step3c-entity](../guji-step3c-entity/SKILL.md) |
 
@@ -50,7 +50,7 @@ v0.1 之后，AI 读整段文意，一遍判三件事：
 | 格在登记的文意字组里 | 3a（judge） |
 | 格不在登记组：切分、识别问题 | 退回 2b／2c／2d |
 | 格不在登记组：别的 | 留网站待审（4a） |
-| 形近字组全部异义字对的大批待审格 | 三路多数票（[4a 的 near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md)） |
+| 形近字组全部异义字对的大批待审格 | 三路盲判（[4a 的 near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md)） |
 | 一小批（几十格）要书线自己判 | wenyi-batch |
 | 标点、专名 | 3b、3c |
 | 要改字 | 只能 3a；标点专名线发现错字回报，不自己改 |
@@ -60,7 +60,7 @@ v0.1 之后，AI 读整段文意，一遍判三件事：
 
 项目内会话按[总则](../../knowledge/总则.md)第三节：流程内的事（放行、写事件、推库、撤自己这批的 AI 事件）直接做、做完报一行；项目外用户按 `guji-iterate` 的「写操作」一节先问。本步**要问**：
 
-- **新增混用字组登记**、新放行档或新阈值、未点名的组套用多数票、码位真归一；
+- **新增混用字组登记**、新放行档或新阈值、码位真归一（新增异义组不用问）；
 - 3a 先行再标（试行中）的分遍做法；
 - 花钱超 30 美元的批量调用（3a 判字本身不用估数量与费用、不用先报，用户 12-13 定）；
 - 标点体例变更、新增实体类型、批量建档的朝代口径；

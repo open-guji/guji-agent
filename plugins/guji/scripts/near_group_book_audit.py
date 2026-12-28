@@ -29,7 +29,7 @@ def main():
         y = yaml.safe_load(open(f, encoding="utf-8")) or {}
         p = y.get("params", y)
     near = (p.get("glyph_near") or {}).get("groups", {})
-    gflow = (p.get("seed_admit") or {}).get("group_flow")
+    gflow = {**(p.get("seed_admit") or {}), **(p.get("char_decide") or {})}.get("group_flow")      # 旧键、新键都认
     pc_file = None
     for k in ("config/groups/pair_clf.json",):
         if os.path.exists(f"{a.book_dir}/{k}"):

@@ -1,10 +1,11 @@
-# 4a 形近字桶：反查、三路盲判、多数票放行（完整命令）
+# 4a 形近字桶：反查、三路盲判、放行（完整命令）
 
 适用：待审格里属**混用字**（己已巳、日曰、千干于…）或**异义字对**的格；异体对不走这里（只登记）。全文背景见[形近字组总览](../../../knowledge/形近字组总览.md)。已在全唐文 356 格、前漢書 1011 格实跑。
 
 ## 前提
 
-- 授权组＝manager `feedback.majority` 的 `GROUPS`（现 76 组：混用字与已点名的异义组）。**组外的字对和新增混用字组要用户点名**。
+- **放行门槛：三路全同且都高把握（12-23 起）**，2:1、含中低把握一律退待审；定义与代码出处见[总览](../../../knowledge/形近字组总览.md)第五节。
+- 授权组＝manager `feedback.majority` 的 `GROUPS`，组数现取（命令见总览第五节）。**新异义组书线自己判清不同义后加 `p:<两字>`，不用问用户**（用户 12-19／12-20）；**新增混用字组才要用户点头**；异体对不收。
 - **AI 不看图**，只按文意；人名、地名、字号留人审。
 - 缺省写**普通 AI 放行**（`level=ai`，`basis=wenyi_majority`），没有低置信档（用户 12-14 PST 定；旧档只在 `--low-conf` 显式开）。
 
@@ -17,14 +18,17 @@
    挑两类：页面带 grp 的异义型；**不带 grp 但库首位与整理本字落在同一异义字对里的格**（前漢書有 418 格）。不挑：切分类、缺字、符号、乱码、异体型。
 2. **出材料**：`… prep --dir <目录> --book-text <book-text 目录>`。每组一个目录，出 A（正序）、B（倒序）、C（乱序）三份盲判材料；book-text 要先稀疏检出含这些册的 `<册>.char.json`。`cells.json` 里 `cell` 写成 `册:页:列:格`。
 3. **三路盲判**：三个独立子会话（主线程直接开），各只读自己那份 `blind*.txt`、写同目录 `out*.json`（每条 `{idx, char, conf, both, isname, why}`）；不联网、不看图、不看别路输出；每路一次可读多组文件。
-4. **汇总**：`… agg --dir <目录>` → `majority_in.jsonl`；任一路 `isname=1` 的格不写。
+4. **汇总**：`… agg --dir <目录>` → `majority_in.jsonl`；任一路 `isname=1` 的格不写。再剔掉含 `mid`、`low` 的行（写入器目前不拦「三路同字但含 `mid`」）：
+   ```
+   python -c "import json,sys; [print(l,end='') for l in open(sys.argv[1],encoding='utf-8') if all(t['conf']=='high' for t in json.loads(l)['trials'])]" <目录>/majority_in.jsonl > <目录>/majority_high.jsonl
+   ```
 5. **写事件**（缺省干跑，确认后 `--apply`）：
    ```
-   GUJI_WORKSPACE=<书工作区> GUJI_ACTOR=<署名> python -m guji_manager.feedback.majority <目录>/majority_in.jsonl \
+   GUJI_WORKSPACE=<书工作区> GUJI_ACTOR=<署名> python -m guji_manager.feedback.majority <目录>/majority_high.jsonl \
        --groups <逗号分隔授权组> --batch R-<书>-<主题>-<月日> --apply
    guji db sync -w <工作区> --only feedback/events/<批>.jsonl
    ```
-   条件：≥3 次独立判断、≥2/3 同字、多数字在授权组内、无人裁／AI 钉、前后字搭配硬检查不矛盾（如「子日」后接引语应为曰）。覆盖旧低置信批用 `--upgrade-batch <旧批>`。
+   条件：过上面的门槛、字在授权组和本格候选内、无人裁／AI 钉、不是异体对、前后字搭配硬检查不矛盾（如「子日」后接引语应为曰）。覆盖旧低置信批用 `--upgrade-batch <旧批>`。
 6. **异体组待审格**写归一字：库首位在组内、整理本在组内或缺、AI 字不在组外、非切分缺陷时，`basis=canon`、`channel=script`，批次名 `C-<书>-canon-<月日>`。
 7. **读回**：中心库只读 SQL（curl）
    `select batch,count(*),count(distinct u) from text_decision where ws=? and batch like ?`；重取 `/api/pending`。
@@ -32,8 +36,8 @@
 
 ## 登记新字对（别凭感觉加否决对）
 
-- 新异义字对 → cv `config/near_groups/shape_pairs.json`（不挂现役、不进产物指纹）。
-- 新异体对 → `shape_pairs.json` ＋ `type_override.json` 记 `variant`；是否暂归一另走 `registry.py` 的 `PROVISIONAL`（会让 seed_admit 指纹变、各册产物过期，先问用户）。
+- 新异义字对（不用问用户）→ cv `config/near_groups/shape_pairs.json`（不挂现役、不进产物指纹）。
+- 新异体对 → `shape_pairs.json` ＋ `type_override.json` 记 `variant`；是否暂归一另走 `registry.py` 的 `PROVISIONAL`（会让 `char_decide` 指纹变、各册产物过期，先问用户）。
 - 混用字 → `wenyi.json`（要用户拍板）。
 - 改完 `python scripts/build_near_groups_v2.py`（`--check` 验）、`pytest tests/groups tests/clustering`、推 cv dev。
 

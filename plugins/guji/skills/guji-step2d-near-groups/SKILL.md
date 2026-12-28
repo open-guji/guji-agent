@@ -15,16 +15,16 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 
 ## 12-14 起的分类口径（用户定，覆盖下文与它冲突处）
 
-- **异义字对**（换字句意变）：不真归一、不暂归一，**一律交 3a 文意多数票，直接放行**（不看图；人名地名留人审）；没有模型的书不卡，走默认流程。
+- **异义字对**（换字句意变）：不真归一、不暂归一，**一律交 3a 文意三路盲判**，三路全同且都高把握就放，其余退待审（不看图；人名地名留人审；门槛见总览第五节）；没有模型的书不卡，走默认流程。
 - **异体对**：先登记成异体、不处理，自然留待审，有空逐对训练；只有字形特别像且字少才暂归一（不训模型）。
-- 新字对登记：异义→cv `shape_pairs.json`；异体→`shape_pairs.json`＋`type_override.json`；混用字→`wenyi.json`（要用户拍板）。细节与命令见总览第三节。
+- 新字对登记：异义→cv `shape_pairs.json`（不用问用户，另加进 manager `majority.GROUPS` 才能放行）；异体→`shape_pairs.json`＋`type_override.json`；混用字→`wenyi.json`（要用户拍板）。细节与命令见总览第三节。
 - 找下一波：看板＋反查不带组的待审格（`templates/near-groups/majority_pipeline.py scan`），见总览第六节。
 
 ## 先问三问（换书不变，Sheldon 定）
 
 1. **同义还是不同义？** 把这一格换成另一个字，句意变不变。不变＝同义异体（`variant`，**按刻形录**）；变＝不同义形近（`near`，**按文意定**）。通假、古今字算不同义。
 2. **刻形分不分得开？** 可分（有规律）／偶尔可分（`partial`，先看图、看不清回文意）／混用（`mixed`，图上不可能分，只按文意，**新增混用组要用户拍板**）。
-3. **有没有可信的参照？** 参校本（整理本）在这对字上可不可信要按书、按对用金标打分；混用字组（己已巳、日曰、千干、戍戌）**不参考整理本**，只按文意，AI 不看图（用户 12-12/13 定）。
+3. **有没有可信的参照？** 参校本（整理本）在这对字上可不可信要按书、按对用金标打分；混用字组（己已巳、日曰、千干、戍戌、天夭等，以 `wenyi.json` 为准）**不参考整理本**，只按文意，AI 不看图（用户 12-12/13 定）。
 
 红线：零错优先，没把握就弃权送人审；**不同义的字绝不归一**；同义拆不开才有码位结局（照录刻形／真归一／暂归一／按参校本取字）。详见 cv [方法论总览](https://github.com/open-guji/open-guji-cv/blob/dev/doc/4-定字/字组/方法论/README.md)。
 
@@ -32,7 +32,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 - **开**：书配置 `params.glyph_match.stages.pair: {model: config/groups/pair_clf.json, final: false}`（证据）、family_clf 证据、聚类定名产出的 pair_clf／family 文件登记；新书开工模板就带上，不再单独问用户。
 - **闸不松**：放字（`final:true`、组 `action: admit`）要 decide-bench 放错 0，首轮放行每波抽 30 格看原图 0 错；日曰、己已巳等文意组不在此列。
 - **不动 cv 代码缺省**：`stages.pair` 是书配置、进 `stages_sha`，改 cv 缺省会让所有书产物过期；所以「缺省开」落在新书模板和各书下次出包的配置上，冻结期的册等解冻后再开。
-- **同组（如文渊阁 wenyuange）不共享字组模型**：组层只放参数，`config/groups/*` 模型文件与 3b 方法挂法只认书层，缺了静默不跑；每本书出 v0.1 前跑 `scripts/near_groups_readiness.py` 全 ✓（见 knowledge 文渊阁册首跑与迭代手册「形近字组闸」）。
+- **同组（如文渊阁 wenyuange）可以共用字组模型**：组层能放参数，也能放 `config/groups/*` 模型文件，书里没有同名文件才回落，书里有就整个文件盖过；只有 `handling.*.methods` 只许写书层。细则见总览 10.1 第 3 条。缺了静默不跑，每本书出 v0.1 前跑 `scripts/near_groups_readiness.py` 全 ✓（见 knowledge 文渊阁册首跑与迭代手册「形近字组闸」）。
 - 新进字组批量流程见 `references/cluster-label-train.md` 第八节，脚本在 `templates/near-groups/`，不绑具体书。
 
 ## 一格形近字在各步经过哪里
@@ -42,7 +42,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 | 登记 | CV4（handling）、CV3（看图方法）、用户（混用、码位） | 定组成员、类型、处理方式 | `registry.json`、`handling.json`、`wenyi.json`、`shape_pairs.json`；中心库 `codepoints.yaml`、书级 `pair_clf.json` |
 | 字形匹配（cv glyph_match，含 `pair` 阶段） | CV3 | 按对分类器给 lean／证据，档 3 且 `final:true` 才直接定字 | 书配置 `glyph_match.stages.pair` |
 | 看图方法（cv 3b glyph_near） | CV3 | 跑 `handling.methods` 允许的方法（HOG、IDS、几何量、cnn_small、family_clf…） | `handling.methods`，书配置组键 |
-| 定字收尾（cv seed_admit 字组流程 → char_decide） | CV4 | 补放 lift／联合判 joint／复核 review；暂归一兜底；放或送审，给原因 | `handling.action/context/aspect`、书配置 `seed_admit.*` 开关 |
+| 定字收尾（cv `char_decide` 字组流程，旧名 seed_admit） | CV4 | 补放 lift／联合判 joint／复核 review；暂归一兜底；放或送审，给原因 | `handling.action/context/aspect`、书配置 `char_decide.*` 开关（旧键 `seed_admit` 仍认，两个不能同时写） |
 | 2d 形近字（非 AI） | **GM2** | 新书迁移、定组、刻形模板、陪衬字、升档 | 见 [references/stages.md](references/stages.md) |
 | 3a 文意 | GM3 | 规则→缓存→大模型；统一四步放行（高置信放，中低置信要其他证据） | `release_gate`，见 [3a 放行规则](../../knowledge/3-文意与知识/3a放行规则-各档定义.md) |
 | 4a 网站待审 → 人裁事件 | **GM4** | 从待审格挖字对、单边倒批裁、写事件、回灌 | 待审原因 Z01–Z07、N01、H01、V01–V02 |
@@ -61,14 +61,14 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 
 ## 起跑前检查
 
-`guji pipeline round-check` 的 preflight 已查：册配置点名的 `config/groups/*.json` 缺不缺、有 `pair_clf.json` 有没有挂 `stages.pair`（manager dev 12-13 起，下次发版生效；缺了静默不跑，只提醒）。整组（如文渊阁）一次看全用 `scripts/near_groups_readiness.py`。
+`guji pipeline round-check` 的 preflight 已查：册配置点名的 `config/groups/*.json` 缺不缺、有 `pair_clf.json` 有没有挂 `stages.pair`（manager dev 12-13 起，下次发版生效；缺了静默不跑，只提醒）。整组（如文渊阁）一次看全用 `scripts/near_groups_readiness.py`（书层、组层合起来算生效值，并标明来自哪层）。
 
 ## GM2 与 GM4 分工
 
 | | GM2（第二步，出 v0.1 前） | GM4（第四步，v0.1 后） |
 |---|---|---|
 | 入口 | 跑批后的 `groups status`、`pending-stats`、人裁 `promote mine` | 网站开着的待审格、读者／用户票、单边倒对表 |
-| 特有做法 | 新书迁移逐项判断、陪衬字、本书刻形模板、跑批开头重建 `pair_clf` 看升降档 | 待审格挖字对（[4a 页](../../knowledge/4-反馈迭代/形近字组-从待审格分析.md)）、批裁事件、己已巳多数票事件、前移登记、波末三张表 |
+| 特有做法 | 新书迁移逐项判断、陪衬字、本书刻形模板、跑批开头重建 `pair_clf` 看升降档 | 待审格挖字对（[4a 页](../../knowledge/4-反馈迭代/形近字组-从待审格分析.md)）、批裁事件、前移登记、波末三张表 |
 | 共用 | 三问、登记表、聚类—标注—训练流水、验证门槛、写事件与推库规矩（本 skill） | 同左 |
 
 改书配置开关（开 `pair`、`final:true`、`handling_read`＋`group_decision`、`follow_ref_variants` 等）按上面的通用缺省和闸直接做，做完报一行；只有放宽闸、新阈值、新放行档才问（总则第三节）；改组表一律 `send.py CV3` 提（真源是 cv `config/near_groups/` 输入表，`v2.json` 是生成物不直接改；新成员先进 `shape_pairs.json`）；`guji family` 不改组表。

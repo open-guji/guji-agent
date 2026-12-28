@@ -25,7 +25,7 @@
 
 - add_repo：open-guji-cv、guji-manager、guji-agent、ai-team、密钥仓；`/opt/guji-venv` 里 cv、manager 已装（Default 环境没有时：`uv venv /home/user/venv && uv pip install -p /home/user/venv/bin/python -e <cv 克隆> -e <manager 克隆>`，约几秒），**seed 版 manager 可能旧**，缺命令时 `PYTHONPATH=<guji-manager 克隆>`。
 - 环境变量：`GUJI_DATA_HOME`、`GUJI_ACTOR`、`GUJI_CV_ROOT=<open-guji-cv>`；`family_flow` 加 `--cv`，否则找不到 sim 模型。
-- 包：`guji pipeline products pack fetch <册> -w . --steps glyph_match,seed_admit,cell_shrink`（全唐文 120 册只留这三步约 7GB、10 分钟；整包每册约 183MB）。
+- 包：`guji pipeline products pack fetch <册> -w . --steps glyph_match,char_decide,cell_shrink`（老包里定字步叫 `seed_admit`；全唐文 120 册只留这三步约 7GB、10 分钟；整包每册约 183MB）。
 - 模型：`guji model fetch`（不带 `-w`）；拉不到时把 cv 仓 `models/*` 软链进 seed 目录。sim 模型按书：全唐文 `glyph_sim_qtw_v2`（书层实际 `fuse:mean`），史記／文渊阁 `glyph_sim_wyg`。
 - 缺件清单：manager #2107 起 `round-check` 起跑前一次列全；`config/groups/pair_clf.json` 要 `db pull --only` 单拉。
 
@@ -84,7 +84,7 @@ sim_model_path: models/glyph_sim_wyg/model.pt   # 史記；全唐文用 qtw_v2
 ## 9 实验：decide-bench（推库之前做）
 
 - **顺序**：bench 放错 0 → 再推库。12-07 候侯先推后 bench，hou/ci 组 cv 里 `action=admit`，推进 pair_clf 后下次出包就会放字，只能先撤 4 个新对。
-- **用书层原样配置**：先读 `book_defaults.yaml`／书 yaml 有没有 `glyph_match.stages.pair`、`seed_admit.pair_form`、`sim_model`（全唐文其实早已接 pair_clf，`fuse:mean`）。CV4 一度用 `--params` 覆盖成精简配置跑 A/B，「无新增放错」只对精简配置成立，要按书层原样补跑。
+- **用书层原样配置**：先读 `book_defaults.yaml`／书 yaml 有没有 `glyph_match.stages.pair`、`char_decide.pair_form`（旧键 `seed_admit`）、`sim_model`（全唐文其实早已接 pair_clf，`fuse:mean`）。CV4 一度用 `--params` 覆盖成精简配置跑 A/B，「无新增放错」只对精简配置成立，要按书层原样补跑。
 - 跑法：史記等小书 `dyn.py` 挑 1–3 册，带与不带新 pair_clf 逐格对比（史記 01–03 共 7,644 格零差异）；全唐文 `guji bench run decide --book <书> --arg set=qtw-new` 在 4 核云端跑不动（单册 18 分钟、分片中止），交 CV4 大机器。
 - 判据：放错只看「新增」；旧错（与本组无关）照报不挡。
 
@@ -100,7 +100,7 @@ sim_model_path: models/glyph_sim_wyg/model.pt   # 史記；全唐文用 qtw_v2
 2. 「现判组外」（勅 賴 剝…）剔除，补 outsiders 重训；「与现判不同」会改已出版文字，先看图（12-07 31 格看图全是现判对），不自动改。
 3. 「未放行」交 GM3 两路文意（`final-review`）：与分类器同字、两路一致的按放行闸写 confirm（`level=ai`、带 u、ai_notes 写清两路证据），不一致留网站待审。全唐文 1,558 格 → 放 1,078＋俟 39。
 4. 写后抽 30 格（≥1 倍原图）0 错，有错按批 `ruling_void --kind confirm --batch <批>` 撤回。
-5. 人名地名格、整理本异文格不放；刻形字对若用户裁成另一字而不在 `ruling_override_groups` 白名单，`seed_admit` 可能不认，重放后用 `guji text rulings-hits` 核命中。
+5. 人名地名格、整理本异文格不放；刻形字对若用户裁成另一字而不在 `ruling_override_groups` 白名单，`char_decide` 可能不认，重放后用 `guji text rulings-hits` 核命中。
 6. 夹注半格：12-07 用户定门槛同正文（每波抽 30 格 0 错才维持）。
 
 ## 谁拍板（用户 12-07 定）

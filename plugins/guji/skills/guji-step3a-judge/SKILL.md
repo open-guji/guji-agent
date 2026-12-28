@@ -5,7 +5,7 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
 
 # 3a 文意判字
 
-**这页是可直接照做的手册**：顺序、判断表、阈值、停下来问的条件都在本页；证据种类全表与 ref_gap 例外细节在 [references/release-evidence.md](references/release-evidence.md)；一批格的完整命令在 [guji-step3a-wenyi-batch](../guji-step3a-wenyi-batch/SKILL.md)，形近字多数票命令在[4a 的 near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md)。依据与数据在 [3a 放行规则](../../knowledge/3-文意与知识/3a放行规则-各档定义.md)（唯一口径说明，冲突以它为准）、[一页纸](../../knowledge/3-文意与知识/3a当前口径一页纸.md)、[第三步主流程](../../knowledge/3-文意与知识/主流程.md)。命令参数现查（`guji text -h`）。
+**这页是可直接照做的手册**：顺序、判断表、阈值、停下来问的条件都在本页；证据种类全表与 ref_gap 例外细节在 [references/release-evidence.md](references/release-evidence.md)；一批格的完整命令在 [guji-step3a-wenyi-batch](../guji-step3a-wenyi-batch/SKILL.md)，形近字三路盲判命令在[4a 的 near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md)。依据与数据在 [3a 放行规则](../../knowledge/3-文意与知识/3a放行规则-各档定义.md)（唯一口径说明，冲突以它为准）、[一页纸](../../knowledge/3-文意与知识/3a当前口径一页纸.md)、[第三步主流程](../../knowledge/3-文意与知识/主流程.md)。命令参数现查（`guji text -h`）。
 
 **3a 做什么**：待审格里靠文意才能定的字，由两路独立的 AI 只看上下文盲判，过放行闸就写 AI 级 confirm，不过的留网站待审并写 `ai_notes`。**只有 3a 能改字**；3b、3c 不改字。
 
@@ -38,7 +38,7 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
 
 | 项 | 一句话理由 |
 |---|---|
-| 与前后字搭配矛盾（干支「癸己」、千干词例、日曰词例） | 只拦不放；干支序列是多数票错的主因（`collocation_guard.py`） |
+| 与前后字搭配矛盾（干支「癸己」、千干词例、日曰词例） | 只拦不放；干支序列是三路判错的主因（`collocation_guard.py`） |
 | 按刻形记的字对（`carve_pairs`／书配置 `ref_carved_pairs`）与机器首选或整理本成一对（混用字组的字除外） | 文意判不出刻本刻的哪个形（剌/刺 19 格 AI 全错） |
 | 人名、号、地名、书名里的混用字（`in_name=true`）；任一路判为人名地名 | 无从按文意判，留人审（千干「安叔千」AI 判错） |
 | 二选一盲读（`pick2`） | 答案按构造在机器首选／整理本之中，不是独立证据 |
@@ -53,9 +53,9 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
 
 | 字组 | 做法 |
 |---|---|
-| 混用字组：己已巳、日曰、千干、戍戌 | 只按文意、AI 不看图；高置信直接放，不要求与机器首选同组；人名号地名里的留人审；不当字形金标。**新增混用组必须用户拍板** |
+| 混用字组：己已巳、日曰、千干、戍戌、天夭等（以 `wenyi.json` 为准） | 只按文意、AI 不看图；高置信直接放，不要求与机器首选同组；人名号地名里的留人审；不当字形金标。**新增混用组必须用户拍板** |
 | 己已巳、千干于、予子于（文意中档） | 中置信也放（裁定带 `mid_relax=true`，官方提示词重判 4 次同字，两路同字且都 high／mid，非专名、非两读皆通） |
-| 中低置信的混用字与全部异义字对 | 走三路文意多数票，**缺省按普通 AI 放行写**（12-15 用户定，不再有低置信档）：≥3 次独立判断、≥2/3 同字、授权组、搭配不矛盾、任一路判名的格不写。命令见 4a 的 near-groups-majority；放行后大太、几凡、傅傳、十干抽样 |
+| 混用字与全部异义字对的大批待审格 | 走三路文意盲判：**三路全同且都高把握才放**（12-23 起；2:1、含中低把握退待审），另要在授权组内、搭配不矛盾、没有一路判名。按普通 AI 放行写。命令见 4a 的 near-groups-majority；放行后大太、几凡、傅傳、十干抽样 |
 | 未末（partial） | 先 2d 字组模型看字形，分不清再走本页第 3 步 |
 | 夹注半格 | 同正文；夹注数字格（索引、目录）靠序列钉死（E7，见 references） |
 | 判无字 | 两路判无字都 high 才放；写 `v=nochar_ack`、`level=ai`、`basis=ai_nochar`、批次名带 `nochar`，不写 □ |
@@ -63,18 +63,18 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
 
 ## 要问用户
 
-流程内的事（放行、写事件、推库、撤自己这批的 AI 事件）直接做、做完报一行（批次名、放行/留审各几格、怎么撤）。**要问**：新增混用字组登记、新放行档或新阈值、未点名的组套用多数票、码位真归一、花钱超 30 美元。AI 与已有人裁冲突：人裁高于 AI，不自动覆盖；确有依据要推翻（人裁本身错、刻形／文意规则明确）直接改、留痕、做完报（12-10）。单个格拿不准不问，留网站待审。
+流程内的事（放行、写事件、推库、撤自己这批的 AI 事件）直接做、做完报一行（批次名、放行/留审各几格、怎么撤）。**要问**：新增混用字组登记、新放行档或新阈值、码位真归一、花钱超 30 美元。AI 与已有人裁冲突：人裁高于 AI，不自动覆盖；确有依据要推翻（人裁本身错、刻形／文意规则明确）直接改、留痕、做完报（12-10）。单个格拿不准不问，留网站待审。
 
 ## 坑
 
 - 批量修复一律按 `u`，不按格号；u 是身份号不是位置号，取字按页→列→cells 读序。
 - 自判票不得写成人裁：`cellvotes` 缺省写 `level=human`，AI 一律 `actor=model`、`level=ai`。
-- **多数票、两路一致都不是独立证据**（错误相关约 5 倍）；干支序列、人名号里的字最容易错。
+- **三路同字、两路一致都不是独立证据**（错误相关约 5 倍）；干支序列、人名号里的字最容易错。
 - 异体字写**刻形**不写正字（圗不改圖）；AI 常把异体写成通用字，要归一到库形。
 - 刻形与文意相反：混用字组按文意，组外一律按刻形。
 - 判不了的留网站待审；上线后不整册重跑，直接改待审单。
 - 写了裁定格仍待审：查 `rulings-hits`（窗口键、版本不认）。
-- **冷启动不要为 3a 开 `seed_admit.wenyi_read`**（首轮不用；`wenyi-batch` 写的是 ctx_ruling／confirm／ai_notes，不写 wenyi 缓存，开不开都不影响它放行）。
+- **冷启动不要为 3a 开 `char_decide.wenyi_read`**（首轮不用；`wenyi-batch` 写的是 ctx_ruling／confirm／ai_notes，不写 wenyi 缓存，开不开都不影响它放行）。
 - 种子（`source=cold_start_char_card`）不再算人裁压 AI 放行（manager dev b3ec45c）。
 - `guji db pull --force` 会丢本地未推事件：写完先 sync 再 pull；推库前 manager ≥0.6.43。
 - 子会话读材料用倒序容易把理由串位：B 路改打乱序并核对 why 与上下文。
@@ -86,7 +86,7 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
 |---|---|
 | 写裁定、读回 | `guji text ctx-ruling write`、`guji text rulings-hits` |
 | 一小批一条龙 | `guji text wenyi-batch prep／gate／finish`（见 wenyi-batch skill） |
-| 形近字多数票 | `templates/near-groups/majority_pipeline.py`、manager `feedback.majority` |
+| 形近字三路盲判 | `templates/near-groups/majority_pipeline.py`、manager `feedback.majority` |
 | AI 放行一条龙（带闸） | `templates/ai-release/ai_release.py`（带 `--gate`、`--book-text`；不加 `--apply` 只报） |
 | 单字图（给人看） | `guji text crops` |
 | 放行规则回放 | `tools/dianjiao/release_bench.py`、`release_baseline.py` |

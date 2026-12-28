@@ -8,15 +8,15 @@
 
 | 文件 | 在哪 | 管什么 | 谁改 |
 |---|---|---|---|
-| `config/near_groups/registry.json` | cv 仓 | 格式 `flow_groups/1`：185 个注册组的成员、类型（这里仍写 `variant` 141／`near_form` 44，到 v2 才统一为 `near`）、`veto_pairs`／`veto_pair_groups` 否决对 | CV4，改了同步 `registry.py` 的 `DATA_SHA` |
+| `config/near_groups/registry.json` | cv 仓 | 格式 `flow_groups/1`：注册组的成员、类型（这里仍写 `variant`／`near_form`，到 v2 才统一为 `near`）、`veto_pairs`／`veto_pair_groups` 否决对 | CV4，改了同步 `registry.py` 的 `DATA_SHA` |
 | `config/near_groups/handling.json` | cv 仓 | 只列约 25 组人定覆盖，其余按 `default_handling` 生成（组里有 flow 看图解法或 ADMIT_METHODS——cnn_small、rr/wu/hou/part/pair_shape、book_knn——就是 `admit`，否则 `evidence`）。每组处理方式：`methods`（允许的看图方法，`[]`＝不做字形区分）、`context`（收尾走不走文意）、`aspect`（宽高比一路）、`action`（`admit` 可放行／改字，`evidence` 只出证据）、`threshold` | CV4；`methods` 的方法实现归 CV3 |
-| `config/near_groups/v2.json` | cv 仓（**生成物，只读**） | 上面两份加字体形近表、人裁表、IDS 形近表合成的登记表，625 组／578 对；每对带 `dict.class`（same／veto／one／related／none）和 `scope` | `scripts/build_near_groups_v2.py` 生成，`python -m open_guji_cv.groups.catalog` 刷新总表与组卡 |
+| `config/near_groups/v2.json` | cv 仓（**生成物，只读**） | 上面两份加字体形近表、人裁表、IDS 形近表合成的登记表（组数见[总览](../../../knowledge/形近字组总览.md)第十节的取数命令）；每对带 `dict.class`（same／veto／one／related／none）和 `scope` | `scripts/build_near_groups_v2.py` 生成，`python -m open_guji_cv.groups.catalog` 刷新总表与组卡 |
 | `config/near_groups/shape_pairs.json` | cv 仓 | 刻形判法字对；新成员先加这里（要进 `guji family` 的族，成员两两须在登记表里） | CV3 |
 | `config/near_groups.json`（剔除 `config/near_groups_drop.tsv`）、`config/near_groups/type_override.json` | cv 仓 | 字对来源表、类型覆盖 | CV3 |
 | `config/near_groups/wenyi.json` | cv 仓 | 混用字组登记：`wenyi_kind`（mixed 只按文意、走混用附加规则；partial 先看图）、`layer`（global／series／book／vol，低层盖高层）、`human_page`、`uncertain`（human／llm_majority） | **新增混用组要用户拍板** |
 | `config/codepoints.yaml` | 中心库 | 同义异体的码位结局（照录刻形、真归一、暂归一） | 逐对用户点头；定了还要建 `cp_*` 码位组 |
 | `config/groups/pair_clf.json` | 中心库数据目录（书级） | 按对分类器：每对 tier（0 借／1 起步／2 可用／3 终判／context 归文意）、权重、`p_min`；`context` 人定归文意名单（己已 已巳 己巳 日曰 千干 天夭） | 重建见 cluster-label-train.md；退档拒绝登记 |
-| `config/groups/pair_attribution.yaml` | 中心库 | 一对字归刻形／文意／暂归一的总表（`guji pipeline pair-attr show|check`） | 人定。seed_admit 的 `pair_form`（缺省关；全唐文开着）读它（`groups/pair_attr.py`）：分类器给了字、这对又归刻形时改放那个字；**只有 `variant: true` 的对自动改字**，异字对只记证据 |
+| `config/groups/pair_attribution.yaml` | 中心库 | 一对字归刻形／文意／暂归一的总表（`guji pipeline pair-attr show|check`） | 人定。`char_decide`（旧名 seed_admit）的 `pair_form`（缺省关；全唐文开着）读它（`groups/pair_attr.py`）：分类器给了字、这对又归刻形时改放那个字；**只有 `variant: true` 的对自动改字**，异字对只记证据 |
 | `config/groups/<组>/` | cv 仓或数据目录 | 文意规则 `rules.yaml`、L2 提示词 `prompt.md`、IDS 模板 `ids_bank.json`、本书 HOG 模板 `ids/<组>.json`、U-Net | 各组卡写怎么生成；数据目录的优先于仓里 |
 
 ## 2. cv 管线里
@@ -27,7 +27,7 @@
 **看图方法 glyph_near（cv 3b）**
 - 只跑 `handling.methods` 允许的方法：`cnn_small`（官宫宮）、`rr_shape`（入人八）、`wu_shape`（嗚鳴）、`hou_shape`、`part_shape`（剌刺）、`pair_shape`（大太、王玉、還遺）、`book_knn`（门族、辶族）、`stroke_veto`（于千子干）、`flow_shape`、`pair_clf`、`group_disc`、`family_clf`（K 类＋他，隷组、寇𡨥；**只出证据、不放字**）。书级不许放宽 `methods`。放不放行归收尾（cv 4d，CV4）。
 
-**定字收尾 seed_admit 字组流程 → char_decide**
+**定字收尾 `char_decide` 字组流程（旧名 seed_admit）**
 - 三种模式：补放 `lift`、联合判 `joint`、复核 `review`。`action=admit` 的组看图结论过门槛可放；`evidence` 只出证据送审。`admit` 是现役行为，不用开任何开关；`handling_read` 只让 `evidence`、`context=false`、`aspect=false`、`methods` 限制这几种**收紧**生效，开它还必须同时开 `group_decision.enabled`。
 - 常用书级开关（缺省都不开或空，开了进参数指纹）：
 
@@ -61,8 +61,8 @@
 ## 4. 3a 文意（GM3）
 
 - 放行口径只有一套四步（取答案→硬拦→按置信度数证据→记录），见 [3a 放行规则](../../../knowledge/3-文意与知识/3a放行规则-各档定义.md)；字组只是在这套流程里改几个词。
-- 混用组（己已巳、日曰、千干、戍戌）和 `context=true` 的组走规则→缓存→大模型，**只按文意，AI 不看图**（用户 12-12/13 定）；两路同字且都 high 就放，中、低置信要其他证据（中 ≥1、低 ≥2）；人名、号、地名、书名里的混用字留人审。
-- 己已巳中低置信另写不进放行数的多数票事件（`release=majority`、`admit_ok=false`），写前干跑＋抽 30 格 0 错；日曰、戍戌、千干中低置信留网站文意待审。千干 12-12 特批进混用（A 档），不再「先 3b 看图」。
+- 混用组（以 `wenyi.json` 为准）和 `context=true` 的组走规则→缓存→大模型，**只按文意，AI 不看图**（用户 12-12/13 定）；各路同字且都 high 就放，2:1、中低把握退待审（大批走三路盲判，门槛见[总览](../../../knowledge/形近字组总览.md)第五节）；人名、号、地名、书名里的混用字留人审。
+- 千干 12-12 特批进混用（A 档），不再「先 3b 看图」。
 - 未末（partial）仍先用已有的字形判别、分不出回文意。
 - AI 判的格要写 `kind=confirm`（level=ai、channel=llm、带 u）才离开网站待审。
 

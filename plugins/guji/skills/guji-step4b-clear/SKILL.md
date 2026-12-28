@@ -30,7 +30,7 @@ description: 第四步 4b 待审归零：4a 压完后剩下的格由人在网站
 
 | 格的类型 | 先走 | 走不通才人点 |
 |---|---|---|
-| 混用字（己已巳、日曰、千干、戍戌…）、异义字对 | 3a 文意三路多数票（[4a 形近字桶](../guji-step4a-compress/references/near-groups-majority.md)）；**混用字不上人审页**（人按印出来的形点，与文意口径冲突） | 人名地名、`isname`、无高置信多数 |
+| 混用字（己已巳、日曰、千干、戍戌…）、异义字对 | 3a 文意三路盲判（[4a 形近字桶](../guji-step4a-compress/references/near-groups-majority.md)）；**混用字不上人审页**（人按印出来的形点，与文意口径冲突） | 人名地名、`isname`、三路不全同或不都高把握 |
 | R02 `ref_absent` 参校无字 | 3a 文意高置信即放 | 中低置信无其他证据 |
 | lib_missing 新字 | 2c 的快审页（[按字出 char_card 页](../../knowledge/4-反馈迭代/特殊情况/lib_missing新字快审-按字出char_card页.md)） | — |
 | 整理本无此字、库首选分高、看图一致 | 「库首选预填、人只点错」核对页（`templates/lib-confirm-page/`）；**先看 3a 能不能放** | 夹注半格、切分可疑的格不放这页 |

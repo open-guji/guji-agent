@@ -70,7 +70,7 @@
 
 文档：`wiki/新书启动/先行册试跑与冷启动.md`；`wiki/自动化流程/字形快速入库.md`（四种快审页的唯一准绳）、`wiki/新书启动/冷启动快审入库.md`、`wiki/快审分流.md`、`wiki/新书启动/终审判读与开关建议.md`；入库、快照钉号细节在 `wiki/自动化流程/少见字入库与OCR候选.md`。
 
-1. **借库首跑**：`guji pipeline cache warm`，跑到 `seed_admit`。放行率很低（约 20% 以下）时不要原样重跑，回头查借库、页钉位、切分。
+1. **借库首跑**：`guji pipeline cache warm`，跑到 `char_decide`。放行率很低（约 20% 以下）时不要原样重跑，回头查借库、页钉位、切分。
 2. **出快审页**：先分流（`guji pipeline triage`），再按层出页（`guji review-pages`：`layer`、`char sheet`、`cold-items`、`cold-pages`、`hard-items`）。页面出好直接发布给用户，不先问（人要做的事合成一次发，见 people）。
 3. **四种快审页从上到下**：快速审阅单 → 高置信 → 低置信 → 难认字。各页的选字和验收线照文档。快速审阅单整批标红超过 2% 或单页超过 5% 就停，查选字条件。
 4. **收结果**：审了多少收多少。写成事件后 `guji events lint`。人点过的才记成人裁；机器判断不能写成用户裁。

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """形近字组「设置与模型齐不齐」体检（只读中心库，不写）。2026-12-11 Agent。
 
-为什么要有：文渊阁 24 部书共用组配置 wenyuange@N，但组层只放参数（config/group/vN.yaml），
-**字组的模型文件（数据目录 config/groups/*）和挂法（group_decision 方法、glyph_match.stages.pair）只认书层**：
-cv 找 `config/groups/...` 只看本书数据目录／工作区／cv 仓，不看组；`group_decision.handling.*.methods` 组层禁写。
-缺了也不报错，只是静默不跑（没有 book_prompt.json → 文意 L3 整组跳过；没写 stages.pair → pair_clf 文件在也不用）。
-12-11 实查：24 部文渊阁书里 20 部 config/groups 一个文件都没有；有文件的 3 部（汉书、后汉书、三国志）是手抄的入人八三对，
-且三部都没写 stages.pair，分类器其实没在跑；只有史記有 book_prompt.json。
+为什么要有：字组的模型文件（数据目录 `config/groups/*`）和按对分类器的挂法（`glyph_match.stages.pair`）缺了不报错，
+只是静默不跑：没有 book_prompt.json → 文意 L3 整组跳过；没写 stages.pair → pair_clf 文件在也不用。
+
+按 cv 现行读法算「生效」的那一份（`core/book_config.py` 的 `data_roots`／`merge`），书层、组层都看：
+- 文件：先找本书数据目录，没有同名文件再回落到所属配置组 `group-<组>`；整个文件盖过，不逐键合并。
+- 参数：组配置 `config/group/vN.yaml`（N＝书 `groups.config` 钉的版本）垫底，书层逐键叠上去，写 null＝删键。
+- 分类器文件：以生效的 `stages.pair.model` 为准；指向 `models/…` 的是 cv 仓里登记、按 sha 取回的共用模型，不要求数据目录里有。
+- `group_decision.handling.*.methods` 仍只许写在书层（组层禁写）。
+表里 ✓书／✓组／✓仓 表示这一项来自哪层（仓＝cv 仓 `models/`）。本脚本不查书钉的 cv 版本取不取得到那个模型文件。
 
 用法：
   python3 near_groups_readiness.py --group wenyuange            # 该组全部书
@@ -14,11 +17,12 @@ cv 找 `config/groups/...` 只看本书数据目录／工作区／cv 仓，不�
   python3 near_groups_readiness.py --group wenyuange --ref 988g3f0wsu --tsv out.tsv
 退出码：0 全齐；1 有书缺「必备」项（见 REQUIRED）；2 连不上库。
 
-令牌：GUJI_DATA_TOKEN_READ（或 GUJI_DATA_TOKEN）；地址 GUJI_DATA_URL（缺省 https://data.open-guji.com）。只发 SELECT。
+要 PyYAML。令牌：GUJI_DATA_TOKEN_READ（或 GUJI_DATA_TOKEN）；地址 GUJI_DATA_URL（缺省 https://data.open-guji.com）。只发 SELECT。
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -28,6 +32,7 @@ import urllib.request
 
 # 必备：缺了就是「这本书的字组没处理」。其余项只报。
 REQUIRED = ("book_prompt", "l2_jys", "pair_clf", "stages_pair")
+PAIR_CLF = "config/groups/pair_clf.json"      # stages.pair 没写 model 时 cv 的缺省路径
 
 
 def _q(sql: str, params=None):
@@ -57,32 +62,96 @@ def books_of_group(group: str) -> list[str]:
     return [r[0] for r in rows]
 
 
-def check(ws: str) -> dict:
-    files = {r[0]: r[1] for r in _q("select src_path, raw from files where ws=? and src_path like 'config/groups/%'", [ws])}
-    bd = (_q("select raw from files where ws=? and src_path='config/book_defaults.yaml'", [ws]) or [[""]])[0][0]
-    vols_pair = _q("select count(*) from books where ws=? and raw like '%stages%' and raw like '%pair%'", [ws])[0][0]
-    title = (re.search(r"book_title:\s*(.+)", bd) or re.search(r"^#\s*(\S+)", bd or "") or [None, ws])[1].strip()
-    out = {"ws": ws, "title": title[:16], "n_files": len(files)}
-    out["book_prompt"] = "config/groups/book_prompt.json" in files
+def _yaml(raw: str) -> dict:
+    try:
+        import yaml
+    except ImportError:
+        sys.exit("缺 PyYAML：pip install pyyaml")
+    d = yaml.safe_load(raw or "") or {}
+    return d if isinstance(d, dict) else {}
+
+
+def merge(base: dict, over: dict) -> dict:
+    """`params` 的叠法，同 cv `core/book_config.merge`：映射逐键递归，列表与标量整个替换，None 删键。"""
+    out = dict(base or {})
+    for k, v in (over or {}).items():
+        if v is None:
+            out.pop(k, None)
+        elif isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = merge(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+def group_ref(defaults: dict) -> tuple[str, int] | None:
+    """书层 `groups: {config: <组>@N}` → (组, N)；没入组或写法不对返回 None。"""
+    g = defaults.get("groups")
+    m = re.fullmatch(r"([a-z][a-z0-9_]*)@v?(\d+)", str((g or {}).get("config") or "").strip()) if isinstance(g, dict) else None
+    return (m[1], int(m[2])) if m else None
+
+
+def evaluate(files: dict, defaults: dict, gfiles: dict | None = None, gconf: dict | None = None, vols_pair: int = 0) -> dict:
+    """一本书生效的字组设置（纯计算，不联网）。`files`／`gfiles`＝书、组数据目录的 {路径: 内容}；`defaults`／`gconf`＝书层、组层配置。"""
+    gfiles, gconf = gfiles or {}, gconf or {}
+    eff = {**gfiles, **files}
+    where = lambda p: "书" if p in files else ("组" if p in gfiles else "")  # noqa: E731
+    bp, gp = defaults.get("params") or {}, gconf.get("params") or {}
+    params = merge(gp, bp)
+    out: dict = {"book_prompt": where("config/groups/book_prompt.json")}
     for g in ("jys", "rm", "ry"):
-        out[f"l2_{g}"] = f"config/groups/l2model/{g}.json" in files
-    pc = files.get("config/groups/pair_clf.json")
-    out["pair_clf"] = bool(pc)
-    out["pairs"], out["sim"] = "", ""
-    if pc:
+        out[f"l2_{g}"] = where(f"config/groups/l2model/{g}.json")
+
+    def pair_of(p):
+        return (((p or {}).get("glyph_match") or {}).get("stages") or {}).get("pair")
+    pair = pair_of(params)
+    out["stages_pair"] = ("书" if pair_of(bp) else "组") if pair else (f"册{vols_pair}" if vols_pair else "")
+    out["pair_final"] = bool(pair.get("final")) if isinstance(pair, dict) else False
+    model = str((pair.get("model") if isinstance(pair, dict) else "") or PAIR_CLF)
+    out["pair_model"] = model if pair else ""
+    out["pair_clf"] = "仓" if pair and model.startswith("models/") else where(model)
+    out["pairs"], out["sim"], out["n_pairs"] = "", "", 0
+    if eff.get(model):
         try:
-            d = json.loads(pc)
-            out["pairs"] = "".join(sorted(d.get("pairs") or {}, key=str))[:60] or "(空)"
+            d = json.loads(eff[model])
             out["n_pairs"] = len(d.get("pairs") or {})
+            out["pairs"] = "".join(sorted(d.get("pairs") or {}, key=str))[:60] or "(空)"
             out["sim"] = d.get("sim_model") or ""
         except ValueError:
             out["pairs"] = "(读不了)"
-    out["stages_pair"] = bool(re.search(r"stages:.*pair|pair:\s*\{\s*model", bd or "")) or vols_pair > 0
-    vols_near = _q("select count(*) from books where ws=? and raw like '%methods%' and raw like '%config/groups/%'", [ws])[0][0]
-    out["near_mount"] = bool(re.search(r"glyph_near:\s*\n(\s+#.*\n)*\s+groups:", bd or "")) or vols_near > 0
-    out["family"] = sum(1 for k in files if k.startswith("config/groups/family/"))
-    out["attribution"] = "config/groups/pair_attribution.yaml" in files
+    if out["pair_clf"] == "仓":
+        out["sim"] = model            # 共用模型：同一路径即同一套嵌入
+    out["near_mount"] = bool((params.get("glyph_near") or {}).get("groups"))
+    out["family"] = sum(1 for k in eff if k.startswith("config/groups/family/"))
+    out["attribution"] = where("config/groups/pair_attribution.yaml")
+    out["n_files"], out["n_group_files"] = len(files), len(gfiles)
     out["missing"] = [k for k in REQUIRED if not out.get(k)]
+    return out
+
+
+def _groups_files(ws: str) -> dict:
+    return {r[0]: r[1] for r in _q("select src_path, raw from files where ws=? and src_path like 'config/groups/%'", [ws])}
+
+
+@functools.lru_cache(maxsize=None)
+def _group_layer(name: str, ver: int) -> tuple[dict, dict, bool]:
+    """→ (组数据目录里的 config/groups/*, 组配置 vN, 该版本在不在)。同组各书共用，只取一次。"""
+    raw = _q("select raw from files where ws=? and src_path=?", [f"group-{name}", f"config/group/v{ver}.yaml"])
+    return _groups_files(f"group-{name}"), _yaml(raw[0][0]) if raw else {}, bool(raw)
+
+
+def check(ws: str) -> dict:
+    bd = (_q("select raw from files where ws=? and src_path='config/book_defaults.yaml'", [ws]) or [[""]])[0][0] or ""
+    defaults = _yaml(bd)
+    ref = group_ref(defaults)
+    gfiles, gconf, found = _group_layer(*ref) if ref else ({}, {}, True)
+    vols_pair = _q("select count(*) from books where ws=? and raw like '%stages%' and raw like '%pair%'", [ws])[0][0]
+    out = {"ws": ws, "title": str(defaults.get("book_title") or ws)[:16], "group": f"{ref[0]}@{ref[1]}" if ref else ""}
+    if not found:
+        out["group"] += "(库里没有这版)"
+    out.update(evaluate(_groups_files(ws), defaults, gfiles, gconf, vols_pair))
+    vols_near = _q("select count(*) from books where ws=? and raw like '%methods%' and raw like '%config/groups/%'", [ws])[0][0]
+    out["near_mount"] = out["near_mount"] or vols_near > 0
     return out
 
 
@@ -100,22 +169,24 @@ def main():
     ref_sim = next((r["sim"] for r in res if r["ws"] == a.ref), None) if a.ref else None
     if a.ref and ref_sim is None:
         ref_sim = check(a.ref)["sim"]
-    yn = lambda b: "✓" if b else "✗"  # noqa: E731
-    print("ws\t书\t文件数\tbook_prompt\tl2(jys/rm/ry)\tpair_clf(对数)\tstages.pair\t3b挂方法\tfamily\t归属表" + ("\t嵌入同参照" if a.ref else ""))
+    yn = lambda b: f"✓{b}" if isinstance(b, str) and b else ("✓" if b else "✗")  # noqa: E731
+    print("ws\t书\t组\t文件数(书+组)\tbook_prompt\tl2(jys/rm/ry)\tpair_clf(对数)\tstages.pair\t3b挂方法\tfamily\t归属表" + ("\t嵌入同参照" if a.ref else ""))
     bad = 0
     for r in res:
         bad += bool(r["missing"])
         l2 = "/".join(yn(r[f"l2_{g}"]) for g in ("jys", "rm", "ry"))
-        line = [r["ws"], r["title"], str(r["n_files"]), yn(r["book_prompt"]), l2,
-                f"{yn(r['pair_clf'])}({r.get('n_pairs', 0)})", yn(r["stages_pair"]), yn(r["near_mount"]), str(r["family"]), yn(r["attribution"])]
+        n = "—" if r["pair_clf"] == "仓" else r["n_pairs"]
+        pair = yn(r["stages_pair"]) + ("·终判" if r["pair_final"] else "")
+        line = [r["ws"], r["title"], r["group"] or "—", f"{r['n_files']}+{r['n_group_files']}", yn(r["book_prompt"]), l2,
+                f"{yn(r['pair_clf'])}({n})", pair, yn(r["near_mount"]), str(r["family"]), yn(r["attribution"])]
         if a.ref:
             line.append("—" if not r["sim"] else yn(r["sim"] == ref_sim))
         print("\t".join(line))
     print(f"\n缺必备项（{'、'.join(REQUIRED)}）的书：{bad}/{len(res)}")
     if a.tsv:
         with open(a.tsv, "w", encoding="utf-8") as f:
-            keys = ["ws", "title", "n_files", "book_prompt", "l2_jys", "l2_rm", "l2_ry", "pair_clf", "n_pairs", "sim",
-                    "stages_pair", "near_mount", "family", "attribution", "pairs", "missing"]
+            keys = ["ws", "title", "group", "n_files", "n_group_files", "book_prompt", "l2_jys", "l2_rm", "l2_ry", "pair_clf", "n_pairs", "sim",
+                    "stages_pair", "pair_final", "pair_model", "near_mount", "family", "attribution", "pairs", "missing"]
             f.write("\t".join(keys) + "\n")
             for r in res:
                 f.write("\t".join(str(r.get(k, "")) if k != "missing" else ",".join(r[k]) for k in keys) + "\n")

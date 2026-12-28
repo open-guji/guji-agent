@@ -40,14 +40,14 @@ description: 一小批待审格按文意判字（天夭、未末、日曰、己�
 | 两路字不同、两读皆通、任一路判人名地名 | 留网站待审，仍写 ai_notes |
 | 整理本无字且 AI 字≠机器首选 | 不放（ref_gap 推翻例外，见 judge） |
 | 己已巳、千干于、予子于，中置信 | 可放（`mid_relax`，官方提示词重判 4 次同字） |
-| 异义字对、混用字的大批待审格 | 不逐批两路，改三路多数票：[near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md) |
+| 异义字对、混用字的大批待审格 | 不逐批两路，改三路盲判（全同且都高把握才放）：[near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md) |
 | 参校缺字格（R01／R02）、字形库缺字等不在登记形近组的格 | **不交 AI 判**（12-19 Sheldon 令：AI 只在形近组里选，开放填字停用）；`prep` 无候选的格自动跳过，留网站人审 |
 | 有人裁的格、已放行的格 | 不动 |
 | 事后发现放错 | `ruling_void --kind confirm --batch <批>`（先 `--dry-run`，不带 `--sync`） |
 
 ## 要问用户
 
-放行、写 confirm 与 ai_notes、推库、撤自己这批的 AI 事件，都属流程内，直接做、做完报一行。**要问**：新增混用字组、未点名的组套用多数票、新放行档或新阈值、花钱超 30 美元。拿不准的格留网站待审，不在聊天里问。要 sheldon 过目时不贴文字清单：用 `templates/review-page-ctx/ctx_strips.py` 出带遮格上下文条的审阅页（套 Book 标注页标准格式，见 [人标页与审阅页规则](../../knowledge/4-反馈迭代/人标页与审阅页规则.md)），发成 artifact 链接。脚本取数出图失败时自己改脚本，把改动与坑写回 `templates/wenyi-batch/` 和本 skill，不转 GM3。
+放行、写 confirm 与 ai_notes、推库、撤自己这批的 AI 事件，都属流程内，直接做、做完报一行。**要问**：新增混用字组、新放行档或新阈值、花钱超 30 美元。拿不准的格留网站待审，不在聊天里问。要 sheldon 过目时不贴文字清单：用 `templates/review-page-ctx/ctx_strips.py` 出带遮格上下文条的审阅页（套 Book 标注页标准格式，见 [人标页与审阅页规则](../../knowledge/4-反馈迭代/人标页与审阅页规则.md)），发成 artifact 链接。脚本取数出图失败时自己改脚本，把改动与坑写回 `templates/wenyi-batch/` 和本 skill，不转 GM3。
 
 ## 坑
 
