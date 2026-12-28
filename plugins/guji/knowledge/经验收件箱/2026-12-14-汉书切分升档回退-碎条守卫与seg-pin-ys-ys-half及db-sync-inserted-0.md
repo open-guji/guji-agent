@@ -1,3 +1,10 @@
+---
+step: 2b
+applies_to: all
+updated: 2026-12-14
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # 汉书升档回退：夹注碎条、seg pin 的 --ys 与 --ys-half、本机 db sync「inserted 0」
 
 （12-14，CV2，汉书文渊阁本 05/12/13/15/32/35 册）

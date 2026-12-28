@@ -1,3 +1,10 @@
+---
+step: 2b
+applies_to: all
+updated: 2026-12-28
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # 钉子被换算（manual_cells_remapped）重写：有空洞／blank／夹注的列不能用 `seg pin --ys`
 
 （全上古文 001，2026-12-25，副本实测）

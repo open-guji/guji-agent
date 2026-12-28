@@ -1,3 +1,10 @@
+---
+step: 4a
+applies_to: all
+updated: 2026-12-28
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # 弯页上写 vline_overrides 会把整页竖线拉直
 
 **现象**：页面是三段折线弯页（`borders.vline_segments=3`、各线斜率不一）时，只想修一条线（例：全上古 001 第 126 页第 1 列右线），一写 `vline_overrides[页]`，整页所有竖线都改成直线，没点名要改的列也跟着动（该例第 8 列最大动 468px、第 9 列 209px）。

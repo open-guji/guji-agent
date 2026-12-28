@@ -1,3 +1,10 @@
+---
+step: 4a
+applies_to: all
+updated: 2026-12-23
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # land-web 跑完以后，GUJI_DATA_HOME 那份中心库副本的推库基准被清空（2026-12-23）
 
 **现象**

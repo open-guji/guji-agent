@@ -1,3 +1,10 @@
+---
+step: 4a
+applies_to: all
+updated: 2026-12-26
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # 大册分片跑 `guji job submit` 必带 `--no-merge-pages`；康熙 05 册 `seal_detect -9` 实为 `p2`/`p4` 单页问题
 
 - **最初现象（康熙 05 册，2026-12-26）**：

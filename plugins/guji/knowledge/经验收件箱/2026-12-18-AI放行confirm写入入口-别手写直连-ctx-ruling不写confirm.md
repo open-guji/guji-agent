@@ -1,3 +1,10 @@
+---
+step: 3a
+applies_to: all
+updated: 2026-12-18
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # AI 放行 confirm 的写入入口：别手写直连，ctx-ruling write 不写 confirm（史記 12-18）
 
 - 手写 Python 直连 `DecisionsClient.submit` 并带写库令牌写 text_decision，会被本机 auto 模式判为破坏性操作拦下；不要换法子绕，存被拦命令原文交上级。

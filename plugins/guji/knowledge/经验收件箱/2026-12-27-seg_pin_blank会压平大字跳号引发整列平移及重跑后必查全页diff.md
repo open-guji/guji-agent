@@ -1,3 +1,10 @@
+---
+step: 4a
+applies_to: all
+updated: 2026-12-27
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # `guji seg pin --kind Xa=blank` 会压平大字后的跳号，引发下游整列无谓平移
 
 **日期**：2026-12-27 ｜ **作者**：KX（康熙字典 `988mhdsvsz` 第 04 册 `#32131` / `#32136` 实测）

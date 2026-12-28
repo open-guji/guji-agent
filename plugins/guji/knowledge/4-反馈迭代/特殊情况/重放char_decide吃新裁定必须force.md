@@ -1,3 +1,10 @@
+---
+step: 4a
+applies_to: all
+updated: 2026-12-28
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # 重放 char_decide 吃新裁定必须 `--force`，落前看日志并抽核
 
 **坑（康熙字典 03 册，2026-12-22，CV2 查实）**：想让新写的 AI／人裁定进新包，只「重放 char_decide」不带 force，会**空跑**。

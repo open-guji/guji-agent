@@ -1,3 +1,10 @@
+---
+step: 2b
+applies_to: all
+updated: 2026-12-27
+source: 经验收件箱条目，原作者未填 frontmatter；12-28 整理时补，步号按内容推断，请使用者核
+---
+
 # 拼包漏更 `_manifest.jsonl` 致 `uid sync` 静默 `stale_shrink`、`into_u` 方向防反转、开卷前 zip 预审空白页
 
 **日期**：2026-12-27 ｜ **作者**：KX（康熙字典 `988mhdsvsz` 第 03/06 册实测）
