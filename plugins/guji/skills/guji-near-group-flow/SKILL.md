@@ -139,12 +139,15 @@ python scripts/build_pair_clf.py --labels 刻例.json --emb 嵌入.npz --out <�
 1. **重算**：正在做的书先算；已出 v0.1 的只标过期，等下一轮（用户 12-28）。由书线排。
 2. **已在待审的格**：不回头重跑，按[待审格补判](../../knowledge/形近字组/待审格补判.md)写事件、关单，每批有批次号，可按批撤回（`ruling_void --kind confirm --batch <批>`）。
 3. 异义对按图没给字的，交 3a 文意判（门槛见[总览](../../knowledge/形近字组/总览.md)第五节）。
-4. **监测**（guji-scada，说明在该仓 `docs/形近字逐组监测.md`，看法在[看板与监测](../../knowledge/形近字组/看板与监测.md)）：
-   - 登记表从 cv 现行版自动读，新书有书文和现行产物包就自动算进来，不用另登。暂停统计的书写进排除名单。
-   - **登记表一变，先用新表出一份数，再让各书重算**；前后两份不比较也不报警。
-   - 书重算完，手动触发一次工作流 Near Steps Snapshot。
-   - 换了模型或门槛，看按模型明细里模型版本变没变、放行和错变了多少。
-   - 口径：准确率＝放行格里对的比例（只在能核的格里算）；放行率＝放行格／进入格。四步：字形首选、按图分类、自动放行、AI 识别。基准线（按图、AI 99%，自动放行 99.9%，满 30 格才评）用户还没确认。
+4. **监测**（guji-scada，说明全文在该仓 `docs/形近字逐组监测.md`；按模型那部分在 PR 30 分支 `near-steps-models`，合并前以分支为准。看法在[看板与监测](../../knowledge/形近字组/看板与监测.md)）：
+   - 位置：口径 `guji_scada/near_steps.py`，造数 `scripts/build_near_steps.py`，数据 `guji_scada/near_steps.json`，看板「形近字逐组推进」（含「按图模型」表）。工作流 Near Steps Snapshot 每周一 04:20 PST 跑，手动触发：`gh api -X POST repos/open-guji-core/guji-scada/actions/workflows/near-steps.yml/dispatches -f ref=main`。
+   - 查询：`python scripts/near_report.py --group <组号或字> [--book <书>] [--models] [--curve] [--below] [--json]`。
+   - 粒度：每书×每小组×四步（字形首选、按图分类、自动放行、AI 识别）；另有每书×每组×方法×模型版本一行，带 11 档把握的门槛曲线，可读出任意门槛下的放行率和准确率。
+   - 登记表从 cv 现行版自动读，不用另登；新书有书文和产物库 main 指针就自动纳入，暂停统计的书写进 `build_near_steps.py` 的 `EXCLUDE`。
+   - **登记表一变，先触发一次出底数，再让各书重算，重算完再触发一次比**；登记表前后不同的两份不比较也不报警。
+   - 换模型或门槛：看按模型表里新版本那行（按对分类器产物还没记版本，模型栏写「3a/字对」，看同一行前后变化）；调门槛前先跑 `--models --curve`。改了按图方法的证据键，要改 `method_entry` 并把 `CACHE_VER` 加一。
+   - 口径：准确率＝放行格里对的比例（只在能核的格里算）；放行率＝放行格／进入格。报警 `NEAR-MODEL-BELOW`：模型在现行门槛下准确率低于按类目标。
+   - 没定的：基准线（按图、AI 99%，自动放行 99.9%，满 30 格才评）和按类目标（异义 99.5%、异体 98.5%）用户都还没确认；AI 识别没按路分。
 
 ## 十、每加或优化一组，要改哪些地方
 
@@ -160,7 +163,7 @@ python scripts/build_pair_clf.py --labels 刻例.json --emb 嵌入.npz --out <�
 | 系列共用模型 | `guji config-group publish-models`，组升版 | 发布前告诉数据线程 |
 | 单本书模型 | 书数据目录 `config/groups/pair_clf.json`＋书配置 `stages.pair` | 不用 |
 | 总表 | 本仓 `near_group_table.py --write`（不手改） | 不用 |
-| 监测 | 书重算后触发 Near Steps Snapshot | 不用 |
+| 监测 | 登记表改了先触发一次 Near Steps Snapshot 出底数，书重算完再触发一次；暂停统计的书写 `build_near_steps.py` 的 `EXCLUDE` | 不用 |
 | 用户定了新口径 | [口径沿革](../../knowledge/形近字组/口径沿革.md)加一行，同时改[总览](../../knowledge/形近字组/总览.md)和本页 | — |
 | 本书特别设置 | [各书特例](../../knowledge/形近字组/各书特例.md)一行，来龙去脉写书仓 `经验/` | — |
 | 新脚本、新页面 | [材料总目录](../../knowledge/形近字组/材料总目录.md)登记一行 | — |
