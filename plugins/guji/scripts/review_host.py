@@ -47,16 +47,16 @@ SHIM_SCRIPT = """<script data-openguji-db-shim="1">
   function wrap(id,d){return {id:id,exists:d!=null,data:function(){return d;}};}
   var db={
     doc:function(p){
-      var i=p.indexOf("/"),c=i>0?p.slice(0,i):coll,id=i>0?p.slice(i+1):p;
-      var u="/v1/review-docs/"+encodeURIComponent(c)+"/"+encodeURIComponent(id);
+      var i=p.indexOf("/"),id=i>0?p.slice(i+1):p;
+      var u="/v1/review-docs/"+encodeURIComponent(coll)+"/"+encodeURIComponent(id);
       return {
         set:function(doc){return req("PUT",u,doc);},
         get:async function(){var r=await req("GET",u);return wrap(id,r.exists?r.data:null);},
         delete:function(){return req("DELETE",u);}
       };
     },
-    collection:function(c){
-      var u="/v1/review-docs/"+encodeURIComponent(c||coll);
+    collection:function(_c){
+      var u="/v1/review-docs/"+encodeURIComponent(coll);
       return {
         get:async function(){var r=await req("GET",u);return {docs:(r.docs||[]).map(function(x){return wrap(x.id,x.data);})};}
       };
