@@ -126,7 +126,7 @@ python scripts/build_pair_clf.py --labels 刻例.json --emb 嵌入.npz --out <�
 |---|---|---|
 | **系列共用**（文渊阁） | 系列组中心库目录的一整套；组配置顶层 `shared_models: <N>` 指向它 | 书只写 `groups.config: wenyuange@N`，按对分类器、小模型、门槛覆盖就都带上 |
 | **单本书** | 书的数据目录 `config/groups/pair_clf.json` | 书配置 `glyph_match.stages.pair: {model: config/groups/pair_clf.json, final: false}`；过了放错 0 的回放再改 `final: true` |
-| cv 仓 `models/pair_clf_wyg/` | 旧的共用文件，不再往里加 | — |
+| cv 仓 `models/pair_clf_wyg/` | 文渊阁共用模型的源文件和门槛设置 `th_config.json`，改完随 `publish-models` 发成组的共用模型 | 不直接点名，经系列组带上 |
 
 - **发布系列共用模型**：`guji config-group publish-models`，会把组升一版（如 `wenyuange@29` → `@30`），各书跟着重算。**发布前先告诉数据线程，一批只发一次**。改了 cv 代码还要发 cv 新版，组配置跟着升。
 - 模型文件的找法：先本书的，再 `shared_models` 点名的那套，再系列组副本，最后 cv 仓；找到哪个整个用哪个，不合并。**书里留着一份旧文件会把系列的整个挡住。**
