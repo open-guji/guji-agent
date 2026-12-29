@@ -11,7 +11,9 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from common import BOOKS, CV, D2, HERE, SHORT, WORK
 ap = argparse.ArgumentParser(); ap.add_argument("--tag", required=True); ap.add_argument("--title", required=True)
-ap.add_argument("--intro"); ap.add_argument("--sung", default="/usr/share/fonts/truetype/cns11643"); a = ap.parse_args()
+ap.add_argument("--intro"); ap.add_argument("--sung", default="/usr/share/fonts/truetype/cns11643")
+ap.add_argument("--inline-images", action="store_true", help="把 s/*.jpg 内嵌成 base64，便于 review_host.py 单文件发布到 R2")
+a = ap.parse_args()
 P = json.load(open(D2 / f"{a.tag}_rows.json"))
 D = [dict(p=x["p"], i=x["i"], n=x["n"], s=[dict(id=s["id"], n=s["n"], k=len(s["t"]), to=s["to"],
          v=x["v"][:8] + ([s["to"]] if s["to"] and s["to"] != "混着" and s["to"] not in x["v"][:8] else []),
@@ -19,6 +21,11 @@ D = [dict(p=x["p"], i=x["i"], n=x["n"], s=[dict(id=s["id"], n=s["n"], k=len(s["t
 intro = open(a.intro).read() if a.intro else ("<p><b>每行已经替你选好了，对的不用点。</b>看完不用点「这组看完了」，按看过算。</p>"
          "<p>个别格不对就点那一格；整行都不对就改点别的字；分不出就点「混着」。随时可以停下，下次接着看。看完的图拿去训练，选中的字不会直接写进书。</p>")
 s = (HERE / "template.html").read_text().replace("/*DATA*/", json.dumps(D, ensure_ascii=False)).replace("/*TITLE*/", a.title).replace("/*INTRO*/", intro)
+pg = WORK / f"page_{a.tag}"
+if a.inline_images:
+    sprites = {x["i"]: base64.b64encode((pg / "s" / f"{x['i']}.jpg").read_bytes()).decode("ascii") for x in P}
+    s = s.replace("q.style.backgroundImage='url(s/'+c.i+'.jpg)';", "q.style.backgroundImage='url(data:image/jpeg;base64,'+IMG[c.i]+')';")
+    s = s.replace("const D=", f"const IMG={json.dumps(sprites)};\nconst D=", 1)
 ch = {c for x in D for c in x["p"]} | {c for x in D for r in x["s"] for c in "".join(r["v"]) + (r["to"] or "")}
 left = {c for c in ch if ord(c) > 0x2E80}; css = ""
 FS = [("T0", f"{a.sung}/TW-Sung-98_1.ttf"), ("T1", f"{a.sung}/TW-Sung-Ext-B-98_1.ttf"), ("T2", f"{a.sung}/TW-Sung-Plus-98_1.ttf"),
@@ -31,7 +38,7 @@ with tempfile.TemporaryDirectory() as td:
         subprocess.run([sys.executable, "-m", "fontTools.subset", str(p), f"--text-file={td}/t.txt", "--flavor=woff", f"--output-file={td}/f.woff", "--layout-features="], check=True, capture_output=True)
         css += "@font-face{font-family:%s;src:url(data:font/woff;base64,%s)}" % (n, base64.b64encode(Path(td, "f.woff").read_bytes()).decode())
 s = s.replace("<style>", "<style>" + css, 1)
-pg = WORK / f"page_{a.tag}"; (pg / "index.html").write_text(s)
+(pg / "index.html").write_text(s)
 with open(pg / "行到格对照.tsv", "w") as fh:
     w = csv.writer(fh, delimiter="\t"); w.writerow(["行号", "组", "类别", "预选写法", "页上第几张", "来源", "书", "册", "格", "u", "单号", "首选", "整理本"]); cache = {}
     for x in P:

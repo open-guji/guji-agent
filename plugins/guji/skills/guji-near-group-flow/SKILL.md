@@ -40,7 +40,7 @@ description: 添加、优化形近字组的统一流程，所有书都照它走�
    - 扣掉已上过页、已写入、已关单、正在训的格。
    - 按剩余待审格数从多到少排，同字异写和不同的字分开排。
 3. **不出页的**：切分坏（回 2b）、缺刻例（回 2c）、私用码（建对照表）、没整理本、靠文意的（混用字、刺剌这类）。
-4. 不在登记表里的字对按第三节先登记；`near_group_table.py --check` 会报「分类器里有、登记表没有」的对。
+4. 不在登记表里的字对按第三节先登记；`near_group_table.py --check`（需导出 `GUJI_DATA_TOKEN_READ`）会报「分类器里有、登记表没有」的对。
 
 ## 三、登记：新字对、改关系（梳理线程的现行步骤）
 
@@ -58,19 +58,19 @@ description: 添加、优化形近字组的统一流程，所有书都照它走�
 
 **出页**（脚本在 `plugins/guji/scripts/near_pick/`，`--tag` 是这一页的代号）：
 
-1. `collect.py --tag <页> --from-rank`（或 `--from-pairs 没登记字对排序.tsv --min 5`）取各组的格和已有人裁 → `crop.py` 裁字图 → `embed.py` 算嵌入（文渊阁用 `glyph_sim_wyg`，和训练用同一个模型）。
+1. `collect.py --tag <页> --from-rank`（或 `--from-pairs 没登记字对排序.tsv --min 5`）取各组的格和已有人裁 → `crop.py` 裁字图 → `embed.py` 算嵌入（文渊阁用 `glyph_sim_wyg`；康熙等非文渊阁书**必须显式传 `--model`**，如 `glyph_sim_base_v1`，和训练用同一个模型）。未上线或暂停的卷（如康熙 05 册），`collect.py` 暂不覆盖远程外本地包，需直接从 `products/<卷>/char_decide/` + `<卷>.cord.json`（注意：`cell_shrink` 的 `bbox_page` 在康熙 03/05 存在水平镜像，用 `.cord.json` 坐标最稳）取格。
 2. `rows.py`：每组按整理本字分行，按数量用 KMeans 拆成 1 到 4 行，每行挑最可疑的 10 张；`--all` 把格全部摆出（新字对），`--revisit <上一页> --groups …` 把上一页没展示的格全部摆出、预选用户上次定的写法（补看）。
-3. `cands.py` 给每行配候选：本组字、登记表 `families`、同族写法，字形加码位，按像不像排，不列兼容汉字；异义对、新字对就是两个字本身。
-4. `mkpage.py --title …` 生成 HTML 和 `行到格对照.tsv`。字体用全字庫正宋體子集（`--sung` 指 ttf 目录），缺字退回 Jigmo（用户不要日式字形）。
-5. 用 artifacts 发布页面，`declare_capabilities` 声明页面库，owner 读写。集合：
-   - `group`：id 是组号，`done`（看完了），`rows`（当时的快照）。
-   - `r`：id 如 `p6_0_1`，`to` 是写法或「混着」，`x` 是点出不对的第几张（从 0 起）。**只有改过的行才有文档**；没改的行用预选写法（＝整理本字）。
+3. `cands.py` 给每行配候选：本组字、登记表 `families`、同族写法，字形加码位，按像不像排，不列兼容汉字；异义对、新字对就是两个字本身。（非文渊阁书同样传 `--model`。）
+4. `mkpage.py --title …` 生成 HTML 和 `行到格对照.tsv`。字体用全字庫正宋體子集（`--sung` 指 `/usr/share/fonts/truetype/cns11643`，Ubuntu 可 `sudo apt-get install -y fonts-cns11643-sung`），缺字退回 Jigmo（用户不要日式字形）。**用 `review_host.py` 发布到 Open-Guji R2 时必须加 `--inline-images`**（否则 `s/*.jpg` 无法加载）。
+5. 发布页面：
+   - **Claude Artifacts**：artifacts 发布，并 `declare_capabilities` 声明页面库，owner 读写。集合：`group`（id 是组号，`done`、`rows` 快照）与 `r`（id 如 `p6_0_1`，`to` 是写法或「混着」，`x` 是点出不对的第几张，从 0 起；**只有改过的行才有文档**）。
+   - **Open-Guji 原生 R2（`scripts/review_host.py`）**：`review_host.py publish page_<页>/index.html --slug <slug> --coll <coll>`（单文件上传，自动注入 DB 垫片并做真库写/读/删自测）。
 
 **读回**（用户说点完以后）：
 
-1. `db_list` 把集合 `r` 存成文件（as_file）。
-2. `readback.py --tag <页> --dump <文件> --out <目录>` 合成 `点选存档.json` 和 `逐格结果.tsv`，每格分：看过／点出不对／没展示／混着或没选。试训：`train.py --result <逐格结果.tsv …>`（按册留出，门槛在训练折里定，只出草案）。
-3. 都放项目文件夹 `形近字/整行选字-<日期>/`；给训练用的刻例随草案放 ai-team `domain/CV/形近字/<批>/`。
+1. Claude Artifacts 用 `db_list` 把集合 `r` 存成文件（as_file）；Open-Guji R2 用 `review_host.py pull --coll <coll> --out-dir ./res --jsonl dump.jsonl`。
+2. `readback.py --tag <页> --dump <文件> --out <目录>` 合成 `点选存档.json` 和 `逐格结果.tsv`，每格分：看过／点出不对／没展示／混着或没选。试训：`train.py --result <逐格结果.tsv …>`（按册留出，默认 `C=8.0` 对齐 `pair_clf.LR_C`，统一 0 错快筛，只出草案）。
+3. 产物放本地工作区 `reports/near_pick_<日期>/` 或项目文件夹 `形近字/整行选字-<日期>/`；给训练用的刻例随草案放 ai-team `domain/CV/形近字/<批>/`。
 
 **样本规矩**：
 
@@ -93,6 +93,7 @@ python scripts/build_pair_clf.py --labels 刻例.json --emb 嵌入.npz --out <�
   - `刻例.json`：`{"甲乙": {"<格 id>": "<刻的字>", …}}`，只收独立证据（用户点选、人裁、聚类后人定名）；**本分类器自己定的字不能收回来当刻例**。
   - `嵌入.npz`：`ids`、`E`，和书配置 `sim_model` 同一个模型。
   - 折按册分；`--prev` 比新旧档位，退档的对会列出来。
+  - **微笔画附加特征（`extra="bar6"`）**：如康熙 `夶𡘋` 依赖 6 维底横特征；`pair_thresholds.rethreshold()` 已支持 `extra_emb`（未传时保留原条目不覆盖），但 `build_pair_clf.py` 命令行暂未透传 `--extra-emb`，重训含 `bar6` 的书级模型时需注意保留该对条目。
   - 规格见 cv `scripts/build_pair_clf.py` 文件头和 `doc/design/形近字组-按对分类器.md`。
 
 ## 六、门槛：每组、每个模型各用自己的
