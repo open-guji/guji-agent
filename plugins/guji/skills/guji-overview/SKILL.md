@@ -27,7 +27,7 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 | 2a 跑一轮 | 钉版本、交单、取包比对、闸、标 main、收尾、派活 | `job precheck／submit／show`、`products pack／diff`、`round-check`、`pending-stats`、`bench`（以 `guji <步> commands` 为准） | `guji-iterate` 的 `references/rounds.md` |
 | 2b 切分 | 修切分、对位、页钉位 | `seg check／gate／premain／pin` | 同上 |
 | 2c 少见字入库 | 少见字快审、人裁进字形库、快照钉号 | `review-pages`、`triage`、`events route`、`glyph-db snapshot／pin-verify` | 同上 |
-| 2d 形近字 | 非 AI 的形近字判法 | `groups`、`promote mine`、`pair-attr`、`family` | 同上；形近字组各步怎么处理用 `guji-step2d-near-groups` |
+| 2d 形近字 | 非 AI 的形近字判法 | `groups`、`promote mine`、`pair-attr`、`family` | 同上；形近字组各步怎么处理用 `guji-step2d-near-groups`；添加、优化字组用统一流程 `guji-near-group-flow` |
 | 2e 出 v0.1 | 判停、收口单、导入 book-text | `guji feedback launch prepare --gate-only`、`close-check --tier rough`、`guji land` | 同上 |
 | **第三步 文意与知识** | | `guji text` | `guji-step3-text`（路由）；3a 判字 `guji-step3a-judge`、3b 标点 `guji-step3b-punct`、3c 专名 `guji-step3c-entity`；规格 `doc/3-文意与知识/README.md` |
 | 3a 文意判字 | AI 读文意判日曰、己已巳等 | `guji text final-review …`、`rulings-hits` | 同上 |

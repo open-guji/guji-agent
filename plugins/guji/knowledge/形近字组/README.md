@@ -12,6 +12,7 @@
 
 | 我要做什么 | 读 |
 |---|---|
+| **添加、优化一个形近字组**（所有书统一按这个走） | skill [guji-near-group-flow](../../skills/guji-near-group-flow/SKILL.md) |
 | 第一次碰形近字，想知道分几类、各步怎么分工、什么条件能放行 | [总览](总览.md) |
 | 查某个字在哪一组、哪一级定义、有没有模型 | [字组与模型总表](字组与模型总表.md)，逐组明细 [字组总表.tsv](字组总表.tsv) |
 | 判两个字算同字还是不同字，要不要归一 | [按关系分异义异体与暂归一](按关系分异义异体与暂归一.md) |
@@ -23,7 +24,7 @@
 | 找某一本书的特别设置 | [各书特例](各书特例.md) |
 | 当初的分层方案和跨书实验 | [推广框架方案（历史）](推广框架方案-2026-12-14.md) |
 
-动手做时用 skill [guji-step2d-near-groups](../../skills/guji-step2d-near-groups/SKILL.md)；待审格整批过文意，照 [4a 命令页](../../skills/guji-step4a-compress/references/near-groups-majority.md)做。
+添加、优化字组照 skill [guji-near-group-flow](../../skills/guji-near-group-flow/SKILL.md)（统一流程）；各步细节用 skill [guji-step2d-near-groups](../../skills/guji-step2d-near-groups/SKILL.md)；待审格整批过文意，照 [4a 命令页](../../skills/guji-step4a-compress/references/near-groups-majority.md)做。
 
 ## 怎么保持最新
 

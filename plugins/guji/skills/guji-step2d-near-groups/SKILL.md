@@ -5,6 +5,8 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 
 # 形近字组怎么处理（GM2、GM4 共用）
 
+> **添加、优化形近字组一律照统一流程 [guji-near-group-flow](../guji-near-group-flow/SKILL.md)**（用户 12-29 定，所有书都走）；本 skill 留作各阶段设置和旧做法的细节。
+>
 > **先读总文件夹 [形近字组](../../knowledge/形近字组/README.md)**：[总览](../../knowledge/形近字组/总览.md)（分类、分层、各步分工、放行门槛、登记）、[字组与模型总表](../../knowledge/形近字组/字组与模型总表.md)、[口径沿革](../../knowledge/形近字组/口径沿革.md)、[看板与监测](../../knowledge/形近字组/看板与监测.md)。找某一步的页面、脚本、模板看[材料总目录](../../knowledge/形近字组/材料总目录.md)，找某本书的特别设置看[各书特例](../../knowledge/形近字组/各书特例.md)；新材料写完去那里登记一行。
 >
 > **速通**：下一个字组从收数据到开放行，按 [references/fast-track.md](references/fast-track.md) 的 12 段走（命令、门槛、耗时、谁拍板）。
