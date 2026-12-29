@@ -9,18 +9,18 @@
         两类格：①页面带 grp（待审原因 group_*）；②**不带 grp 但库首位与整理本字（或库第二位）同在 v2 登记表一个异义组里**
         （待审原因是 near_form_guard／ref_ocr_diff／lib_sparse_dissent／variant_pair…，看板统计不到，必须反查）。
         异体型（type=variant）的组不挑——它们走归一字事件或留待审；切分类、缺字、符号、乱码等原因也不挑。
-  prep  --dir <目录> --book-text <书的 book-text 目录> [--skip-groups wm]
+  prep  --dir <目录> --book-text <书的 book-text 目录> --ws <书 id> [--products <产物根>] [--skip-groups wm]
         每组一个子目录 run/<组>/，调 `guji text wenyi-batch prep` 出 blindA／blindB，再自己出 blindC（乱序）与 mapC.json。
         book-text 目录要先含这些册的 <册>.char.json（稀疏克隆，见 skill guji-step3a-wenyi-batch）。
-  agg   --dir <目录>
-        读各组 outA／outB／outC（子会话写的），C 路映回原编号，任一路 isname=1 的格剔掉，写 majority_in.jsonl
-        （直接喂 manager 写入器）并打印统计。
+  agg   --dir <目录> --models <A 路模型>,<B 路模型>,<C 路模型>
+        读各组 outA／outB／outC（子会话写的），C 路映回原编号，写 majority_in.jsonl（直接喂 manager 写入器）并打印统计。
+        三路至少两个不同模型。人名地名、两读都通、含中低把握、三路不同字的格也写进去：写入器不放，只记备注。
 
 中间的三路盲判：每路一个子会话，只读自己那份 blind*.txt、写同目录 out*.json，不读别路的输出（互相独立）。
 最后：
   GUJI_WORKSPACE=<书工作区> GUJI_ACTOR=<署名> python -m guji_manager.feedback.majority <目录>/majority_in.jsonl \\
-      --groups <授权组> --batch R-<书>-<主题>-<月日> [--apply]       # 缺省干跑；缺省按放行写（--low-conf 才写旧低置信档）
-  guji db sync -w <工作区> --only feedback/events/<批>.jsonl
+      --groups <授权组> --batch R-<书>-<主题>-<月日> [--ws <书 id> --products <产物根> --apply]       # 缺省干跑；缺省按放行写（--low-conf 才写旧低置信档）
+  guji db sync -w <工作区> --only feedback/events/<批>.jsonl feedback/notes/<册>.jsonl …
 """
 from __future__ import annotations
 
@@ -159,13 +159,18 @@ def cmd_prep(a):
         rows = [{k: v for k, v in x.items() if k not in ("lt", "pair", "src", "group")} | {"cand": _own(x)} for x in lst]
         rows = [r for r in rows if len(r["cand"]) >= 2]
         (d / f"cells_{sub}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
-        r = subprocess.run(["guji", "text", "wenyi-batch", "prep", str(d / "run" / sub), "--cells", str(d / f"cells_{sub}.json"),
-                            "--book-text", a.book_text, "--cand", ""], capture_output=True, text=True)
-        print(g, cand[g], (r.stdout.strip().splitlines() or [r.stderr.strip()[:80]])[-1][:50])
-        if not (d / "run" / sub / "blindA.txt").exists():       # 本组的格全在 book-text 缺的册里：没材料，跳过（留待审）
-            print(f"  跳过 {g}：没出 blindA（book-text 缺这些册的 char.json）")
+        if not rows:                                            # 本组没有一格凑得出两个候选字：不判，留待审
+            print(f"  跳过 {g}：没有候选够两个字的格（{len(lst)} 格留待审）")
             cand.pop(g, None)
             continue
+        cmd = ["guji", "text", "wenyi-batch", "prep", str(d / "run" / sub), "--cells", str(d / f"cells_{sub}.json"),
+               "--book-text", a.book_text, "--cand", "", "--ws", a.ws]
+        if a.products:
+            cmd += ["--products", a.products]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode or not (d / "run" / sub / "blindA.txt").exists():      # 出题失败就停，不当「没材料」跳过（12-29：漏带 --ws 时每组都失败，却只印「跳过」）
+            sys.exit(f"✗ {g} 组出题失败，停下：\n{(r.stderr or r.stdout).strip()[-1500:]}")
+        print(g, cand[g], (r.stdout.strip().splitlines() or [""])[-1][:50])
         L = (d / "run" / sub / "blindA.txt").read_text(encoding="utf-8").split("\n")
         head = [x for x in L if not x[:1].isdigit()]
         body = [x for x in L if x[:1].isdigit()]
@@ -184,6 +189,18 @@ def cmd_agg(a):
     d = Path(a.dir)
     cand = json.load(open(d / "cand.json", encoding="utf-8"))
     rows, stat = [], collections.Counter()
+    models = [m.strip() for m in a.models.split(",")]
+    if len(models) != 3 or not all(models):
+        sys.exit("✗ --models 要按 A,B,C 三路写各自的真实模型名，如 claude-opus-5-6,claude-sonnet-5-6,claude-opus-5-6")
+    if len({m.lower() for m in models}) < 2:
+        sys.exit("✗ 三路是同一个模型，只算一路文意证据，写入闸会全部拒写；至少有一路换别的模型重判")
+    try:                                                       # 老版 manager 的写入器不核「两读都通／人名地名／中把握」，不够格的格不能交给它
+        from guji_manager.feedback import majority as _m
+        strict_writer = hasattr(_m, "trials_problem")
+    except ImportError:
+        strict_writer = False
+    if not strict_writer:
+        print("⚠ 装的 guji-manager 太旧（没有 trials_problem）：不够格的格这里直接剔掉，不会有备注；请升级 manager")
     for g in cand:
         sub = d / "run" / g.replace(":", "_")
         ctx = json.load(open(sub / "ctx.json", encoding="utf-8"))
@@ -194,15 +211,18 @@ def cmd_agg(a):
         assert len(A) == len(B) == len(C) == len(ctx), (g, len(A), len(B), len(C), len(ctx))
         for i, c in enumerate(ctx):
             t = [A[i], B[i], C[i]]
-            if any(x.get("isname") for x in t):
-                stat["有一路判人名地名（不写，留人审）"] += 1
+            why = ("有一路判人名地名" if any(x.get("isname") for x in t) else "有一路判两读都通" if any(x.get("both") for x in t)
+                   else "三路不同字" if len({x["char"] for x in t}) > 1 else "不是全部高把握" if any(x["conf"] != "high" for x in t) else "")
+            stat[why or "三路同字且全部高把握"] += 1      # 够不够格由写入器判；新版写入器不放、记备注，所以照样写进输入
+            if why and not strict_writer:
                 continue
             if sum(1 for ch in (c.get("L", "") + c.get("R", "")) if ch not in "□〓▣") < 4:      # 空上下文不投票不放（QTW 12-22，086:21:9:4a）
                 stat["上下文为空或太少（不放，退回待审）"] += 1
                 continue
             rows.append({"book": c["vol"], "cell": c["cell"], "u": c["u"], "group": g,
-                         "machine": c.get("machine") or "", "ref": c.get("ref") or "", "cand": c.get("cand") or "",   # majority.plan 核看图读法／刻形字对要用（12-22 GM3）
-                         "trials": [{"char": x["char"], "conf": x["conf"]} for x in t],
+                         "machine": c.get("machine") or "", "ref": c.get("ref") or "", "cand": c.get("cand") or "", "ref_src": c.get("ref_src") or "", "nbr": c.get("nbr") or {}, "book_id": c.get("book_id") or "",   # majority.plan 核看图读法／刻形字对要用（12-22 GM3）
+                         "trials": [{"char": x["char"], "conf": x["conf"], "both": int(bool(x.get("both"))), "isname": int(bool(x.get("isname"))),
+                                     "why": (x.get("why") or "")[:60], "model": m} for x, m in zip(t, models)],
                          "ctx": {"left": c["L"][-6:], "right": c["R"][:6]}})
     (d / "majority_in.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
     print(f"{len(rows)} 格进写入器输入；{dict(stat)} → {d}/majority_in.jsonl")
@@ -221,11 +241,14 @@ def main(argv=None):
     p = sp.add_parser("prep")
     p.add_argument("--dir", required=True)
     p.add_argument("--book-text", required=True)
+    p.add_argument("--ws", required=True, help="中心库名（＝书 id）：出题时读开卡表，卡还开着的邻格按 □ 给判字方")
+    p.add_argument("--products", default="", help="产物根：给了就带邻格整理本字，写入器才能核错位")
     p.add_argument("--cv", default="", help="给了就按 v2 组内字限制候选")
     p.add_argument("--skip-groups", default="", help="如 wm（未授权的混用组）")
     p.set_defaults(f=cmd_prep)
     g = sp.add_parser("agg")
     g.add_argument("--dir", required=True)
+    g.add_argument("--models", required=True, help="A,B,C 三路各自的真实模型名，逗号分隔，至少两个不同模型")
     g.set_defaults(f=cmd_agg)
     a = ap.parse_args(argv)
     a.f(a)
