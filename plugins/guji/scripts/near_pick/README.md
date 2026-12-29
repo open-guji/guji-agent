@@ -11,15 +11,18 @@
 | 3 排序 | `python rank.py --done <以前的 逐格结果.tsv …> --covered covered.txt --out <目录>` | `d2/rank.json`、`下一批字组排序.tsv`、`没登记字对排序.tsv` |
 | 4 取格 | `python collect.py --tag p6 --from-rank` 或 `--from-pairs 没登记字对排序.tsv --min 5` | `d2/p6.json`、`d2/p6_PR.json` |
 | 5 裁图 | `python crop.py --tag p6` | `crops_p6/<序号>.png` |
-| 6 嵌入 | `python embed.py --tag p6` | `d2/p6E.npy`（glyph_sim_wyg） |
+| 6 嵌入 | `python embed.py --tag p6 [--model glyph_sim_base_v1]` | `d2/p6E.npy`（文渊阁默认 `glyph_sim_wyg`；康熙等非文渊阁书须显式传 `--model`） |
 | 7 分行 | `python rows.py --tag p6`（字组）／`--all`（新字对，全部摆出）／`--revisit p5 --groups …`（补看上一页没展示的格） | `d2/p6_rows.json`、`page_p6/s/*.jpg` |
-| 8 候选 | `python cands.py --tag p6` | 写回 rows 的 `v` |
-| 9 出页 | `python mkpage.py --tag p6 --title "整行选字：…"` | `page_p6/index.html`、`行到格对照.tsv` |
-| 10 读回 | artifacts `db_list` 集合 `r`（as_file）→ `python readback.py --tag p6 --dump <文件> --out <目录>` | `点选存档.json`、`逐格结果.tsv`、`d2/p6_answers.json` |
-| 11 试训 | `python train.py --result <逐格结果.tsv …> --out 结果.json` | 每组按册留出：给字、错、门槛，没展示的格有把握多少 |
+| 8 候选 | `python cands.py --tag p6 [--model glyph_sim_base_v1]` | 写回 rows 的 `v` |
+| 9 出页 | `python mkpage.py --tag p6 --title "整行选字：…" [--inline-images]` | `page_p6/index.html`、`行到格对照.tsv` |
+| 10 读回 | artifacts `db_list` 或 `review_host.py pull --coll <集合> --jsonl dump.jsonl` → `python readback.py --tag p6 --dump <文件> --out <目录>` | `点选存档.json`、`逐格结果.tsv`、`d2/p6_answers.json` |
+| 11 试训 | `python train.py --result <逐格结果.tsv …> --out 结果.json [--c 8.0]` | 每组按册留出：给字、错、门槛，没展示的格有把握多少 |
 
-- 第 9 步发布：artifacts `publish_files`（`index.html` 加 `s/*.jpg`），再 `declare_capabilities` 声明 `{"db":{"rules":[{"path":"","read":"owner","write":"owner"}]}}`。页面库集合 `r`（行）和 `group`（组）。
-- 字体：全字庫正宋體（Debian 包 `fonts-cns11643-sung`，OGDL-TW），`--sung` 指它的 ttf 目录；缺字退回 cv 仓的 Jigmo。不要用日式字形（Jigmo、I.Ming 做主字体都不行，用户 12-29）。
+- 第 9 步发布：
+  - **Claude Artifacts**：`publish_files`（`index.html` 加 `s/*.jpg`），再 `declare_capabilities` 声明 `{"db":{"rules":[{"path":"","read":"owner","write":"owner"}]}}`。页面库集合 `r`（行）和 `group`（组）。
+  - **Open-Guji 原生 R2（`review_host.py`）**：`mkpage.py` 必须加 `--inline-images`（`review_host.py publish` 只传单文件 HTML，不会传 `s/*.jpg`），再用 `python3 ../review_host.py publish page_p6/index.html --slug <slug> --coll <coll>` 发布并做写/读/删自测。读回用 `review_host.py pull --coll <coll> --out-dir ./res --jsonl dump.jsonl`（需要 `GUJI_DATA_TOKEN_READ`；`near_group_table.py --check` 同样需要该读令牌）。注意 `review_host.py` 的 DB 垫片当前把 `r/` 与 `group/` 写入同一平面 `coll`，`readback.py` 通过 `if d and "id" in d:` 区分行文档。
+- 字体：全字庫正宋體（Debian/Ubuntu 包 `fonts-cns11643-sung`，OGDL-TW，`sudo apt-get install -y fonts-cns11643-sung`），`--sung` 指 `/usr/share/fonts/truetype/cns11643`；缺字退回 cv 仓的 Jigmo。不要用日式字形（Jigmo、I.Ming 做主字体都不行，用户 12-29）。
+- `collect.py` 当前只覆盖 `common.WYG` 且依赖远程 `guji-scada` 缓存（`A.pkl`）；未上线或暂停的卷（如康熙 05 册）需从本地 `products/<卷>/char_decide/` + `<卷>.cord.json` + `data_full/<卷>/` 取格和裁图，并与 `05.char.json` 对齐。
 - `collect.py` 也取每字最多 30 个已有人裁格，只作参考；异体对训练**不用**这些标签，只用选字页「看过」的格。
-- 第 11 步是草案，只看分不分得开；正式模型用 cv `scripts/build_pair_clf.py`。
+- 第 11 步是草案（默认 `C=8.0`，与 cv `pair_clf.LR_C` 对齐；门槛仍为统一 0 错快筛），正式模型与按 `diff`/`same` 分设门槛用 cv `scripts/build_pair_clf.py --per-pair-thresholds`。
 - 一页别超过约 1,500 格；按格数从多到少排，用户可以随时停。

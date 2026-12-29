@@ -3,9 +3,9 @@
     python train.py --result 逐格结果.tsv [--result 更早的 …] --out 结果.json
 
 样本：逐格结果里「看过」的格，标签＝用户定的写法；同一来源+序号以最后一份为准。每组每类至少 4 格。
-做法：嵌入（和出页同一个）＋逻辑回归（C=30，类别加权）。外层按册分折留出；门槛在训练折里再按册留出一遍，
-取让有把握的格 0 错的最低门槛。再用全部样本训一次，套在同组没展示的格上，报有把握多少、和整理本同多少。
-正式模型用 cv `scripts/build_pair_clf.py`（见 skill guji-near-group-flow 第五节），这里只看分不分得开、给多少。
+做法：嵌入（和出页同一个）＋逻辑回归（默认 C=8.0，对齐 cv `pair_clf.LR_C`，可用 `--c` 改；类别加权）。外层按册分折留出；门槛在训练折里再按册留出一遍，
+取让有把握的格 0 错的最低门槛（仅快筛；正式按 diff/same 分别定门槛用 cv `scripts/build_pair_clf.py --per-pair-thresholds`）。再用全部样本训一次，套在同组没展示的格上，报有把握多少、和整理本同多少。
+正式模型用 cv `scripts/build_pair_clf.py`（见 skill guji-near-group-flow 第五、六节），这里只看分不分得开、给多少。
 """
 import argparse, csv, json, warnings, collections as C
 import numpy as np
@@ -14,14 +14,14 @@ from sklearn.linear_model import LogisticRegression as LR
 from sklearn.model_selection import GroupKFold
 from common import D2
 warnings.filterwarnings("ignore")
-ap = argparse.ArgumentParser(); ap.add_argument("--result", nargs="+", required=True); ap.add_argument("--out", default="train.json"); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--result", nargs="+", required=True); ap.add_argument("--out", default="train.json"); ap.add_argument("--c", type=float, default=8.0); a = ap.parse_args()
 rows = {}
 for f in a.result:
     for r in csv.DictReader(open(f), delimiter="\t"): rows[r["来源"], int(r["序号"])] = r
 EC, OC = {}, {}
 def emb(src): return EC.setdefault(src, np.load(D2 / f"{src}E.npy"))
 TG = np.round(np.arange(.5, 1.0001, .01), 2)
-mk = lambda: LR(C=30, max_iter=2000, class_weight="balanced")
+mk = lambda: LR(C=a.c, max_iter=2000, class_weight="balanced")
 def oof(X, y, g):
     cl = sorted(set(y)); p = np.zeros((len(y), len(cl)))
     for tr, te in GroupKFold(min(5, len(set(g)))).split(X, y, g):
