@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><title>/*TITLE*/</title>
+<meta name="claude:search" content="刻本字图整行选字页。每一行是整理本录成同一个字的字图，写法已先选好，不对的才改，按组点看完，自动存档。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#191714);--card:light-dark(#fff,#24211c);--ink:light-dark(#1d1a16,#ece6da);--dim:light-dark(#6b645a,#a69d8f);--line:light-dark(#d9d2c5,#3d382f);--red:light-dark(#b2301f,#f08a78);--redbg:light-dark(#fbe4df,#43211b);--on:light-dark(#1d1a16,#ece6da);--onink:light-dark(#fff,#191714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1100px;margin:auto;padding:20px 16px}
+h1{font-size:32px;line-height:1.15;margin:0 0 10px}p{margin:0 0 8px;max-width:44em}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px;content-visibility:auto;contain-intrinsic-size:auto 420px}
+h2{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font:600 38px/1.1 T0,T1,T2,J0,J1,J2,"Noto Serif SC","Songti SC",SimSun,serif}
+h2 small{font:14px/1.4 "Noto Sans SC",system-ui,sans-serif;color:var(--dim)}h2 em{font:600 14px/1.4 system-ui,sans-serif;color:var(--red)}
+.row{border-top:1px solid var(--line);padding:10px 0}.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;font-size:14px}.top span{flex:1 1 8em}
+.g{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.t{aspect-ratio:1;border:2px solid transparent;border-radius:4px;padding:0;background-color:#fff;background-size:1000% auto;cursor:pointer;min-height:0}
+.t.x{border-color:var(--red);box-shadow:inset 0 0 0 3px var(--red)}
+.bad{background:var(--redbg)}.bad .t{opacity:.75}
+button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 14px}
+button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+button.on{background:var(--on);color:var(--onink);border-color:var(--on)}input{width:7em;font-size:16px}
+.v{font:28px/1.1 T0,T1,T2,J0,J1,J2,serif;min-width:52px;padding:4px 8px}.v small{font:11px system-ui,sans-serif;opacity:.7;display:block;margin-top:2px}.c{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+footer{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);max-width:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;z-index:3}
+#st{font-size:14px}#done{font-weight:700}
+@media(max-width:620px){.g{grid-template-columns:repeat(5,minmax(0,1fr))}h1{font-size:26px}}
+.ok{display:block;margin:10px 0 4px;min-height:44px;padding:8px 18px;font-size:16px}section.done{opacity:.62}</style></head><body>
+<header><h1>这一行选的写法对不对？</h1>/*INTRO*/<p style="font-size:12px;color:#888">候选字字体：全字庫正宋體（國家發展委員會，政府資料開放授權條款第 1 版）；個別缺字用 Jigmo（CC0）。</p></header>
+<main id="m"></main><footer><span id="st" role="status">正在连接存档…</span></footer>
+<script>{
+const D=/*DATA*/;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const T=new Set(),S={},R={},Q={},OK={},B={},st=document.getElementById('st');let db=null,busy=0,fail=false;
+for(const c of D)for(const s of c.s)S[s.id]={to:s.to,x:[]};
+function say(){const n=D.filter(c=>OK[c.i]).length;st.textContent=!db?'没连上存档，点了也存不下来，请刷新页面':fail?'有一处没存上，请再点一次':busy?'保存中…':n===D.length?'全部 '+n+' 组都看完并存好了，可以关页':'已看完 '+n+' 组，共 '+D.length+' 组，都存好了'}
+function put(k,v){T.add(k);if(!db)return say();busy++;say();Q[k]=(Q[k]||Promise.resolve()).then(()=>db.doc(k).set({...v(),at:Date.now()})).then(()=>{fail=false},()=>{fail=true}).then(()=>{busy--;say()})}
+const saveRow=id=>put('r/'+id,()=>({id,to:S[id].to,x:[...S[id].x]}));
+function draw(id){const s=S[id],r=R[id];for(const b of r.v){const on=s.to===b.dataset.c;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+ if(document.activeElement!==r.inp)r.inp.value=r.v.some(b=>b.dataset.c===s.to)?'':s.to;r.t.forEach((t,i)=>{const on=s.x.includes(i);t.classList.toggle('x',on);t.setAttribute('aria-pressed',on)})}
+function drawG(i){const b=B[i];b.b.textContent=OK[i]?'这组看完了 ✓（再点取消）':'这组看完了';b.b.classList.toggle('on',!!OK[i]);b.b.setAttribute('aria-pressed',!!OK[i]);b.s.classList.toggle('done',!!OK[i])}
+const m=document.getElementById('m');
+for(const c of D){const sec=el('section'),h=el('h2',null,[...c.p].join(' / '));h.append(el('small',null,c.n+' 格'));sec.append(h);
+ c.s.forEach((s,y)=>{const row=el('div','row'),top=el('div','top');top.append(el('span',null,s.b+' 格'));
+  const v=[...s.v,'混着'].map(x=>{const q=el('button',x==='混着'?'':'v',x);q.dataset.c=x;if(x!=='混着')q.append(el('small',null,'U+'+x.codePointAt(0).toString(16).toUpperCase()));q.onclick=()=>{S[s.id].to=S[s.id].to===x?'':x;draw(s.id);saveRow(s.id)};return q});
+  const inp=el('input');inp.id='i_'+s.id;inp.placeholder='别的字';inp.setAttribute('aria-label','这一行是别的字');inp.onchange=()=>{S[s.id].to=inp.value.trim();draw(s.id);saveRow(s.id)};const pick=el('div','c');pick.append(...v,inp);
+  const g=el('div','g'),t=[];for(let i=0;i<s.k;i++){const q=el('button','t');q.setAttribute('aria-label',c.p+' 第'+(y+1)+'行第'+(i+1)+'张');q.style.backgroundImage='url(s/'+c.i+'.jpg)';q.style.backgroundPosition=(i/9*100)+'% '+(c.s.length>1?y/(c.s.length-1)*100:0)+'%';
+   q.onclick=()=>{const z=S[s.id].x,j=z.indexOf(i);j<0?z.push(i):z.splice(j,1);draw(s.id);saveRow(s.id)};t.push(q);g.append(q)}
+  row.append(top,pick,g);sec.append(row);R[s.id]={v,inp,t};draw(s.id)});
+ const b=el('button','ok');B[c.i]={b,s:sec};b.onclick=()=>{OK[c.i]=!OK[c.i];drawG(c.i);put('group/'+c.i,()=>({p:c.p,done:!!OK[c.i],rows:c.s.map(s=>({id:s.id,to:S[s.id].to,x:[...S[s.id].x]}))}))};sec.append(b);drawG(c.i);m.append(sec)}
+(async()=>{let d=null;try{d=await claude.use('db');if(d){for(const q of (await d.collection('r').get()).docs){const v=q.data();if(R[q.id]&&!T.has('r/'+q.id)){S[q.id]={to:v.to||'',x:[...(v.x||[])]};draw(q.id)}}
+ for(const q of (await d.collection('group').get()).docs)if(B[q.id]&&!T.has('group/'+q.id)){OK[q.id]=!!q.data().done;drawG(q.id)}}db=d}catch(e){db=null}say()})();
+}</script></body></html>
