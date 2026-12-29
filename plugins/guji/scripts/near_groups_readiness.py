@@ -2,7 +2,7 @@
 """形近字组「设置与模型齐不齐」体检（只读中心库，不写）。2026-12-11 Agent。
 
 为什么要有：字组的模型文件（数据目录 `config/groups/*`）和按对分类器的挂法（`glyph_match.stages.pair`）缺了不报错，
-只是静默不跑：没有 book_prompt.json → 文意 L3 整组跳过；没写 stages.pair → pair_clf 文件在也不用。
+只是静默不跑：没有 book_prompt.json 又用不上自动取书名（cv ≥0.12.53 由 book_title 拼）→ 文意 L3 整组跳过；没写 stages.pair → pair_clf 文件在也不用。
 
 按 cv 现行读法算「生效」的那一份（`core/book_config.py` 的 `data_roots`／`merge`），书层、组层都看：
 - 文件：先找本书数据目录，没有同名文件再回落到所属配置组 `group-<组>`；整个文件盖过，不逐键合并。
@@ -91,14 +91,21 @@ def group_ref(defaults: dict) -> tuple[str, int] | None:
     return (m[1], int(m[2])) if m else None
 
 
-def evaluate(files: dict, defaults: dict, gfiles: dict | None = None, gconf: dict | None = None, vols_pair: int = 0) -> dict:
+def title_fallback(cv_pins: list | None) -> bool:
+    """每一册钉的 cv 都会由书名自动填提示词（≥0.12.53）。没有册、没钉的按不会算。"""
+    vs = [re.match(r"v?(\d+)\.(\d+)\.(\d+)", str(v or "")) for v in cv_pins or []]
+    return bool(vs) and all(m and tuple(map(int, m.groups())) >= (0, 12, 53) for m in vs)
+
+
+def evaluate(files: dict, defaults: dict, gfiles: dict | None = None, gconf: dict | None = None, vols_pair: int = 0,
+             cv_pins: list | None = None) -> dict:
     """一本书生效的字组设置（纯计算，不联网）。`files`／`gfiles`＝书、组数据目录的 {路径: 内容}；`defaults`／`gconf`＝书层、组层配置。"""
     gfiles, gconf = gfiles or {}, gconf or {}
     eff = {**gfiles, **files}
     where = lambda p: "书" if p in files else ("组" if p in gfiles else "")  # noqa: E731
     bp, gp = defaults.get("params") or {}, gconf.get("params") or {}
     params = merge(gp, bp)
-    out: dict = {"book_prompt": where("config/groups/book_prompt.json")}
+    out: dict = {"book_prompt": where("config/groups/book_prompt.json") or ("书名" if defaults.get("book_title") and title_fallback(cv_pins) else "")}
     for g in ("jys", "rm", "ry"):
         out[f"l2_{g}"] = where(f"config/groups/l2model/{g}.json")
 
@@ -137,7 +144,11 @@ def _groups_files(ws: str) -> dict:
 def _group_layer(name: str, ver: int) -> tuple[dict, dict, bool]:
     """→ (组数据目录里的 config/groups/*, 组配置 vN, 该版本在不在)。同组各书共用，只取一次。"""
     raw = _q("select raw from files where ws=? and src_path=?", [f"group-{name}", f"config/group/v{ver}.yaml"])
-    return _groups_files(f"group-{name}"), _yaml(raw[0][0]) if raw else {}, bool(raw)
+    conf, files = _yaml(raw[0][0]) if raw else {}, _groups_files(f"group-{name}")
+    if conf.get("shared_models"):            # 组配置自带的那一套组共用模型：盖过组目录里的同名文件，仍低于书
+        pre = f"config/group/models/v{conf['shared_models']}/"
+        files.update({r[0][len(pre):]: r[1] for r in _q("select src_path, raw from files where ws=? and src_path like ?", [f"group-{name}", pre + "%"])})
+    return files, conf, bool(raw)
 
 
 def check(ws: str) -> dict:
@@ -149,7 +160,9 @@ def check(ws: str) -> dict:
     out = {"ws": ws, "title": str(defaults.get("book_title") or ws)[:16], "group": f"{ref[0]}@{ref[1]}" if ref else ""}
     if not found:
         out["group"] += "(库里没有这版)"
-    out.update(evaluate(_groups_files(ws), defaults, gfiles, gconf, vols_pair))
+    pins = [r[0] for r in _q("select substr(raw, instr(raw, 'cv_version:') + 11, 24) from books where ws=?", [ws])]
+    pins = [(re.search(r"\d+\.\d+\.\d+", str(x or "").split("\n")[0]) or [""])[0] for x in pins]
+    out.update(evaluate(_groups_files(ws), defaults, gfiles, gconf, vols_pair, pins))
     vols_near = _q("select count(*) from books where ws=? and raw like '%methods%' and raw like '%config/groups/%'", [ws])[0][0]
     out["near_mount"] = out["near_mount"] or vols_near > 0
     return out

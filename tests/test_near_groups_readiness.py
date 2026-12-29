@@ -30,6 +30,12 @@ class Evaluate(unittest.TestCase):
         r = R.evaluate({}, conf({"final": False}), {**BASE, G + "pair_clf.json": CLF})
         self.assertEqual((r["book_prompt"], r["pair_clf"], r["stages_pair"], r["n_pairs"], r["missing"]), ("组", "组", "书", 2, []))
 
+    def test_prompt_title_fallback_needs_new_cv_on_every_volume(self):
+        d = {"book_title": "隋書"}
+        for pins, want in ((["0.12.53", "0.13.0"], "书名"), (["0.12.53", "0.12.48"], ""), ([], ""), (["0.12.53", ""], "")):
+            self.assertEqual(R.evaluate({}, d, cv_pins=pins)["book_prompt"], want)
+        self.assertEqual(R.evaluate({G + "book_prompt.json": "{}"}, d, cv_pins=["0.12.53"])["book_prompt"], "书")
+
     def test_book_file_covers_group_file_whole(self):
         one = json.dumps({"pairs": {"大太": {}}})
         r = R.evaluate({G + "pair_clf.json": one}, conf({"model": G + "pair_clf.json"}), {G + "pair_clf.json": CLF})
