@@ -109,7 +109,8 @@ python scripts/build_pair_clf.py --labels 刻例.json --emb 嵌入.npz --out <�
 - 缺省定法：异义＝折外最有把握的错＋`margin_diff`，概率不低于 `floor_diff`；异形＝错率不超过 `rate_same` 的最长前缀末格＋`margin_same`，留出错率超过 `stop_same` 的对停用；每形刻例少于 `min_per_form` 不给字。
 - 只改门槛不升档：档 2 的对降了门槛也不终判。
 - 调门槛前，先看 SCADA 按把握分档的计数或 `near_report.py` 的门槛曲线，知道放多少、错多少再改。
-- 门槛设置 json 放哪（建议和组共用模型一起放组的中心库目录）还没定，由梳理线程定；定了改这一行。
+- 门槛设置 json 和它建出的组共用模型放在一起：文渊阁是 cv 仓 `models/pair_clf_wyg/th_config.json`（梳理线程 12-29 定），随模型一起提交、一起发布；书层不放建模用的门槛设置，书要改门槛用运行时的 `stages.pair.p_min`，并尽量写在组层。
+- 文渊阁共用模型按新定法重建：等数据线程把第四页 109 组试训完，连同前几批草案（大太 遠還 明眀 嵗歳𡻕 鼓鼔皷 遷還 十千 束東 閣閭 高髙 考孝 將将 等）一次重建、一次发布，发布前先告诉数据线程。
 - **要问用户**：改缺省参数，或给异义对钉一个比定法算出的更低的门槛。按定法算出来的门槛、给对停用，不用问。
 
 ## 七、验证：上线前必须过
@@ -154,7 +155,7 @@ python scripts/build_pair_clf.py --labels 刻例.json --emb 嵌入.npz --out <�
 | 混用字 | cv `config/near_groups/wenyi.json`，`handling.json` 走文意 | **要** |
 | 异义对授权文意放行 | manager `feedback/majority.py` 的 `GROUPS` | 不用 |
 | 训练样本 | 项目文件夹 `形近字/整行选字-<日期>/`；刻例随草案进 ai-team `domain/CV/形近字/<批>/` | 用户点页即是标注 |
-| 门槛（建模时） | 门槛设置 json（位置待定） | 改缺省参数要问 |
+| 门槛（建模时） | 组共用模型旁的 `th_config.json`（文渊阁：cv `models/pair_clf_wyg/th_config.json`） | 改缺省参数要问 |
 | 门槛（运行时） | 系列组配置 `glyph_match.stages.pair.p_min`；书特有的才写书层 | 降异义对门槛要问 |
 | 系列共用模型 | `guji config-group publish-models`，组升版 | 发布前告诉数据线程 |
 | 单本书模型 | 书数据目录 `config/groups/pair_clf.json`＋书配置 `stages.pair` | 不用 |
