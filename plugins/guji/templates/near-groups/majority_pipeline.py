@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """形近字组待审格 → 三路文意多数票 → 放行事件：流水线的取数、出材料、汇总三段（只读现网接口，不写库）。
 
-背景见 knowledge/形近字组总览.md。判字本身（三路盲判）由三个独立子会话做，写入器是 manager 的
+背景见 knowledge/形近字组/总览.md。判字本身（三路盲判）由三个独立子会话做，写入器是 manager 的
 `python -m guji_manager.feedback.majority`。本脚本管前后：
 
   scan  <书id> --vols 1-120 --vol-width 3 --cv <cv 仓> --out <目录>

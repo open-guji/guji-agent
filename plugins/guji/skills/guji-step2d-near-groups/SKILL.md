@@ -5,11 +5,9 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 
 # 形近字组怎么处理（GM2、GM4 共用）
 
-> **总览（12-15，先读）**：[形近字组总览](../../knowledge/形近字组总览.md)——分类（异义／异体／混用字）、三层（全局定义→书级设置→事件结果）、各步分工、怎么找下一波、后续要训练的清单。
+> **先读总文件夹 [形近字组](../../knowledge/形近字组/README.md)**：[总览](../../knowledge/形近字组/总览.md)（分类、分层、各步分工、放行门槛、登记）、[字组与模型总表](../../knowledge/形近字组/字组与模型总表.md)、[口径沿革](../../knowledge/形近字组/口径沿革.md)、[看板与监测](../../knowledge/形近字组/看板与监测.md)。找某一步的页面、脚本、模板看[材料总目录](../../knowledge/形近字组/材料总目录.md)，找某本书的特别设置看[各书特例](../../knowledge/形近字组/各书特例.md)；新材料写完去那里登记一行。
 >
 > **速通**：下一个字组从收数据到开放行，按 [references/fast-track.md](references/fast-track.md) 的 12 段走（命令、门槛、耗时、谁拍板）。
->
-> **总目录**：所有形近字文档、经验、脚本、人审入口，以及各书特例登记表，见 [references/index.md](references/index.md)（GM4 维护；新材料写完在那里登记一行）。
 
 本 skill 只写**判断顺序、设置在哪、该走哪条路**。规格以 cv `doc/4-定字/字组/`（方法论、登记表）、manager `doc/参考/`、`wiki/自动化流程/` 为准，这里链回去不抄。
 
@@ -17,22 +15,23 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 
 - **异义字对**（换字句意变）：不真归一、不暂归一，**一律交 3a 文意三路盲判**，三路全同且都高把握就放，其余退待审（不看图；人名地名留人审；门槛见总览第五节）；没有模型的书不卡，走默认流程。
 - **异体对**：先登记成异体、不处理，自然留待审，有空逐对训练；只有字形特别像且字少才暂归一（不训模型）。
-- 新字对登记：异义→cv `shape_pairs.json`（不用问用户，另加进 manager `majority.GROUPS` 才能放行）；异体→`shape_pairs.json`＋`type_override.json`；混用字→`wenyi.json`（要用户拍板）。细节与命令见总览第三节。
-- 找下一波：看板＋反查不带组的待审格（`templates/near-groups/majority_pipeline.py scan`），见总览第六节。
+- 关系按「对」定：同一组里可以既有异义对又有异体对，查一对用 `guji policy near <书> <两字>`。
+- 新字对登记：异义→cv `shape_pairs.json`（不用问用户，另加进 manager `majority.GROUPS` 才能放行）；异体→`shape_pairs.json`＋`type_override.json`；混用字→`wenyi.json`（要用户拍板）。细节与命令见总览第六节。
+- 找下一波：看板＋反查不带组的待审格（`templates/near-groups/majority_pipeline.py scan`），见总览第八节。
 
 ## 先问三问（换书不变，Sheldon 定）
 
-1. **同义还是不同义？** 把这一格换成另一个字，句意变不变。不变＝同义异体（`variant`，**按刻形录**）；变＝不同义形近（`near`，**按文意定**）。通假、古今字算不同义。
+1. **同义还是不同义？** 把这一格换成另一个字，句意变不变。不变＝同义异体（`variant`，**按刻形录**）；变＝不同义形近（`near`，**按文意定**）。通假、古今字算不同义。拿不准就自己查教育部《異體字字典》、汉典、字统网，不逐对问用户（用户 12-28；标准见总览第七节）。
 2. **刻形分不分得开？** 可分（有规律）／偶尔可分（`partial`，先看图、看不清回文意）／混用（`mixed`，图上不可能分，只按文意，**新增混用组要用户拍板**）。
 3. **有没有可信的参照？** 参校本（整理本）在这对字上可不可信要按书、按对用金标打分；混用字组（己已巳、日曰、千干、戍戌、天夭等，以 `wenyi.json` 为准）**不参考整理本**，只按文意，AI 不看图（用户 12-12/13 定）。
 
 红线：零错优先，没把握就弃权送人审；**不同义的字绝不归一**；同义拆不开才有码位结局（照录刻形／真归一／暂归一／按参校本取字）。详见 cv [方法论总览](https://github.com/open-guji/open-guji-cv/blob/dev/doc/4-定字/字组/方法论/README.md)。
 
-## 通用缺省与开关（用户 12-08 定，各书一样；书特例只登记在 references/index.md 第 4 节）
-- **开**：书配置 `params.glyph_match.stages.pair: {model: config/groups/pair_clf.json, final: false}`（证据）、family_clf 证据、聚类定名产出的 pair_clf／family 文件登记；新书开工模板就带上，不再单独问用户。
+## 通用缺省与开关（用户 12-08 定，各书一样；书特例只登记在[各书特例](../../knowledge/形近字组/各书特例.md)）
+- **开**：书配置 `params.glyph_match.stages.pair: {model: config/groups/pair_clf.json, final: false}`（证据；书自己训的那份这样写。文渊阁系列共用的那份已验过，从 `wenyuange@19` 起是 `final: true`，由系列组带上，书里不用写）、family_clf 证据、聚类定名产出的 pair_clf／family 文件登记；新书开工模板就带上，不再单独问用户。
 - **闸不松**：放字（`final:true`、组 `action: admit`）要 decide-bench 放错 0，首轮放行每波抽 30 格看原图 0 错；日曰、己已巳等文意组不在此列。
 - **不动 cv 代码缺省**：`stages.pair` 是书配置、进 `stages_sha`，改 cv 缺省会让所有书产物过期；所以「缺省开」落在新书模板和各书下次出包的配置上，冻结期的册等解冻后再开。
-- **同组（如文渊阁 wenyuange）可以共用字组模型**：组层能放参数，也能放 `config/groups/*` 模型文件，书里没有同名文件才回落，书里有就整个文件盖过；只有 `handling.*.methods` 只许写书层。细则见总览 10.1 第 3 条。缺了静默不跑，每本书出 v0.1 前跑 `scripts/near_groups_readiness.py` 全 ✓（见 knowledge 文渊阁册首跑与迭代手册「形近字组闸」）。
+- **同组（如文渊阁 wenyuange）可以共用字组模型**：组层能放参数，也能放 `config/groups/*` 模型文件，书里没有同名文件才回落，书里有就整个文件盖过；只有 `handling.*.methods` 只许写书层。同系列一样的配置只写在系列组，不逐书抄（用户 12-28）。细则见总览第三节。缺了静默不跑，每本书出 v0.1 前跑 `scripts/near_groups_readiness.py` 全 ✓（见 knowledge 文渊阁册首跑与迭代手册「形近字组闸」）。
 - 新进字组批量流程见 `references/cluster-label-train.md` 第八节，脚本在 `templates/near-groups/`，不绑具体书。
 
 ## 一格形近字在各步经过哪里
@@ -71,7 +70,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 | 特有做法 | 新书迁移逐项判断、陪衬字、本书刻形模板、跑批开头重建 `pair_clf` 看升降档 | 待审格挖字对（[4a 页](../../knowledge/4-反馈迭代/形近字组-从待审格分析.md)）、批裁事件、前移登记、波末三张表 |
 | 共用 | 三问、登记表、聚类—标注—训练流水、验证门槛、写事件与推库规矩（本 skill） | 同左 |
 
-改书配置开关（开 `pair`、`final:true`、`handling_read`＋`group_decision`、`follow_ref_variants` 等）按上面的通用缺省和闸直接做，做完报一行；只有放宽闸、新阈值、新放行档才问（总则第三节）；改组表一律 `send.py CV3` 提（真源是 cv `config/near_groups/` 输入表，`v2.json` 是生成物不直接改；新成员先进 `shape_pairs.json`）；`guji family` 不改组表。
+改书配置开关（开 `pair`、`final:true`、`handling_read`＋`group_decision`、`follow_ref_variants` 等）按上面的通用缺省和闸直接做，做完报一行；只有放宽闸、新阈值、新放行档才问（总则第三节）；登记新的异义对、异体对，书线自己改 cv `config/near_groups/` 的输入表、跑测试、推 dev（`v2.json` 是生成物不直接改；新成员先进 `shape_pairs.json`；步骤见总览第六节），动看图方法、处理方式、注册组的和 CV 线一起改；`guji family` 不改组表。
 
 ## 必须停下来问用户
 

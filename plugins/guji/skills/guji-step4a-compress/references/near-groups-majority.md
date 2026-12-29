@@ -1,10 +1,10 @@
 # 4a 形近字桶：反查、三路盲判、放行（完整命令）
 
-适用：待审格里属**混用字**（己已巳、日曰、千干于…）或**异义字对**的格；异体对不走这里（只登记）。全文背景见[形近字组总览](../../../knowledge/形近字组总览.md)。已在全唐文 356 格、前漢書 1011 格实跑。
+适用：待审格里属**混用字**（己已巳、日曰、千干于…）或**异义字对**的格；异体对不走这里（只登记）。全文背景见[形近字组总览](../../../knowledge/形近字组/总览.md)。已在全唐文 356 格、前漢書 1011 格实跑。
 
 ## 前提
 
-- **放行门槛：三路全同且都高把握（12-23 起）**，2:1、含中低把握一律退待审；定义与代码出处见[总览](../../../knowledge/形近字组总览.md)第五节。
+- **放行门槛：三路全同且都高把握（12-23 起）**，2:1、含中低把握一律退待审；定义与代码出处见[总览](../../../knowledge/形近字组/总览.md)第五节。
 - 授权组＝manager `feedback.majority` 的 `GROUPS`，组数现取（命令见总览第五节）。**新异义组书线自己判清不同义后加 `p:<两字>`，不用问用户**（用户 12-19／12-20）；**新增混用字组才要用户点头**；异体对不收。
 - **AI 不看图**，只按文意；人名、地名、字号留人审。
 - 缺省写**普通 AI 放行**（`level=ai`，`basis=wenyi_majority`），没有低置信档（用户 12-14 PST 定；旧档只在 `--low-conf` 显式开）。
@@ -31,24 +31,24 @@
    条件：过上面的门槛、字在授权组和本格候选内、无人裁／AI 钉、不是异体对、前后字搭配硬检查不矛盾（如「子日」后接引语应为曰）。覆盖旧低置信批用 `--upgrade-batch <旧批>`。
 6. **异体组待审格**写归一字：库首位在组内、整理本在组内或缺、AI 字不在组外、非切分缺陷时，`basis=canon`、`channel=script`，批次名 `C-<书>-canon-<月日>`。
 7. **读回**：中心库只读 SQL（curl）
-   `select batch,count(*),count(distinct u) from text_decision where ws=? and batch like ?`；重取 `/api/pending`。
-8. **抽样**：大太、几凡、傅傳、十干等字对错率比混用字高，放行后抽 30 格看原图；错了按批次 `ruling_void --kind confirm --batch <批>` 撤。
+   `select batch,count(*),count(distinct u) from text_decision where ws=? and batch like ?`（用 `curl`，python urllib 会被拦成 403）；重取 `/api/pending` 看待审数。
+8. **放行后核对**：大太、几凡、傅傳、十干等字对错率比混用字高，拿人裁金标回放核对（用户 12-13 取消了按批盲抽查）；错了按批次 `ruling_void --kind confirm --batch <批>` 撤。
 
 ## 登记新字对（别凭感觉加否决对）
 
-- 新异义字对（不用问用户）→ cv `config/near_groups/shape_pairs.json`（不挂现役、不进产物指纹）。
-- 新异体对 → `shape_pairs.json` ＋ `type_override.json` 记 `variant`；是否暂归一另走 `registry.py` 的 `PROVISIONAL`（会让 `char_decide` 指纹变、各册产物过期，先问用户）。
+- 新异义字对（不用问用户）→ cv `config/near_groups/shape_pairs.json`（只进登记表，不挂看图方法）；再加进 manager `majority.GROUPS`。
+- 新异体对 → `shape_pairs.json` ＋ `type_override.json` 记 `variant`；是否暂归一另走 `registry.py` 的 `PROVISIONAL`（**先问用户**；改了会让 `char_decide` 指纹变、各册产物过期）。
 - 混用字 → `wenyi.json`（要用户拍板）。
-- 改完 `python scripts/build_near_groups_v2.py`（`--check` 验）、`pytest tests/groups tests/clustering`、推 cv dev。
+- 改完 `python scripts/build_near_groups_v2.py`（`--check` 验）、`pytest tests/groups tests/clustering`、`python scripts/check_near_conflicts.py` 查各表有没有矛盾，推 cv dev。判同字还是不同字的标准、各表谁是真源，见[总览](../../../knowledge/形近字组/总览.md)第六、七节。
 
 ## 找下一波
 
-看板 `near_group_board.sh <cv 仓> <输出目录>`（只读）；缺口 `near_group_book_audit.py`；分类建议 `near_group_classify.py`；高频新字对＝待审格里「库首位≠整理本字」按次数排、不在同一组的。私用码（整理本是 PUA 字）是码位问题，不是字组。
+SCADA「形近字逐组推进」和看板 `near_group_board.sh <cv 仓> <输出目录>`（只读，见[看板与监测](../../../knowledge/形近字组/看板与监测.md)）；缺口 `near_group_book_audit.py`；分类建议 `near_group_classify.py`；高频新字对＝待审格里「库首位≠整理本字」按次数排、不在同一组的。私用码（整理本是 PUA 字）是码位问题，不是字组。
 
 ## 坑
 
 - `u` 不一定全书唯一：前漢書同一 u 在不同册是不同格，事件键是（册，u）。
-- 事件 `channel` 不在枚举会被严格模式拒写；册号补零（全唐文 3 位、前漢書 2 位）。
+- 事件 `channel` 只能取 console／web_vote／opinion／script／llm／vision，不在里面会被严格模式拒写；册号补零（全唐文 3 位、前漢書 2 位）。
 - `guji db sync --only` 会顺带推本地其他未推事件。
 - cv `config/model-registry.json` 别用 `guji model registry` 整体重写，手工插条目。
 - 看板把带 fold 的 near 组错标「已归一」的问题已改（只 variant 型算）；侯候是异义不归一。

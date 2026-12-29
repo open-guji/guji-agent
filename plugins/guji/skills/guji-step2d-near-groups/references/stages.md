@@ -4,13 +4,13 @@
 
 ## 1. 登记（一次定，多步共读）
 
-**真源口径（CV3 12-06，对 cv dev 0856b45 核过）**：形近字组表的真源是 cv 仓的**输入表**，`config/near_groups/v2.json` 是生成物，**不要直接改**。输入表有：`config/near_groups/` 下的 `registry.json`、`shape_pairs.json`（刻形字对，**新成员最干净的入口**，如 cv #2694）、`type_override.json`、`handling.json`、`wenyi.json`；`config/` 下的 `near_groups.json`、`near_groups_drop.tsv`、`confusable_font_degraded.json`、`confusable_human.json`；`config/ids/` 两张形近对表；`config/dicts/variants.pairkind.tsv`、`config/hanzi/core/edges.tsv`。改了任何一张都要重跑 `scripts/build_near_groups_v2.py`（`--check` 校验）。读口 `open_guji_cv/groups/near_registry.py`。类型到 v2 只分 `variant`／`near` 两类。**改组表一律 `send.py CV3` 提**，不自己改；单格判定走网站待审。
+**真源口径（CV3 12-06，对 cv dev 0856b45 核过）**：形近字组表的真源是 cv 仓的**输入表**，`config/near_groups/v2.json` 是生成物，**不要直接改**。输入表有：`config/near_groups/` 下的 `registry.json`、`shape_pairs.json`（刻形字对，**新成员最干净的入口**，如 cv #2694）、`type_override.json`、`handling.json`、`wenyi.json`；`config/` 下的 `near_groups.json`、`near_groups_drop.tsv`、`confusable_font_degraded.json`、`confusable_human.json`；`config/ids/` 两张形近对表；`config/dicts/variants.pairkind.tsv`、`config/hanzi/core/edges.tsv`。改了任何一张都要重跑 `scripts/build_near_groups_v2.py`（`--check` 校验）。读口 `open_guji_cv/groups/near_registry.py`。类型到 v2 只分 `variant`／`near` 两类。新异义对、异体对，书线自己登记、跑测试、推 cv dev（步骤见[总览](../../../knowledge/形近字组/总览.md)第六节）；动看图方法、处理方式、注册组的，和 CV 线一起改；单格判定走网站待审。
 
 | 文件 | 在哪 | 管什么 | 谁改 |
 |---|---|---|---|
 | `config/near_groups/registry.json` | cv 仓 | 格式 `flow_groups/1`：注册组的成员、类型（这里仍写 `variant`／`near_form`，到 v2 才统一为 `near`）、`veto_pairs`／`veto_pair_groups` 否决对 | CV4，改了同步 `registry.py` 的 `DATA_SHA` |
 | `config/near_groups/handling.json` | cv 仓 | 只列约 25 组人定覆盖，其余按 `default_handling` 生成（组里有 flow 看图解法或 ADMIT_METHODS——cnn_small、rr/wu/hou/part/pair_shape、book_knn——就是 `admit`，否则 `evidence`）。每组处理方式：`methods`（允许的看图方法，`[]`＝不做字形区分）、`context`（收尾走不走文意）、`aspect`（宽高比一路）、`action`（`admit` 可放行／改字，`evidence` 只出证据）、`threshold` | CV4；`methods` 的方法实现归 CV3 |
-| `config/near_groups/v2.json` | cv 仓（**生成物，只读**） | 上面两份加字体形近表、人裁表、IDS 形近表合成的登记表（组数见[总览](../../../knowledge/形近字组总览.md)第十节的取数命令）；每对带 `dict.class`（same／veto／one／related／none）和 `scope` | `scripts/build_near_groups_v2.py` 生成，`python -m open_guji_cv.groups.catalog` 刷新总表与组卡 |
+| `config/near_groups/v2.json` | cv 仓（**生成物，只读**） | 上面两份加字体形近表、人裁表、IDS 形近表合成的登记表（组数见[字组与模型总表](../../../knowledge/形近字组/字组与模型总表.md)）；每对带 `dict.class`（same／veto／one／related／none）和 `scope` | `scripts/build_near_groups_v2.py` 生成，`python -m open_guji_cv.groups.catalog` 刷新总表与组卡 |
 | `config/near_groups/shape_pairs.json` | cv 仓 | 刻形判法字对；新成员先加这里（要进 `guji family` 的族，成员两两须在登记表里） | CV3 |
 | `config/near_groups.json`（剔除 `config/near_groups_drop.tsv`）、`config/near_groups/type_override.json` | cv 仓 | 字对来源表、类型覆盖 | CV3 |
 | `config/near_groups/wenyi.json` | cv 仓 | 混用字组登记：`wenyi_kind`（mixed 只按文意、走混用附加规则；partial 先看图）、`layer`（global／series／book／vol，低层盖高层）、`human_page`、`uncertain`（human／llm_majority） | **新增混用组要用户拍板** |
@@ -61,7 +61,7 @@
 ## 4. 3a 文意（GM3）
 
 - 放行口径只有一套四步（取答案→硬拦→按置信度数证据→记录），见 [3a 放行规则](../../../knowledge/3-文意与知识/3a放行规则-各档定义.md)；字组只是在这套流程里改几个词。
-- 混用组（以 `wenyi.json` 为准）和 `context=true` 的组走规则→缓存→大模型，**只按文意，AI 不看图**（用户 12-12/13 定）；各路同字且都 high 就放，2:1、中低把握退待审（大批走三路盲判，门槛见[总览](../../../knowledge/形近字组总览.md)第五节）；人名、号、地名、书名里的混用字留人审。
+- 混用组（以 `wenyi.json` 为准）和 `context=true` 的组走规则→缓存→大模型，**只按文意，AI 不看图**（用户 12-12/13 定）；各路同字且都 high 就放，2:1、中低把握退待审（大批走三路盲判，门槛见[总览](../../../knowledge/形近字组/总览.md)第五节）；人名、号、地名、书名里的混用字留人审。
 - 千干 12-12 特批进混用（A 档），不再「先 3b 看图」。
 - 未末（partial）仍先用已有的字形判别、分不出回文意。
 - AI 判的格要写 `kind=confirm`（level=ai、channel=llm、带 u）才离开网站待审。

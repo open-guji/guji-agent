@@ -13,13 +13,13 @@
 import argparse, collections, concurrent.futures as cf, csv, json, os, subprocess, sys
 
 NEXT = {  # 待审原因 → 下一步（只写形近字组相关；其余原因看 待审原因码 页）
-    "hard_pair": "混用字对：3a 文意判（两路盲判），拿不准留人点",
+    "hard_pair": "混用字对：3a 文意三路盲判，全同且都高把握才放，其余留人点",
     "group_abstain": "字组 3b 看图弃权（差距不够）：补书级模型／借系列层分类器；无则文意或人点",
     "group_demoted": "复核降审：看图人点（或 2d 字形），不放行",
     "group_conflict": "看图与整理本冲突：人点",
     "group_ref_dissent": "整理本不同意：人点",
-    "variant_pair": "异体对：按组类型（暂归一则归，不然 3a 文意＋人点）",
-    "ref_gap": "参校缺位：3a 文意＋人点",
+    "variant_pair": "异体对：按刻形；已暂归一的归，其余留待审由人点（文意不能放）",
+    "ref_gap": "参校缺位：异义／混用组交 3a 三路盲判；没进字组的先留网站待审",
     "near_form_guard": "形近护栏：看图人点",
     "seg_defect": "切分缺陷：退 2b-2d，不在本步补",
 }
