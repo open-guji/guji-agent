@@ -59,7 +59,8 @@ SHIM_SCRIPT = """<script data-openguji-db-shim="1">
     collection:function(_c){
       var u="/v1/review-docs/"+encodeURIComponent(coll);
       return {
-        get:async function(){var r=await req("GET",u);return {docs:(r.docs||[]).map(function(x){return wrap(x.id,x.data);})};}
+        get:async function(){var r=await req("GET",u);return {docs:(r.docs||[]).map(function(x){return wrap(x.id,x.data);})};},
+        doc:function(id){return db.doc(_c+"/"+id);}
       };
     }
   };
