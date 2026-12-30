@@ -11,14 +11,14 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
 
 ## 入口检查
 
-- 已出 v0.1、book-text 在 main、待审单已上线，册配置冻结、页序正确（页序乱的先出读序表，别硬判）。
-- **范围先看字组**（用户 12-13 定）：3a **只判登记的文意字组**（己已巳、日曰、千干〔含千干于〕、戍戌、予子于；未末是 partial，先由 2d 字组模型看字形，分不清再按文意）。名单以 cv 仓 `config/near_groups/wenyi.json` 为准（global→series→book→vol 四层，低层覆盖高层），不抄名单。**组外格留网站待审，不交 AI、不为它们写 confirm**（含整理本无字的 ref_gap、残缺行、卷首题名行、机器首选与整理本相同的普通字）。取格时看机器首选、整理本字、候选字，任一方属登记组就算组内。
+- 新册（2026-12-30 起）：2d 出口判停通过（`guji text launch prepare … --gate-only`）、2d ★main 已标且身份账 `u` 已建、册配置冻结、页序正确，并已跑 `guji text stage-export` 导出本地暂存（不需先出 v0.1 或开网站待审）；已上线老册照旧兼容 `book-text`＋线上待审单。
+- **范围先看字组**（用户 12-13 定）：3a **只判登记的文意字组**（己已巳、日曰、千干〔含千干于〕、戍戌、予子于；未末是 partial，先由 2d 字组模型看字形，分不清再按文意）。名单以 cv 仓 `config/near_groups/wenyi.json` 为准（global→series→book→vol 四层，低层覆盖高层），不抄名单。**组外格留待 3d 后进网站人审，不交 AI、不为它们写 confirm**（含整理本无字的 ref_gap、残缺行、卷首题名行、机器首选与整理本相同的普通字）。取格时看机器首选、整理本字、候选字，任一方属登记组就算组内。
 - 已放行的组外格暂不撤；要撤用 `ruling_void --kind confirm --batch <批名>`。
 
 ## 一轮的顺序
 
-1. **取清单**：册、u、页:列:格、机器首选、整理本字（取包里 `align_ref.chars`，别用 API 的 `refc`）。判之前先 `guji text rulings-hits` 看哪些格已有裁定；**有人裁的格不动**。提到某格一律「册＋u」。
-2. **两路独立判**：两个互不共享上下文的子会话（主线程直接开，子会话不能再开子会话）。只给前后各 25 字、待判格遮成「？」，**不给机器首选、整理本字，不联网，AI 不看图**。答案是一个字或「无字」，各带 high／mid／low；「两读皆通」单独标。主会话判一次＋子代理判一次、共享上下文不算两路。一小批格直接走 `guji text wenyi-batch`（见 wenyi-batch skill）。
+1. **取清单**：新册直接从本地产物包扫：`guji text near-wenyi scan --from-pack <产物根> -w <工作区> …`（零 D1 查询，自动补 `u`、候选与 `align_ref`）；已上线老册照旧读线上待审单。判之前先 `guji text rulings-hits` 看哪些格已有裁定；**有人裁的格不动**。提到某格一律「册＋u」。
+2. **两路独立判**：两个互不共享上下文的子会话（主线程直接开，子会话不能再开子会话）。只给前后各 25 字、待判格遮成「？」，**不给机器首选、整理本字，不联网，AI 不看图**。答案是一个字或「无字」，各带 high／mid／low；「两读皆通」单独标。主会话判一次＋子代理判一次、共享上下文不算两路。一小批格直接走 `guji text wenyi-batch`（新册 `prep --staging <暂存> --pre-launch`，见 wenyi-batch skill）。
 3. **过放行闸**（每格都这样走，没有例外路径）：
 
    ```
@@ -29,7 +29,9 @@ description: 第三步 3a 文意判字的做法：两路独立判、统一四步
    两路字不同                       → 不放
    ```
 4. **写事件**：`guji text ctx-ruling write`，**先 `--dry-run`**；两路都是文意时加 `--wenyi-2lu`（把第二路的字与把握写进裁定，缺它会提示「只有一路」）。放行格另写 `kind=confirm`（`level=ai`、`channel=llm`、`actor=model`、`by` 写线名、带 `u`、`anchor.source_rev`），**不写 `payload.source: llm`**（会被当模型判断而不扣待审）。所有写 confirm 的路径都过 `collect.release_gate`，不绕闸直写。每格都写 `ai_notes`（放行与不放行都写）；没放行的别记 `released`。12-12 起单字 confirm 落 `decisions/pending/`，由 `db sync` 交服务端。
-5. **推库读回**：`guji db sync --dry-run --only <事件文件…>`，看 local_changes 有数、remote_changes 空，再真推；读回 `unpushed=0`，重取 `/api/pending?book=<书id>&vol=<册>` 的 `cells`；再跑 `rulings-hits` 查「有裁定仍待审」（窗口键、版本不认）。裁定落库≠进 book-text，要等换包／collect。
+5. **推库与重放读回**：`guji db sync --dry-run --only <事件文件…>`，看 local_changes 有数、remote_changes 空，再真推并核 `unpushed=0`。
+   - **未出 v0.1 新册**：**仅重跑 CV 末步 `char_decide`**（CPU，不动切分、`u` 不变）→ 升为后 3a ★main → 重跑 `guji text stage-export` 刷新暂存 → 跑 `guji text near-wenyi readback --staging <暂存>` 与 `rulings-hits` 确认放行字已全落地，再交 3b／3c／3d。
+   - **已上线老册**：照旧重取 `/api/pending?book=<书id>&vol=<册>` 的 `cells` 并跑 `rulings-hits`（字进 `book-text` 等换包／`collect`）。
 6. **质量**：**不再按书、按波抽查**（用户 12-13 定）。质量靠一次性金标（用户标、存 dataset）与规则改动时用 `release_bench` 回放；放错数异常就停该类并回报 GM3。要抽样也必须盲看（不见 AI 字、参校字、机器首选）。
 
 3a 不用单独估数量与费用、不用先报（用户 12-13 定）。

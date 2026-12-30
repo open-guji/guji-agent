@@ -9,7 +9,7 @@ description: 第三步 3c 专名的做法：书名、人名、官名、地名匹
 
 ## 入口检查
 
-- 同 [3b](../guji-step3b-punct/SKILL.md)：已出 v0.1、册配置冻结、页序正确；专名与标点可同遍出，改字后要局部重标。
+- 同 [3b](../guji-step3b-punct/SKILL.md)：新册在 3a 重放 `char_decide` 并刷新 `_staging` 后直接于暂存目录出稿（已上线老册照旧读 `book-text`），册配置冻结、页序正确；专名与标点可同遍出，改字后要局部重标。
 - 本机有 book-index 克隆（大，先留磁盘）；`pip install opencc-python-reimplemented`（匹配要用）。
 
 ## 一轮的顺序
@@ -21,9 +21,9 @@ description: 第三步 3c 专名的做法：书名、人名、官名、地名匹
    - 别名分档：精确名与硬别名（諡號 廟號 異體 避諱 訛名 常用名）可直接 matched，字和别名等软别名只给 ambiguous；
    - 2 字别称（懋功、子房、襄王）不自动命中；≥3 字才可直接命中；
    - 省称书名要看撰人、前缀，排除泛称；单字省称近处有全名则回指。
-3. **回写**：**只写「唯一候选且非 weak」为 matched**；单字邦名（宋唐梁）与国名／姓混用，不回写；其余不动。entity 文件头 `version` 升 0.1.1（不是 `text_version`，那仍等于当前文本版本），index.json 各册 `entity_version` 同步，否则校验器报不一致。
+3. **回写**：**只写「唯一候选且非 weak」为 matched**；单字邦名（宋唐梁）与国名／姓混用，不回写；其余不动。新册首次落库 `version` 保持 `0.1.0` 放入 `_staging/<章>.entity.json`；已上线老册升 `0.1.1` 并同步 `index.json` 的 `entity_version`，否则校验器报不一致。
 4. **库无清单与建档**：小批量直接在 book-index 建（新铸号车道先合，条目后合：`mintid.py` 的 `LANE_MACHINE` 与 `LANE_KINDS` 都登记，否则 CI 的 id-unique 不放行），大批量交实体库项目，**地名暂不建**。建前对全库同名匹配，防重复建。回挂时 `new_candidate` 改 `matched`，省称并入同步 `end_offset`、`anchor.end`、删被吞 span。
-5. **入库检查**：`local_check.py`（含 strict／`--dev`）全绿；`《》` 对与 work 实体起止一致；`matched` 的 `entity_id` 存在；同 `(type, text)` 不既 matched 又 new_candidate；落库后用 `bump_original.py` 升 patch。
+5. **入库检查**：新册先跑 `guji text entity check <暂存目录> <章>`，交 **3d** `guji text launch prepare --staging …` 随 `char/cord/norm`＋`punct` 一次入 `book-text` 并自动跑 `local_check.py`；已上线老册照旧 `local_check.py`（含 strict／`--dev`）全绿后用 `bump_original.py` 升 patch。均须核 `《》` 对与 work 实体起止一致、`matched` 的 `entity_id` 存在、同 `(type, text)` 不既 matched 又 new_candidate。
 6. **不再按书验收抽样**（用户 12-13 定）。金标集由用户标一次、存 dataset。要分类型报错率时参考殿本 11-13 数字：人名 4.2%、书名 9.0%、地名 9.0%、官名 7.0%、朝代年号 2.9%。
 
 ## 判断表

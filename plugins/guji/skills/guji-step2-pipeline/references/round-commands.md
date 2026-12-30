@@ -61,17 +61,22 @@ guji bench rebaseline         # 按册表交单、写完整 sha 与 manager-min�
 - A/B 两臂各用独立 `GUJI_PRODUCTS_DIR`，各自 `--force --from <被测步>`，核两臂产物 params 确实只差被测键；要含 torch、要真实册配置（云端无中心库册 yaml 时开关前后逐位相同）。
 - 判据至少在三套不同版式的书上量过才谈缺省。
 
-## 五、2e
+## 五、2d 出口判停、导暂存与 3d 出 v0.1（原 2e 迁至 3d）
 
 ```bash
-guji feedback launch prepare <册> -w <工作区> --label <main 包> --gate-only
-guji feedback launch prepare <册> -w <工作区> --label <main 包> --book-text <检出> --title <章题> [--promote "<理由>"]
-guji land <册> --text-id <书ID> [--apply]
-guji live-check
+# 2d 出口：只判停 + 导本地暂存（不写 book-text、不发待审上网）
+guji text launch prepare <册> -w <工作区> --label <2d★main 包> --gate-only
+guji text stage-export <册> -w <工作区> --label <2d★main 包>
+
+# 3a（含只重跑 char_decide 升后 3a ★main）+ 3b 标点 + 3c 专名完成后 → 3d 出 v0.1：
+guji text launch prepare <册> -w <工作区> --label <后3a★main 包> --book-text <检出> --title <章题> \
+    --staging <工作区>/reports/<册>/_staging [--skip-punct-entity] [--promote "<理由>"]
+guji feedback land <册> -w <工作区> --text-id <书ID> [--apply]
+guji feedback live-check <书ID> --vol <册>
 guji pipeline close-check <册> --tier rough --pages <全部页>
 ```
 
-非 vol 编号的册名（如 bxgb）：`出v01.py` 要显式 `--chapter`，`guji land` 要显式 `--text-id`。`decide_gate`（定字出口只检测闸）：粗校档只报数不挡 v0.1，终校档 fail 判未过；补跑先 `guji pipeline status` 确认 `char_decide` 新鲜，再 `--from char_decide`；出过 v0.1 的册先不补。
+非 vol 编号的册名（如 bxgb）：`launch prepare`／`出v01.py` 要显式 `--chapter`，`guji land` 要显式 `--text-id`。`decide_gate`（定字出口只检测闸）：粗校档只报数不挡 v0.1，终校档 fail 判未过；补跑先 `guji pipeline status` 确认 `char_decide` 新鲜，再 `--from char_decide`；3d 出过 v0.1 的册默认不再整册重跑。
 
 ## 六、自动重算
 

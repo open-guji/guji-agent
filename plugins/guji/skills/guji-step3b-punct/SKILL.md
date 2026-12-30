@@ -9,17 +9,17 @@ description: 第三步 3b 标点的做法：出段、模型直标、字流校验
 
 ## 入口检查
 
-- 已出 v0.1、册配置冻结。
+- 新册（2026-12-30 起）：2d 出口判停已过、3a 文意判字完成并已仅重跑 `char_decide` 升后 3a ★main，本地暂存（`guji text stage-export` 产出 `reports/<册>/_staging/`，含 `<章>.char.json` 与 `umap.json`）已刷新，册配置冻结；已上线老册照旧读 `book-text`。
 - **页序正确**：页序乱的册别硬标，先出读序表，按读序拼正文，缺页接缝处硬断句。
 - 本册没有未判完的 3a 疑问格；有就先 3a（无疑问格时标点专名可直接一遍同出）。
 - 字符线之后若有改字：见第 8 步。
 
 ## 一轮的顺序（每册）
 
-1. **出段**：`tools/dianjiao/build_segments_v2.py <册>.char.json 空q.jsonl 空lay.jsonl <工作目录> --vol NN --prefix S`（q、lay 传空文件；约 1500 字／段，加前后各 2 列只读上下文；另存 umap.json）。不要写 `--pages`，缺省就是整册；看末行「出段字数／全册字数」是否相等。大段容易空输出或超时，空输出就拆半重跑。标点与专名可同遍出（一遍同出时每批 9 段左右）。
+1. **出段**：`tools/dianjiao/build_segments_v2.py <暂存或book-text的<册>.char.json> 空q.jsonl 空lay.jsonl <工作目录> --vol NN --prefix S`（q、lay 传空文件；约 1500 字／段，加前后各 2 列只读上下文；本地暂存已自带 `umap.json`）。不要写 `--pages`，缺省就是整册；看末行「出段字数／全册字数」是否相等。大段容易空输出或超时，空输出就拆半重跑。标点与专名可同遍出（一遍同出时每批 9 段左右）。
 2. **模型直标**：子会话按提示词一遍标（模板 `templates/3b3c/prompt_3b_v1.md`，换书改人名地名例）。提示里必写：**不要写生成脚本，直接逐字写出**；不用「·」「~」；不增删改任何汉字；`⟨pN⟩` 页标去掉、跨页句连写。每个子会话做 7–13 段（单段单起子代理贵三倍，别这样做）。**多个子会话共用 /tmp 脚本名会互相覆盖：要求各用独立目录。** 漏段用缺段清单补派，不重派整批。
 3. **字流机检（必做）**：`OUTDIR=<目录> python3 check_out.py <目录> SNN A`，必须 OK（核「汉字未改」；约三成的段有单字偏差：汉书 33%、全唐文 9%）。不过的用 `repair.py` 得 `SNN.A.fixed.json`（去 `·`、多余 `~`、修字流），仍不过重做。
-4. **转 punct 线**：`mk3b.sh NN`（`templates/3b3c/`）调 `to_punct.py` 生成 punct／entity 草稿（要 UMAP.json）；**缺段、缺字、缺页会报错停下、不写书**，按列出的段补派后重跑，别加 `--partial` 绕过。随后补标题符前断行与末尾断行，写 `text_version` 0.1.0，写 index.json 的 `punct_version`／`entity_version`，拷入书仓 book-text。
+4. **转 punct 线**：`mk3b.sh NN`（`templates/3b3c/`）调 `to_punct.py` 生成 `<章>.punct.json`／`<章>.entity.json`（要 `umap.json`）；**缺段、缺字、缺页会报错停下、不写书**，按列出的段补派后重跑，别加 `--partial` 绕过。随后补标题符前断行与末尾断行，写 `version` 0.1.0。新册直接放到 `_staging/<章>.punct.json` 跑 `guji text punct check <暂存目录> <章>`，交 **3d** `guji text launch prepare --staging …` 随 `char/cord/norm` 一次落 `book-text`；已上线老册照旧写 `index.json` 的 `punct_version`／`entity_version` 并拷入 `book-text`。
 5. **小注引文引号**（用户 12-04 定，各书一律）：小注（夹注、双行注）里称引他人的话一律加「」，引中引用用『』；引文以逗号结尾时逗号放引号外，以。？！结尾时标点放引号内。
 6. **入库检查**：`build_texts_index.py` 重建 index（headings 只能这样算）→ `local_check.py`（含 `--dev`／strict／collated）全绿；另自检：
    - [ ] `check_punct_coverage.py`（已并入 local_check）漏标 0 处；「整段没有专名」的提示逐条看过，确是本来没有名字（表、历法、药方）才放过

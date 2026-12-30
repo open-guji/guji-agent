@@ -13,10 +13,16 @@
 
 1. **取格（含反查）**
    ```
-   python templates/near-groups/majority_pipeline.py scan <书id> --vols … --vol-width <3|2> --cv <cv 仓> --out <目录>
+   # 未出 v0.1 新册（3a 在 3d 之前，不打 D1 待审卡，直接读本地产物包）：
+   guji text near-wenyi scan <书id> --vols … --vol-width <3|2> --cv <cv 仓> --out <目录> --from-pack <产物根> -w <工作区>
+   # 已上线老册（读线上待审单）：
+   guji text near-wenyi scan <书id> --vols … --vol-width <3|2> --cv <cv 仓> --out <目录>
    ```
    挑两类：页面带 grp 的异义型；**不带 grp 但库首位与整理本字落在同一异义字对里的格**（前漢書有 418 格）。不挑：切分类、缺字、符号、乱码、异体型。
-2. **出材料**：`… prep --dir <目录> --book-text <book-text 目录> --ws <书id> [--products <产物根>]`（出题失败会停下报错）。每组一个目录，出 A（正序）、B（倒序）、C（乱序）三份盲判材料；book-text 要先稀疏检出含这些册的 `<册>.char.json`。`cells.json` 里 `cell` 写成 `册:页:列:格`。
+2. **出材料**：
+   - 未出 v0.1 新册：`guji text near-wenyi prep --dir <目录> --staging <暂存目录> --pre-launch [--products <产物根>]`（不查 D1 `pending_live`）。
+   - 已上线老册：`guji text near-wenyi prep --dir <目录> --book-text <book-text 目录> --ws <书id> [--products <产物根>]`（或老脚本 `templates/near-groups/majority_pipeline.py`）。
+   每组一个目录，出 A（正序）、B（倒序）、C（乱序）三份盲判材料；`cells.json` 里 `cell` 写成 `册:页:列:格`。
 3. **三路盲判**：三个独立子会话（主线程直接开），**至少用两个不同模型**（同一模型判几遍只算一路，写入时会拒），各只读自己那份 `blind*.txt`、写同目录 `out*.json`（每条 `{idx, char, conf, both, isname, why}`）；不联网、不看图、不看别路输出；每路一次可读多组文件。
 4. **汇总**：`… agg --dir <目录> --models <A路模型>,<B路模型>,<C路模型>` → `majority_in.jsonl`。不用再手工剔行：人名地名、两读都通、含中低把握、三路不同字的格，写入器都不放，只记备注。
 5. **写事件**（缺省干跑，确认后 `--apply`）：

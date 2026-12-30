@@ -87,24 +87,24 @@
 
 10. **核第一步出口**（SKILL.md 第 1 节），发一条汇报（放行率表、每页型叠图、人审用时），不用等回复就铺开进 2a。
 
-## 2a–2e 铺开到 v0.1
+## 2a–2d 铺开与 3a–3d 出 v0.1
 
-文档：`wiki/自动化流程/迭代流程.md`（现行主文）、`wiki/新书启动/新书首次走任务库.md`、`wiki/自动化流程/收轮检查单.md`、`wiki/自动化流程/出v0.1.md`、`doc/2-自动化流程/出v0.1与导入book-text.md`。每一轮（2a）怎么走用 `guji-iterate` skill。
+文档：`wiki/自动化流程/迭代流程.md`（现行主文）、`wiki/新书启动/新书首次走任务库.md`、`wiki/自动化流程/收轮检查单.md`、`wiki/文意与知识/出v0.1.md`、`doc/3-文意与知识/出v0.1与导入book-text.md`。每一轮（2a）怎么走用 `guji-iterate` skill；第三步用 `guji-step3-text`。
 
 - **每批约 10 册**，套用先行册的配置、书级代码、字形库。
-- **前一小步没稳不进后一小步**：2b 切分 → 2c 少见字入库 → 2d 形近字（不用 AI）。**出 v0.1（2e）只要 2b–2d**。靠文意判的字、标点、专名是第三步（3a–3c），在 v0.1 之后。
+- **前一小步没稳不进后一小步**：2b 切分 → 2c 少见字入库 → 2d 形近字（不用 AI）。**2026-12-30 起 2e 出 v0.1 已取消并整体迁至 3d**：2d 出口只做判停闸与本地暂存，不写 `book-text`、不发待审上网；等 3a–3c 全部做完再在 3d 一次落 `book-text` v0.1 并交 4a 发剩余待审上网。
 - **交任务库**：单子前 `guji pipeline job precheck`，核每册实际生效的版本钉；`job submit` 先 `--dry-run`。任务跑完不会通知，要自己查。本机在跑的册不要同时交单。
 - **每轮只统一重跑一次**：修复攒齐、钉版本、交单、取包比对、`seg gate` 和 `seg premain`（`round-check`）过了才标 main；写。
 - **放行字变了的格看原图**；人裁丢失必须解释清楚。
 - **中心库一书一两个会话推**。分线并行时由总览会话统一推库和交重跑。
 
-**2e 出 v0.1**：
+**2d 出口判停 → 3a–3c → 3d 出 v0.1**：
 
-1. 判停三问和收口单：剩余格只有「放行／留人审／算法再处理」三种去向。还有「算法再处理」就不出。收口单自己按判停三问核，数字写进收口单；用户只在 G2 首发卡上一并看，不单独确认。
-2. 判停：`guji feedback launch prepare <册> -w <工作区> --label <main 包> --gate-only`。只取包到沙箱、出清单（`reports/<册>/_v01/`）；还有「算法再处理」时退出码 2。
-3. 导出：去掉 `--gate-only`，加 `--book-text <检出> --title <章题>`。出交接单、导出、直接改这个 book-text 检出（先确认它干净、在 `dev` 上）、跑本地检查。
-   - 它不推东西；但 `--promote "<理由>"` 会把包标 main，要单独同意。
-   - `--force` 越过判停，只在用户定放行时用。
-4. 推 book-text（新书首次走 `dev`，按该仓规矩）；写。
-5. **上网站是另一件事**：按 `prepare` 结尾打印的步骤，`guji land <册> -w <工作区> --text-id <书ID> …` 先看计划，`--apply` 才写；`--apply` 缺省会发站（`--no-publish` 不发）。新书第一次先问用户。
-6. 核：`guji pipeline close-check <册> --tier rough`。上了网站再核页面能打开、书影能翻。
+1. **2d 出口判停**：判停三问与收口单自核，跑 `guji text launch prepare <册> -w <工作区> --label <2d★main> --gate-only`（有「算法再处理」或 2c 新字未清零时退出码 2；不写 `book-text`、不开待审）。
+2. **导出本地暂存**：`guji text stage-export <册> -w <工作区> --label <2d★main>`（落 `reports/<册>/_staging/`）。
+3. **3a 文意判字 → 仅重跑 `char_decide` → 刷暂存**：用 `near-wenyi scan --from-pack` / `prep --staging --pre-launch` 或 `wenyi-batch prep --staging --pre-launch` 完成文意判字并推库；仅重跑 CV 末步 `char_decide`（CPU，切分与 `u` 不动）升后 3a ★main；重跑 `guji text stage-export` 刷新暂存并用 `near-wenyi readback --staging` 核对。
+4. **3b 标点与 3c 专名**：直接在刷新后的 `_staging` 目录产出 `<章>.punct.json` 与 `<章>.entity.json`，过 `guji text punct/entity check`。
+5. **3d 出 v0.1**：`guji text launch prepare <册> -w <工作区> --label <后3a★main> --book-text <检出> --title <章题> --staging <暂存目录>`（默认要求 3b+3c 齐备，确需跳过加 `--skip-punct-entity`）。它复核判停闸、校核标点专名、一次改这个 book-text 检出（先确认干净、在 `dev` 上）并跑本地检查。不推东西；`--promote "<理由>"` 会把包标 main。
+6. 推 book-text（新书首次走 `dev`，按该仓规矩）；写。
+7. **（4a）首发剩余待审上网（G2）**：按 `prepare` 结尾打印的步骤，`guji feedback land <册> -w <工作区> --text-id <书ID> …` 先看计划，`--apply` 才写（只把 3a 判完仍剩的待审格上网并挂 `ai_notes`；缺省发站，`--no-publish` 不发）。新书第一次先问用户。
+8. 核：`guji pipeline close-check <册> --tier rough`、`guji feedback live-check`。上了网站再核页面能打开、书影能翻。

@@ -2,7 +2,9 @@
 """形近字组待审格 → 三路文意多数票 → 放行事件：流水线的取数、出材料、汇总三段（只读现网接口，不写库）。
 
 背景见 knowledge/形近字组/总览.md。判字本身（三路盲判）由三个独立子会话做，写入器是 manager 的
-`python -m guji_manager.feedback.majority`。本脚本管前后：
+`python -m guji_manager.feedback.majority`。
+注（2026-12-30 起，2e 迁至 3d）：未出 v0.1 新册请直接使用 manager 内置命令 `guji text near-wenyi scan --from-pack <产物根>`
+与 `prep --staging <暂存目录> --pre-launch`（不查 D1 待审单）；本脚本保留给已上线老册按现网接口使用：
 
   scan  <书id> --vols 1-120 --vol-width 3 --cv <cv 仓> --out <目录>
         取 Worker /v1/web/pending-doc（要 GUJI_DATA_TOKEN_READ，12-24 起不再打网站 /api/pending），把「该走文意」的格挑出来写 <目录>/cells.json 并打印分类统计。

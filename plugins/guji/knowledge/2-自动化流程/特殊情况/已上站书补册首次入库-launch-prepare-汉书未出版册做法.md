@@ -1,16 +1,18 @@
 ---
-step: 2e
-applies_to: manager ≥0.8.199（e50b4bd7 起 launch prepare 只看书文有没有这一章，旧 landed.json 一律先归档）；cv 0.12.x
-updated: 2026-12-27
-source: 汉书未出版 20 册（06、26、36–53）首次写书文前的本机试做（06 册走通）；GM4、GM2 的回答
+step: 3d
+applies_to: >=0.8.199
+updated: 2026-12-30
+source: 2026-12-30 同步 2e→3d 迁移（guji text launch prepare 默认带 punct/entity、--skip-punct-entity 可跳过、ai_hold 闸对齐）；原 2026-12-27 汉书未出版 20 册试做
 ---
 
 # 书已上站、新册书文还没有：首次入库怎么做（launch prepare）
 
+> **2026-12-30 流程更新**：2e 已取消并整体迁至 **3d**，命令前缀改为 `guji text launch prepare`（不带前缀 `guji launch prepare` 仍等价）。新册默认先做完 3a–3c 并随 `--staging`（或 `--punct` / `--entity`）一次入库 `char`＋`punct`＋`entity`；若本册暂只入字文本（如下文汉书补册场景），须显式加 `--skip-punct-entity`。同时 `blank_unbacked_ai` 已对齐 `暂不落AI批次.tsv`（`ai_hold.held`）。
+
 场景：一本书已有若干册在 book-text 里，另有几册只做了产物包、待审单也上过站，但 book-text 里没有这一册的 `NN.char.json`（汉书未出版的 20 册就是）。要给它们建第一版 char／cord／norm 和 index.json 章条目。
 
 ## 一、用哪条命令
-`guji launch prepare`（原 `tools/开书/出v01.py`），不是 `guji land --text-apply`（后者要求 index.json 里已有该章的 text_version，对新册直接停：「没有 text_version：不导出、不写 book-text」）；也不是 `guji export format`（它只出 lines／pages／proof／zi／norm，不出 char／cord）。
+`guji text launch prepare`（原 `tools/开书/出v01.py`），不是 `guji land --text-apply`（后者要求 index.json 里已有该章的 text_version，对新册直接停：「没有 text_version：不导出、不写 book-text」）；也不是 `guji export format`（它只出 lines／pages／proof／zi／norm，不出 char／cord）。
 
 ```
 GUJI_PRODUCTS_DIR=<沙箱产物根> guji launch -w <工作区> prepare <册> -w <工作区> \

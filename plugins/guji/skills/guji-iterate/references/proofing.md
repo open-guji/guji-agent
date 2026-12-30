@@ -26,7 +26,7 @@
 - **前提**：有新的 ★main 包，且这册已在 book-text。先确认文本版本仍是 0.x。`land` 以当前 ★main 包为准：先标 main 再 land；同包同产物整册会跳过；已裁的格不会因图块指纹变化而重开，人裁、手加格不被机器改动；两边同时写同一本书会撞，和定时收单错开。
 - **做什么**：`guji land <册> -w <工作区> --text-id <书ID>` 出计划 → 看增、改、关多少条，会改哪些字（`--text`），和预期对得上 → `--apply`（需要写文本时加 `--book-text <仓> --text-apply`）。批量用 `guji feedback swap run --books <册段> -w <工作区> --book-text <仓> --text-id <书ID>`，先 `--dry-run`。
 - **核对**：线上接口该章格数等于 open 且未落定的条目数；打开校对页、阅读页看。`guji feedback online-lists -w <工作区> --audit <册段>` 对各册体检（加 `--fix` 会写）。推库没成的补推办法见主文。
-- **停下**：计划和预期对不上；新书首次上站（G2）属第二步 2e，见 [rounds.md](rounds.md)，用户点头后按首发清单逐项过，不在本节做；网站只发 book-text main；一天内反复追新包前先查这批稳没稳（发站 3 小时节流）。
+- **停下**：计划和预期对不上；新书首次上网站（G2）在 3d `guji text launch prepare` 落完 `book-text`（`char+punct+entity`）之后，经用户点头按首发清单逐项过（见 `guji-step3-text`）；网站只发 book-text main；一天内反复追新包前先查这批稳没稳（发站 3 小时节流）。
 - 主文：`wiki/反馈迭代/待审条目上线.md`。
 
 ## 4a　收单落票（旧 4b）

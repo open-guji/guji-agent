@@ -1,9 +1,9 @@
 ---
 name: guji-step2-pipeline
-description: 古籍第二步「自动化流程」（guji pipeline）的分步向导与路由（2b 切分→guji-step2b-cut，2c 入库→guji-step2c-glyphlib，2d 形近字→guji-step2d-near-groups）：2a 跑一轮、2b 切分、2c 少见字入库、2d 形近字、2e 出 v0.1。用户说"第二步""自动化流程""2a／2b／2c／2d／2e""跑一轮""交单""标 main""降人审""切分错""少见字入库""字形库快照""形近字""判停""出 v0.1""收口单""precheck""submit-round""round-check""待审分层"时用。逐轮的具体步骤、命令和停下点用 guji-iterate（rounds）；整本新书从头推进用 guji-new-book；v0.1 之后文意判字用 guji-step3-text，收单落票用 guji-step4-feedback。
+description: 古籍第二步「自动化流程」（guji pipeline）的分步向导与路由（2b 切分→guji-step2b-cut，2c 入库→guji-step2c-glyphlib，2d 形近字→guji-step2d-near-groups）：2a 跑一轮、2b 切分、2c 少见字入库、2d 形近字与出口判停（原 2e 出 v0.1 已迁至 3d）。用户说"第二步""自动化流程""2a／2b／2c／2d""跑一轮""交单""标 main""降人审""切分错""少见字入库""字形库快照""形近字""判停""收口单""precheck""submit-round""round-check""待审分层"时用。逐轮的具体步骤、命令和停下点用 guji-iterate（rounds）；整本新书从头推进用 guji-new-book；2d 过闸后文意判字、标点专名与 3d 出 v0.1 用 guji-step3-text，收单落票用 guji-step4-feedback。
 ---
 
-# 第二步　自动化流程（2a–2e）
+# 第二步　自动化流程（2a–2d）
 
 **这页是可直接照做的手册**：一轮怎么转、待审归哪个小步、什么时候停下问用户、交单前后的检查都在本页；长命令表在 [references/round-commands.md](references/round-commands.md)。依据：[第二步主流程](../../knowledge/2-自动化流程/主流程.md)、[常见坑](../../knowledge/2-自动化流程/特殊情况/常见坑.md)、[第二步实战经验](../../knowledge/2-自动化流程/第二步实战经验.md)；规格以 manager `wiki/自动化流程/迭代流程.md` 为准。命令参数现查 `-h`。
 
@@ -16,12 +16,11 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 | 2a | 跑一轮：收修复、钉版本、交单、收轮检查、标 main、分析派活 | 本页＋`guji-iterate` 的 rounds |
 | 2b | 切分（含对位、页钉位） | [guji-step2b-cut](../guji-step2b-cut/SKILL.md) |
 | 2c | 少见字入库、字形库快照 | [guji-step2c-glyphlib](../guji-step2c-glyphlib/SKILL.md) |
-| 2d | 形近字（**不用 AI**） | [guji-step2d-near-groups](../guji-step2d-near-groups/SKILL.md) |
-| 2e | 判停、出 v0.1、book-text 到 main、待审单上线 | 本页第四节 |
+| 2d | 形近字（**不用 AI**）＋出口判停闸（`--gate-only`）与导本地暂存（原 2e 迁至 3d） | [guji-step2d-near-groups](../guji-step2d-near-groups/SKILL.md) ＋本页第四节 |
 
 - **前一小步没稳不做后一小步**（切分一动，格号、刻例、人裁锚都要迁）。后面发现前面的问题（2d 看到半字、列错位）：登记并回到那一小步，随下一轮统一重跑，不在后面补字掩盖；切分修复攒批，一轮最多一次。
-- 靠文意才能定的字、标点、专名归第三步（3a–3c）。混用字组（己已巳、日曰、千干、戍戌）只按文意，2d 不判。
-- 2e 判停只要 2b–2d 过，不等第三步；但 **v0.1、book-text main、待审单上线三样都彻底完成，才算第二步结束**（用户 12-12 定；首次上线算第二步，不算 4a）。1f（先行册出口）和 2e 各有各的目标，互不替代。
+- 靠文意才能定的字、标点、专名与 **3d 出 v0.1** 全部归第三步（3a–3d，见 [guji-step3-text](../guji-step3-text/SKILL.md)）。混用字组（己已巳、日曰、千干、戍戌）只按文意，2d 不判。
+- **第二步在 2d 出口判停即结束（2026-12-30 定）**：不落 `book-text`、不发待审上网；过 `--gate-only` 并跑 `guji text stage-export` 导出本地暂存后，交第三步做 3a–3c 与 3d 出 v0.1。1f（先行册出口）和 2d 出口判停各有各的目标，互不替代。
 - cv 的步名（layout、cut、read、decide）与小步号互不影响，说 cv 的步写 cv 步名。
 
 ## 入口检查（开轮前）
@@ -80,14 +79,11 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 
 用法页：[待审统计与benchmark用法](../../knowledge/2-自动化流程/待审统计与benchmark用法.md)。
 
-## 四、2e 判停、出 v0.1、book-text 到 main、待审单上线
+## 四、2d 出口判停与导暂存（原 2e 出 v0.1 已迁至 3d）
 
-1. 判停三问与**收口单自核**：剩余每类只能是「放行／留人审／算法再处理」，还有「算法再处理」就不出 v0.1。数字随 G2 卡给用户看。
-2. `guji feedback launch prepare <册> -w <工作区> --label <main 包> --gate-only` 判停（退出码 2＝还有算法再处理；`lib_missing/all_zero` 非 0 也挡）；`--allow-first-entry`、`--force` 越过要写明依据并报一行。
-3. 去掉 `--gate-only`，加 `--book-text <检出> --title <章题>`：导出、改 book-text 检出（先确认干净、在 `dev`）、跑本地检查；推 book-text dev。
-4. book-text 从 dev 到 main（固定 Action 或指定会话做），读回 main 上有该册。
-5. **新书第一次上网站＝G2，用户点头后**待审单上线：`guji land … --apply`；首发册标 main 不会自动 land；说「已上站」前跑 `guji live-check` 三项全过。
-6. `guji pipeline close-check <册> --tier rough --pages <全部页>`。
+1. 判停三问与**收口单自核**：剩余每类只能是「放行／留人审／算法再处理」，还有「算法再处理」（含切分残留或 2c 首次入库 `all_zero`）就不进第三步。
+2. `guji text launch prepare <册> -w <工作区> --label <2d★main 包> --gate-only` 判停（退出码 2＝还有算法再处理或首次入库格；**不写 `book-text`、不发待审上网**）；`--allow-first-entry`、`--force` 越过要写明依据并报一行。
+3. `guji text stage-export <册> -w <工作区> --label <2d★main 包>` 导出本地暂存（`reports/<册>/_staging/`），交给第三步（[guji-step3-text](../guji-step3-text/SKILL.md)）做 3a 文意判字（含仅重跑 `char_decide` 升后 3a ★main）、3b 标点、3c 专名与 **3d 出 v0.1**。
 
 命令名与分段随版本变，以 `guji <步> commands`／`-h` 为准，查不到的段按人工步骤做并说明。
 

@@ -1,13 +1,13 @@
 ---
 name: guji-new-book
-description: 开源古籍开一本新书：从 book ID 和原图、整理本，经第一步 1a–1f 到先行册跑通（第一步出口），再到第二步铺开、整本出 v0.1（2e）。用户说"开新书"、"开一本新书怎么走"、"新书启动"、"这本书接进来"、"先行册"、"冷启动"、"借库首跑"、"第一轮快审"，或接手一本跑到一半、还没出 v0.1 的书，要看整体走到哪一小步时用。单轮降人审（2a 交单前检查、交单、比对、标 main、判停出 v0.1）以及已进 book-text 的册（4a–4f 收单、换包、冲 1.0、读者报错），用 guji-iterate；只做某一步用 guji-step1-start 等分步 skill。
+description: 开源古籍开一本新书：从 book ID 和原图、整理本，经第一步 1a–1f 到先行册跑通（第一步出口），再到第二步 2a–2d 铺开过出口判停，交第三步 3a–3d 判字标点专名并出 v0.1。用户说"开新书"、"开一本新书怎么走"、"新书启动"、"这本书接进来"、"先行册"、"冷启动"、"借库首跑"、"第一轮快审"，或接手一本跑到一半、还没出 v0.1 的书，要看整体走到哪一小步时用。单轮降人审（2a–2d）以及已进 book-text 的册（4a–4f 收单、换包、冲 1.0、读者报错），用 guji-iterate；3a–3d 文意判字、标点专名与出 v0.1 用 guji-step3-text；只做某一步用 guji-step1-start 等分步 skill。
 ---
 
 # 开一本新书
 
 本 skill 讲顺序、判断和停下来问人的点。命令参数、字段和验收细则会随版本变，用到时去查（见[怎么查](#怎么查)），不凭记忆写。
 
-小步号（1a–1f、2a–2e …）与 manager 一致，总表见 `guji-overview`；cv 管线步名（layout、cut、read、decide）与小步号互不影响。本 skill 里的 `doc/`、`wiki/` 路径按 manager 小步号版（PR 1371）核对过；所装正式版若路径对不上，用 `guji_doc_search` 按关键词找，并告诉用户。资料基于 guji-manager 最新正式版（插件不再锁版本），以查到的文档为准。查到的文档带“来源”一行，应是当时最新正式版和它的 tag；显示 `@dev` 等别的版本时告诉用户（插件多半是旧版），两边不一致的内容不当现有功能。
+小步号（1a–1f、2a–2d、3a–3d …）与 manager 一致，总表见 `guji-overview`；cv 管线步名（layout、cut、read、decide）与小步号互不影响。本 skill 里的 `doc/`、`wiki/` 路径按 manager 小步号版（PR 1371）核对过；所装正式版若路径对不上，用 `guji_doc_search` 按关键词找，并告诉用户。资料基于 guji-manager 最新正式版（插件不再锁版本），以查到的文档为准。查到的文档带“来源”一行，应是当时最新正式版和它的 tag；显示 `@dev` 等别的版本时告诉用户（插件多半是旧版），两边不一致的内容不当现有功能。
 
 ## 1. 先弄清书走到哪了
 
@@ -27,7 +27,8 @@ description: 开源古籍开一本新书：从 book ID 和原图、整理本，�
 | 1d 整理本与页钉位 | 逐列整理本、格位表、页钉位 | 页钉位一一对应；`corpus verify` 干净 | [stages](references/stages.md#1d-整理本与页钉位) |
 | 1e 版式与参数 | 量版式、页型、套书、册配置、开书体检 | `pagekinds` 无漏；用户定了目标人审率 | [stages](references/stages.md#1e-版式与参数) |
 | 1f 先行册试跑与冷启动 | 借库首跑、四种快审页快审、入库、重跑 | **第一步出口**（见下） | [stages](references/stages.md#1f-先行册试跑与冷启动) |
-| 2a–2e 铺开到 v0.1 | 其余册分批首跑；2b 切分、2c 少见字、2d 形近字；2e 判停出 v0.1 | 收口单没有「算法再处理」，book-text 文本线 0.1.0 | [stages](references/stages.md#2a2e-铺开到-v01) |
+| 2a–2d 铺开到出口判停 | 其余册分批首跑；2b 切分、2c 少见字、2d 形近字；2d 出口判停并导本地暂存（原 2e 迁至 3d） | 收口单无「算法再处理」、`--gate-only` 通过、`stage-export` 就绪 | [stages](references/stages.md#2a2d-铺开与-3a3d-出-v01) |
+| 3a–3d 判字标点专名与出 v0.1 | 在本地暂存上做 3a 文意判字（+ 只重跑 `char_decide`）、3b 标点、3c 专名；3d 一次落 book-text v0.1 并交 4a 发剩余待审 | book-text 0.1.0（含 `punct`＋`entity`，除非显式 `--skip-punct-entity`），剩余待审上网（G2） | 同上＋`guji-step3-text` |
 
 **第一步出口**（1f 末尾，Claude 自判，不达标回对应小步）：
 

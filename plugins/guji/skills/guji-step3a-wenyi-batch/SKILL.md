@@ -16,19 +16,26 @@ description: 一小批待审格按文意判字（天夭、未末、日曰、己�
 
 ## 一轮的顺序（12-14 起一条命令走完）
 
-1. **清单**：`pending-stats` 的 `cells.tsv` 按 `wenyi` 列筛字组；逐格 `guji uid show <册> --cell <格> --json` 取 u；写 `cells.json`：`[{"vol","cell","u","machine","ref"}]`。**`vol` 写成不带前导零的字符串**（`"32"`，不是 32 也不是 `"032"`）。
+1. **清单**：未出 v0.1 新册（2026-12-30 起）直接 `guji text near-wenyi scan --from-pack <产物根> -w <工作区> …` 产出 `cells.json`（不打 D1 待审单）；已上线老册照旧按 `pending-stats` 的 `cells.tsv` 筛字组、逐格 `guji uid show <册> --cell <格> --json` 取 u，写 `cells.json`：`[{"vol","cell","u","machine","ref"}]`。**`vol` 写成不带前导零的字符串**（`"32"`，不是 32 也不是 `"032"`）。
 2. **取数前先 pull**：`guji db pull --vol <涉及册，不带前导零>`（拉册配置、身份账、notes；不要拉整个 feedback/events）。**写事件之后再 pull 会丢未推事件**，写完先 sync。
-3. **book-text 上下文**：只稀疏检出需要的册（整仓 11G）：`git clone --depth 1 --filter=blob:none --sparse …` 后 `git sparse-checkout set --no-cone 'Book/v/k/0/<书id>/default/*.char.json'`。不同书路径不同（汉书是 `Book/s/z/v/988g89tszv/default`，要 `fetch origin dev` 后再 set）。u 在册内唯一，**按页→列→cells 读序拼字流，按 u 定位，别按位置排序**。
+3. **上下文来源**：
+   - **未出 v0.1 新册**：直接用 `guji text stage-export <册> -w <工作区> --label <2d★main>` 导出的本地暂存目录（`reports/<册>/_staging/`），无需先落 `book-text`。
+   - **已上线老册**：只稀疏检出需要的册（整仓 11G）：`git clone --depth 1 --filter=blob:none --sparse …` 后 `git sparse-checkout set --no-cone 'Book/v/k/0/<书id>/default/*.char.json'`。u 在册内唯一，**按页→列→cells 读序拼字流，按 u 定位，别按位置排序**。
 4. **出盲判材料**：
    ```
-   guji text wenyi-batch prep <目录> --cells cells.json --book-text <book-text>/Book/v/k/0/<书id>/default --cand <字组，如 己已巳>   # 也可不给，cells.json 带 machine／ref 时按 cv wenyi.json 自动取组；候选外的字 gate 不放
+   # 未出 v0.1 新册（离线暂存，不查 D1 pending_live）：
+   guji text wenyi-batch prep <目录> --cells cells.json --staging <工作区>/reports/<册>/_staging --pre-launch [--products <产物根>] [--cand <字组>]
+   # 已上线老册：
+   guji text wenyi-batch prep <目录> --cells cells.json --book-text <book-text>/Book/v/k/0/<书id>/default --ws <书id> [--cand <字组>]
    ```
    出 `blindA.txt`／`blindB.txt`（B 路打乱序，别用倒序：倒序时子代理会把理由对错编号，天夭实测 7 格串位）。每格前后各 25 字、待判格遮成「？」，不给机器首选、整理本字。
 5. **两路盲判**：两个 general-purpose 子会话（主线程直接开，子会话不能再开子会话），各只读自己一个文件、写 `outA.json`／`outB.json`；不联网、不看图、不看对方输出。每条 `{idx, char, conf, both, isname, why}`。
 6. **过闸**：`guji text wenyi-batch gate <目录>`（候选随格，不再传 --cand） → `gate.json`。**只过很少是正常的**（己已巳 117 格只过 6 格：两路常「把握不高」或「两读皆通」）。核对 why 与上下文，串位的格重跑。
 7. **演练再落**：`guji text wenyi-batch finish <目录> --batch <批> --subclass <书级子类，全唐文用 A> --model <名> --fetch`，看输出无误再加 `--apply`。它写 ctx_ruling（`--wenyi-2lu`）、放行格的 confirm（落 `decisions/pending`）、**全部格**的 `ai_notes`。
 8. **推库**：`GUJI_DATA_TOKEN=$GUJI_DATA_TOKEN_PROD guji db sync --dry-run --only <finish 末尾打印的文件>`，看 local_changes 有数、remote_changes 空，再去掉 `--dry-run`。**不带 `--only` 的整库 sync 会被权限拦**。需要 manager 含 d1dce16（空 ws 修复；旧版报「决定接口 400 ws 无效」，升版后重跑 `db sync --only …` 即可）。
-9. **读回**：重取 `/api/pending?book=<书id>&vol=<册>`，放行格不在 `cells`、`live.ai` 增加；再跑 `guji text rulings-hits`；复读抽查几格上下文；结果写进书仓 `经验/`。
+9. **重放与读回**：
+   - **未出 v0.1 新册**：**仅重跑 CV 末步 `char_decide`**（CPU，不动切分、`u` 不变）升后 3a ★main → 重跑 `guji text stage-export` 刷新本地暂存 → `guji text near-wenyi readback --staging <暂存>` 与 `guji text rulings-hits` 确认放行字全落地，再交 3b／3c／3d。
+   - **已上线老册**：重取 `/api/pending?book=<书id>&vol=<册>`，放行格不在 `cells`、`live.ai` 增加；再跑 `guji text rulings-hits`；复读抽查几格上下文；结果写进书仓 `经验/`。
 10. **报一行**：批名、放行数、留审数及原因、怎么撤。**不挂卡、不等批准**（12-09 定）。
 
 ## 判断表
