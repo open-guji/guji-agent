@@ -44,7 +44,7 @@ reference: {source: "", line_is_column: true, file: ""}
 glyph_borrow: []
 approvals:            # {what, by, on, scope: standing | once}
   []
-steps: {}             # 按册、按小步号记：1c／1d／1e／1f／2a–2e
+steps: {}             # 按册、按小步号记：1c／1d／1e／1f／2a–2d／3a–3d
 gates: {step1_exit: pending, v0.1: pending}   # 旧文件里的键 A 等同 step1_exit，读到时照此理解
 jobs: []              # {id, vol, kind, submitted_at}
 review_queue: []      # {id, kind, blocking, size, est_minutes, link, status}

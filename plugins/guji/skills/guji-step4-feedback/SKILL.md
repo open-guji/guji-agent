@@ -1,6 +1,6 @@
 ---
 name: guji-step4-feedback
-description: 古籍第四步「反馈迭代」（guji feedback）的路由页：4a 待审压缩→guji-step4a-compress，4b 待审归零→guji-step4b-clear，4c 字形库自检→guji-step4c-glyph-audit，4d 参校本对照→guji-step4d-ref-compare，4e 1.0 之后反馈→guji-step4e-after-1，4f 升 1.0（暂停）→guji-step4f-release。用户说"第四步""4a／4b／4c／4d／4e／4f""待审""读者投票""收单""落票""更新 book-text""换包""升 1.0""冻结""意见池"时先读本页选小步。出 v0.1 之前的轮次用 guji-step2-pipeline；靠文意判字用 guji-step3a-judge。
+description: 古籍第四步「反馈迭代」（guji feedback）的路由页：4a 待审压缩→guji-step4a-compress，4b 待审归零→guji-step4b-clear，4c 字形库自检→guji-step4c-glyph-audit，4d 参校本对照→guji-step4d-ref-compare，4e 1.0 之后反馈→guji-step4e-after-1，4f 升 1.0（暂停）→guji-step4f-release。用户说"第四步""4a／4b／4c／4d／4e／4f""待审""读者投票""收单""落票""更新 book-text""换包""升 1.0""冻结""意见池"时先读本页选小步。2a–2d 降人审轮次用 guji-step2-pipeline；3a 文意判字、3b/3c 标点专名与 3d 出 v0.1 落 book-text 用 guji-step3-text。
 ---
 
 # 第四步　反馈迭代（4a–4f）
