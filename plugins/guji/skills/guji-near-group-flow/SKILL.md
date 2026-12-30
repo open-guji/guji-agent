@@ -62,9 +62,9 @@ description: 添加、优化形近字组的统一流程，所有书都照它走�
 2. `rows.py`：每组按整理本字分行，按数量用 KMeans 拆成 1 到 4 行，每行挑最可疑的 10 张；`--all` 把格全部摆出（新字对），`--revisit <上一页> --groups …` 把上一页没展示的格全部摆出、预选用户上次定的写法（补看）。
 3. `cands.py` 给每行配候选：本组字、登记表 `families`、同族写法，字形加码位，按像不像排，不列兼容汉字；异义对、新字对就是两个字本身。（非文渊阁书同样传 `--model`。）
 4. `mkpage.py --title …` 生成 HTML 和 `行到格对照.tsv`。字体用全字庫正宋體子集（`--sung` 指 `/usr/share/fonts/truetype/cns11643`，Ubuntu 可 `sudo apt-get install -y fonts-cns11643-sung`），缺字退回 Jigmo（用户不要日式字形）。**用 `review_host.py` 发布到 Open-Guji R2 时必须加 `--inline-images`**（否则 `s/*.jpg` 无法加载）。
-5. 发布页面：
-   - **Claude Artifacts**：artifacts 发布，并 `declare_capabilities` 声明页面库，owner 读写。集合：`group`（id 是组号，`done`、`rows` 快照）与 `r`（id 如 `p6_0_1`，`to` 是写法或「混着」，`x` 是点出不对的第几张，从 0 起；**只有改过的行才有文档**）。
-   - **Open-Guji 原生 R2（`scripts/review_host.py`）**：`review_host.py publish page_<页>/index.html --slug <slug> --coll <coll>`（单文件上传，自动注入 DB 垫片并做真库写/读/删自测）。
+5. 发布页面（**硬性规则：严禁把本地独立 HTML（`localStorage` + 手动导出 JSON）直接交给用户标注**——没有后台自动存档，沙盒预览还会静默拦截下载，极易丢失标注）：
+   - **默认 / 首选：Open-Guji 原生 R2（`data.open-guji.com`，`scripts/review_host.py`）**：`review_host.py publish page_<页>/index.html --slug <slug> --coll <coll>`（单文件上传，`mkpage.py` 必须加 `--inline-images`；自动注入 DB 垫片并做真库写/读/删自测，**看到 `SELF_TEST_OK` 后才能把链接发给用户**）。
+   - **备用：Claude Artifacts**：仅在带 DB 能力时使用，`declare_capabilities` 声明页面库，owner 读写。集合：`group`（id 是组号，`done`、`rows` 快照）与 `r`（id 如 `p6_0_1`，`to` 是写法或「混着」，`x` 是点出不对的第几张，从 0 起；**只有改过的行才有文档**）。
 
 **读回**（用户说点完以后）：
 
