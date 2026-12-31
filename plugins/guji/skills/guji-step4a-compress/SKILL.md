@@ -99,6 +99,12 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 - [ ] 每个原因码有落点：已修／已按对应小步做完／确定留人（异体对、无第二证人的 ref_ocr_diff、人名地名等）
 - [ ] 现网 `cells` 与中心库对账一致，报数含三栏
 - [ ] 形近字桶已反查不带组的格，放行批已抽样无错
+- [ ] **交用户上站审阅前加做 5 项前置体检**（详[康熙 04/05 框检切分与 GM4a 前置体检](../../knowledge/4-反馈迭代/康熙04-05框检切分与GM4a前置体检-2026-12-30.md)）：
+  - 框检与抹框优先整框 `exact_poly_erase: true, end_fallback: false`＋`_snap_frame_y`（`#3083`），关 `split_inner`／`recall_x_tol:24`；逐格 `frame_strip` 禁兜底（金标 25% 伤笔画 vs 0%）
+  - `ring_read` 与 `circle_recall` 分开判：**未经该册看图抽检不得开 `circle_recall`**（康熙 04 册 21/21 误伤 `亻`；05 册 `ring=None` 15+ 误伤 `刂/力/卩` 且劈坏 `剶`）
+  - 跑 `seg_detect.py` 全册扫查，**复核时并排看「原页框＋实际 `char_patch`」**（`FOR/Fend/Lh/Lv` 读原列图，会误报已擦净的框杠，但能抓出吃下字、宽夹注与残角）
+  - 查 `char_decide/_revgate_dropped.json`（防静默丢人裁，如 04 册 42 条）与 `pending_reason=None`（如 05 册 553 格 `seg_defect` 未打码）
+  - 核 GM3a–3c 完整度：`book-text` 是否齐 `char/punct/entity` 且版本跟上 `char.json`，形近 `variant_pair` 是否已反查 `v2.json` 并补标 `variants.pairkind.tsv`（05 册 258 格缺标，19/20 头部对已在 `v2.json`）
 - [ ] 剩余全是要人点的格 → 交 [4b](../guji-step4b-clear/SKILL.md)
 
 ## 要问用户
@@ -116,6 +122,9 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 - **报数必须回读线上 `/api/pending-index` + `/api/pending`**：别只拿 `pending_live - text_decision` 估算；Worker `pendinglive.ts` 对 `recheck=1` 硬规则 `e.level <> 'ai'`、对 `a/b` 夹注硬规则 `jiazhuHoldSql` 会拦住 AI 级隐藏（全唐文实测差 647 格；不擅自伪造 `level='human'`，须用户明确授权后升级并挂 `supplement_of`）。
 - **切分卡先查 `u` 跳号与原列上下文**：如 `u` 前后连续中硬插大号 `u` 且 `cands` 全横画＝重切幽灵格（应删格）；`recheck` 只是布尔状态位，会覆盖 90% 的真实 `pending_reason`，须回溯原原因重分桶。
 - **抓到 1 处真错字立刻全卷同类回扫**（含不在待审单里的格），先合入 `book-text` `dev` 再现拉实字写 `confirm`（守 `GUJI-886` `ai_check`）；子格 `a/b` 的 `extra._ev.target.slot` 必传 `null`。
+- **切/框检回归别只信指标，必看真实 `char_patch` 像素**：`seg_detect` 对原列图算 `FOR/Fend`，会误报已擦净的框杠；反过来 `circle_recall` 在无看图校验时会劈穿笔画（如 `05:107:3:21 剶`）。
+- **集中爆发的 `garble_gate` 先查参校占位符**：康熙 05 册 `265/269` 全是 `𠀤` 命中 `shadow_veto`（`cov=0.991–0.996`），系 Kanripo 补字码而非真乱码。
+- **工具环境坑**：`guji-data` `changes` 分表（`ch_*`）需 `guji-manager >= 0.8.221`＋`#2565`；受限网络装不了 `onnxruntime` 时，开了 `glyph_ocr` 的册会拒跑 `guji pipeline`（exit 2）；改了 `variants.pairkind.tsv`／`never_group.json` 等文件后及时 `guji corpus build` 消除指纹漂移。
 
 ## 脚本与入口
 
@@ -129,4 +138,4 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 
 ## 经验页
 
-[4a 分析与依据](../../knowledge/4-反馈迭代/4a-分析与操作流程.md)、[原因码](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)、[形近字组总览](../../knowledge/形近字组/总览.md)、[压待审通用做法](../../knowledge/4-反馈迭代/v0.1后压待审通用做法.md)、[常见坑](../../knowledge/4-反馈迭代/特殊情况/常见坑.md)、[写事件与落票的坑](../../knowledge/4-反馈迭代/特殊情况/写事件与落票的坑.md)、[落字四步](../../knowledge/4-反馈迭代/落字到book-text四步与F0-L0成因码.md)、[全唐文 061–120 压审总结与前置根治](../../knowledge/4-反馈迭代/4a-全唐文压审总结与前置根治-2026-12-28.md)（W0–W6 七波法、脚本台账、6 条坑、形近字/文意/Pipeline 前置矩阵）。
+[4a 分析与依据](../../knowledge/4-反馈迭代/4a-分析与操作流程.md)、[原因码](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)、[形近字组总览](../../knowledge/形近字组/总览.md)、[压待审通用做法](../../knowledge/4-反馈迭代/v0.1后压待审通用做法.md)、[常见坑](../../knowledge/4-反馈迭代/特殊情况/常见坑.md)、[写事件与落票的坑](../../knowledge/4-反馈迭代/特殊情况/写事件与落票的坑.md)、[落字四步](../../knowledge/4-反馈迭代/落字到book-text四步与F0-L0成因码.md)、[全唐文 061–120 压审总结与前置根治](../../knowledge/4-反馈迭代/4a-全唐文压审总结与前置根治-2026-12-28.md)（W0–W6 七波法、脚本台账、6 条坑、形近字/文意/Pipeline 前置矩阵）、[康熙 04/05 框检切分与 GM4a 前置体检](../../knowledge/4-反馈迭代/康熙04-05框检切分与GM4a前置体检-2026-12-30.md)（整框抹除 vs 逐格切框、`circle_recall`/`ring_read` 分离、`seg_detect` 局限、`_revgate_dropped`、`variant_pair` 缺标反查与 GM3a–3c 核对）。
