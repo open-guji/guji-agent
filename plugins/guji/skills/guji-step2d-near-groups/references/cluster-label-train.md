@@ -41,7 +41,7 @@
 **网站入口：按簇批量判（定稿 ai-team `domain/GM/GM2/family-votes定稿-2026-12-06.md`，GM2 实现，排在寇𡨥试跑后；以定稿为准）**
 - `guji family cluster` 出 `clusters.json`：顶层 `cluster_id`（同 `family_state.json`）、`book`、`family`、`clusters:[{key,label,options,n,cells:[{book,key,u,img}]}]`；`cells` 只放页上展示的格（每簇 ≤48），其余格不写事件；没有 `u` 的格不上页。
 - 网站票 `kind=cluster_vote`，键 `cl:<书>:<族>:<cluster_id>:<簇>:<voter>`，`payload={choice, excluded:["册#u",…]}`；`choice` 须是该簇 `options` 之一；`cluster_id` 对不上＝旧簇票作废（exit 3）。
-- 落事件：`guji family votes <书> <族> --from-inbox [--dry-run]`（校验→dry-run→写→读回）。只认会员票和用户本人号；事件 `level=human`、`channel=web_vote`、`by` 写原 voter、`source=web_cluster_vote`，批名 `H-web-<书>-<族>-<日期>`，`why` 记 cluster_id、簇名、voter。同一 voter 取最后一票；已落库后改票不自动撤事件，只列「需人裁作废」清单。读 web_inbox 复用 GM4 的 `--from-inbox` 读函数。
+- 落事件（**命令还没实现**，`guji family` 现在只有 cluster｜name-page｜train｜register；下面是定稿口径）：`guji family votes <书> <族> --from-inbox [--dry-run]`（校验→dry-run→写→读回）。只认会员票和用户本人号；事件 `level=human`、`channel=web_vote`、`by` 写原 voter、`source=web_cluster_vote`，批名 `H-web-<书>-<族>-<日期>`，`why` 记 cluster_id、簇名、voter。同一 voter 取最后一票；已落库后改票不自动撤事件，只列「需人裁作废」清单。读 web_inbox 复用 GM4 的 `--from-inbox` 读函数。
 - 上线后聚类定名优先走网站；artifact 页只作过渡。
 
 **页要小（用户 12-07 反馈，史記 陰隂／關闗 试跑）**：不要一次几十上百簇、每簇全展示。点前几页即训练；其余未标格重聚成**每组约 8 个大簇、每簇只展 12 格（8 近类心＋4 离群）**，整簇按所见定名。第 1 轮预选＝产物现判，点页OK只会确认多数字，**少数字簇（史記 陰、關）要第 2 轮不预选、页头写现判分布**才找得到。目标是「每个字几十个不同册、不同字形的样本」，不追求全量。

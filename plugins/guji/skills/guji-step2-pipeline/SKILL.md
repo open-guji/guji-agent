@@ -82,10 +82,31 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 ## 四、2d 出口判停与导暂存（原 2e 出 v0.1 已迁至 3d）
 
 1. 判停三问与**收口单自核**：剩余每类只能是「放行／留人审／算法再处理」，还有「算法再处理」（含切分残留或 2c 首次入库 `all_zero`）就不进第三步。
-2. `guji text launch prepare <册> -w <工作区> --label <2d★main 包> --gate-only` 判停（退出码 2＝还有算法再处理或首次入库格；**不写 `book-text`、不发待审上网**）；`--allow-first-entry`、`--force` 越过要写明依据并报一行。
+2. `guji text launch prepare <册> -w <工作区> --label <2d★main 包> --gate-only` 判停（退出码 2＝有一项没过；**不写 `book-text`、不发待审上网**）。查四项：算法再处理、首次入库、本册切分硬闸证据通过且量的就是这个包、生效配置挂了按对分类器（后两项 manager 0.8.226 起）。越过分别用 `--force`、`--allow-first-entry`、`--allow-no-hardgate 理由`、`--allow-no-pair 理由`，写明依据并报一行。
 3. `guji text stage-export <册> -w <工作区> --label <2d★main 包>` 导出本地暂存（`reports/<册>/_staging/`），交给第三步（[guji-step3-text](../guji-step3-text/SKILL.md)）做 3a 文意判字（含仅重跑 `char_decide` 升后 3a ★main）、3b 标点、3c 专名与 **3d 出 v0.1**。
 
 命令名与分段随版本变，以 `guji <步> commands`／`-h` 为准，查不到的段按人工步骤做并说明。
+
+## 五、每步验收（按数据判，不凭感觉）
+
+每批过 2d 出口前后各跑一次（只读，一部书一次）：
+
+```
+python3 <插件目录>/scripts/step2_accept.py <书 ws> -w <工作区> --near-steps <guji-scada>/guji_scada/near_steps.json [--vols 01 02] [--json 结果.json]
+```
+
+退出码 0＝三步都过，1＝有步不过，2＝读不到数据（缺＝未证明，不算过）。要装 guji-manager，令牌 `GUJI_DATA_TOKEN_READ`。
+
+| 步 | 过的标准 | 数从哪来 | 不过先做什么 |
+|---|---|---|---|
+| 2b 切分 | 每册有切分硬闸证据、复核通过、量的就是现行 ★main 包 | 工作区 `seg-hardgate/`、中心库 ★main | 按 2b skill 第 5 节补量并重记；换了包就要重记 |
+| 2c 少见字 | 本书库 0 例的新字（`all_zero`）待审 0 格 | 中心库待审；没上站的看 2d 出口闸计数 | 出按字归并快审页（2c skill） |
+| 2d 设置 | book_prompt、l2 jys、pair_clf、stages.pair 齐 | 中心库配置（`near_groups_readiness.py`） | 按 2d skill 通用缺省补 |
+| 2d 放得准 | 自动放行 ≥99.9%、按图分类 ≥99%、AI ≥99%（已核 ≥30 格才评），没有「放行有错」的组 | guji-scada 形近字快照（每周算一次） | 按 guji-near-group-flow 处理该组；看看板按模型的建议门槛 |
+
+- 放行率不是验收项：图判弃权的格交 3a，不算错；放行率低只说明 2d 帮上的忙少。
+- 快照没收进这批时，准确率那行会「不过」（没有数据）。出口当下以判停闸为准，快照更新后补跑复核，结果记进经验／台账。
+- 报数时带快照日期和包标签。
 
 ## 什么要问用户
 
