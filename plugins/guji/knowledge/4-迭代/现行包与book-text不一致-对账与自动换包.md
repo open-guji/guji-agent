@@ -1,4 +1,8 @@
 ---
+step: 4a
+applies_to: all
+updated: 2026-12-31
+source: 原页未写出处，2026-12-31 补文首字段
 name: 现行包与book-text不一致-对账与自动换包
 description: ★main 包没落进 book-text（框停在旧包）的成因、swap main-audit 用法、标 main 后自动换包、land-web 旧包单票不落
 ---

@@ -1,11 +1,11 @@
 ---
 name: guji-step3a-judge
-description: 第三步 3a 文意判字的做法：两路独立判、统一四步放行（硬拦项→置信度→其他证据→记录）、混用字组、写 confirm 与 ai_notes、rulings-hits 读回、放行后盲抽查。用户说"文意判字""3a""AI 判字""放行""高置信""混用字组""己已巳""日曰""千干""戍戌""写裁定""ctx-ruling""rulings-hits""release_gate""这批格按文意判""放行口径""硬拦项""ref_gap""diff_hold""多数票"时用。标点用 guji-step3b-punct，专名用 guji-step3c-entity；一小批格书线自己判用 guji-step3a-wenyi-batch。
+description: 第三步 3a 文意判字的做法：两路独立判、统一四步放行（硬拦项→置信度→其他证据→记录）、混用字组、写 confirm 与 ai_notes、rulings-hits 读回、放行后盲抽查。用户说"文意判字""3a""AI 判字""放行""高置信""混用字组""己已巳""日曰""千干""戍戌""写裁定""ctx-ruling""rulings-hits""release_gate""这批格按文意判""放行口径""硬拦项""ref_gap""diff_hold""多数票"时用。标点用 guji-step3b-punct，专名用 guji-step3c-entity；一小批格书线自己判看本页 references/wenyi-batch.md。
 ---
 
 # 3a 文意判字
 
-**这页是可直接照做的手册**：顺序、判断表、阈值、停下来问的条件都在本页；证据种类全表与 ref_gap 例外细节在 [references/release-evidence.md](references/release-evidence.md)；一批格的完整命令在 [guji-step3a-wenyi-batch](../guji-step3a-wenyi-batch/SKILL.md)，形近字三路盲判命令在[4a 的 near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md)。依据与数据在 [3a 放行规则](../../knowledge/3-文意与知识/3a放行规则-各档定义.md)（唯一口径说明，冲突以它为准）、[一页纸](../../knowledge/3-文意与知识/3a当前口径一页纸.md)、[第三步主流程](../../knowledge/3-文意与知识/主流程.md)。命令参数现查（`guji text -h`）。
+**这页是可直接照做的手册**：顺序、判断表、阈值、停下来问的条件都在本页；证据种类全表与 ref_gap 例外细节在 [references/release-evidence.md](references/release-evidence.md)；一批格的完整命令在 [references/wenyi-batch.md](references/wenyi-batch.md)，形近字三路盲判命令在[4a 的 near-groups-majority](../guji-step4a-compress/references/near-groups-majority.md)。依据与数据在 [3a 放行规则](../../knowledge/3-文意与知识/3a放行规则-各档定义.md)（唯一口径说明，冲突以它为准）、[一页纸](../../knowledge/3-文意与知识/3a当前口径一页纸.md)、[第三步主流程](../../knowledge/3-文意与知识/主流程.md)。命令参数现查（`guji text -h`）。
 
 **3a 做什么**：待审格里靠文意才能定的字，由两路独立的 AI 只看上下文盲判，过放行闸就写 AI 级 confirm，不过的留网站待审并写 `ai_notes`。**只有 3a 能改字**；3b、3c 不改字。
 

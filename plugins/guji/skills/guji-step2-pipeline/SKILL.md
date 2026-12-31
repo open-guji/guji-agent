@@ -1,6 +1,6 @@
 ---
 name: guji-step2-pipeline
-description: 古籍第二步「自动化流程」（guji pipeline）的分步向导与路由（2b 切分→guji-step2b-cut，2c 入库→guji-step2c-glyphlib，2d 形近字→guji-step2d-near-groups）：2a 跑一轮、2b 切分、2c 少见字入库、2d 形近字与出口判停（原 2e 出 v0.1 已迁至 3d）。用户说"第二步""自动化流程""2a／2b／2c／2d""跑一轮""交单""标 main""降人审""切分错""少见字入库""字形库快照""形近字""判停""收口单""precheck""submit-round""round-check""待审分层"时用。逐轮的具体步骤、命令和停下点用 guji-iterate（rounds）；整本新书从头推进用 guji-new-book；2d 过闸后文意判字、标点专名与 3d 出 v0.1 用 guji-step3-text，收单落票用 guji-step4-feedback。
+description: 古籍第二步「自动化流程」（guji pipeline）的分步向导与路由（2b 切分→guji-step2b-cut，2c 入库→guji-step2c-glyphlib，2d 形近字→guji-step2d-near-groups）：2a 跑一轮、2b 切分、2c 少见字入库、2d 形近字与出口判停。用户说"第二步""自动化流程""2a／2b／2c／2d""跑一轮""交单""标 main""降人审""切分错""少见字入库""字形库快照""形近字""判停""收口单""precheck""submit-round""round-check""待审分层"时用。逐轮的具体步骤见本页 references/rounds.md；新书从头开用 guji-step1-start；2d 过闸后文意判字、标点专名与 3d 出 v0.1 用 guji-step3-text，收单落票用 guji-step4a-compress。
 ---
 
 # 第二步　自动化流程（2a–2d）
@@ -13,10 +13,10 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 
 | 小步 | 做什么 | 用哪个 skill |
 |---|---|---|
-| 2a | 跑一轮：收修复、钉版本、交单、收轮检查、标 main、分析派活 | 本页＋`guji-iterate` 的 rounds |
+| 2a | 跑一轮：收修复、钉版本、交单、收轮检查、标 main、分析派活 | 本页＋[references/rounds.md](references/rounds.md) |
 | 2b | 切分（含对位、页钉位） | [guji-step2b-cut](../guji-step2b-cut/SKILL.md) |
 | 2c | 少见字入库、字形库快照 | [guji-step2c-glyphlib](../guji-step2c-glyphlib/SKILL.md) |
-| 2d | 形近字（**不用 AI**）＋出口判停闸（`--gate-only`）与导本地暂存（原 2e 迁至 3d） | [guji-step2d-near-groups](../guji-step2d-near-groups/SKILL.md) ＋本页第四节 |
+| 2d | 形近字看图一轮（**AI 驱动**；放行仍要分类器、库或整理本证据）＋出口判停闸（`--gate-only`）与导本地暂存 | [guji-step2d-near-groups](../guji-step2d-near-groups/SKILL.md) ＋本页第四节 |
 
 - **前一小步没稳不做后一小步**（切分一动，格号、刻例、人裁锚都要迁）。后面发现前面的问题（2d 看到半字、列错位）：登记并回到那一小步，随下一轮统一重跑，不在后面补字掩盖；切分修复攒批，一轮最多一次。
 - 靠文意才能定的字、标点、专名与 **3d 出 v0.1** 全部归第三步（3a–3d，见 [guji-step3-text](../guji-step3-text/SKILL.md)）。混用字组（己已巳、日曰、千干、戍戌）只按文意，2d 不判。
@@ -26,7 +26,7 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 ## 入口检查（开轮前）
 
 1. 先行册过了第一步出口（1f），G1 已点头；这批是哪几册；目标人审率（用户定过的值，没定过缺省 0.3%，G1 卡上确认）。
-2. **已出 v0.1 的册剔出整册轮**：默认不整册重跑，改格走待审单和 `guji-step4-feedback`；确有批量或重大修复才做页级回放（从 `char_decide` 起，见 [v0.1后不重跑](../../knowledge/4-反馈迭代/v0.1后不重跑改走待审单.md)），做完报。
+2. **已出 v0.1 的册剔出整册轮**：默认不整册重跑，改格走待审单（`guji-step4a-compress`）；确有批量或重大修复才做页级回放（从 `char_decide` 起，见 [v0.1后不重跑](../../knowledge/4-迭代/v0.1后不重跑改走待审单.md)），做完报。
 3. 没有别的会话在跑同一批：`guji pipeline job ls --book-id <书ID>`；别人正在冻结期先和那条线对齐。
 4. 版本：`guji --version` 落后先升，不问（总则第二节）；册配置的 `cv_version` 是硬闸，不加 `--allow-cv-mismatch` 绕。
 5. 先 `guji db pull`、书仓 `git pull`，`GUJI_WORKSPACE` 指到本书。
@@ -64,7 +64,7 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 |---|---|---|
 | S01–S04、seg_defect、整页整列成片错、对位类、页内待审 ≥5 格 | 2b | `seg check`；整页整列成片的切分问题在第二步就拦下，不出 v0.1、不上站 |
 | `lib_missing`（`all_zero`）、L01／L03／L04／L05／R03、C01 stage_missing | 2c | `all_zero` 是 2c 出口，出 v0.1 前清零；`own_zero_borrow_has` 先查执行机读库 |
-| 形近组、异体对、刻形字对、单边倒字对 | 2d（不用 AI）／补库 | 见 2d skill；单边倒字对多是库覆盖缺口，补参校字一侧 |
+| 形近组、异体对、刻形字对、单边倒字对 | 2d（AI 看图）／补库 | 见 2d skill；单边倒字对多是库覆盖缺口，补参校字一侧 |
 | 混用字组（己已巳、日曰、千干、戍戌）、需读文意 | 3a | 不在第二步判 |
 | 夹注半格（己已巳／日曰） | 留人审 | 书级 `vis_ruling_half` 没开不放，要放须先有看图裁定 |
 
@@ -79,7 +79,7 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 
 用法页：[待审统计与benchmark用法](../../knowledge/2-自动化流程/待审统计与benchmark用法.md)。
 
-## 四、2d 出口判停与导暂存（原 2e 出 v0.1 已迁至 3d）
+## 四、2d 出口判停与导暂存
 
 1. 判停三问与**收口单自核**：剩余每类只能是「放行／留人审／算法再处理」，还有「算法再处理」（含切分残留或 2c 首次入库 `all_zero`）就不进第三步。
 2. `guji text launch prepare <册> -w <工作区> --label <2d★main 包> --gate-only` 判停（退出码 2＝有一项没过；**不写 `book-text`、不发待审上网**）。查四项：算法再处理、首次入库、本册切分硬闸证据通过且量的就是这个包、生效配置挂了按对分类器（后两项 manager 0.8.226 起）。越过分别用 `--force`、`--allow-first-entry`、`--allow-no-hardgate 理由`、`--allow-no-pair 理由`，写明依据并报一行。
@@ -110,7 +110,7 @@ python3 <插件目录>/scripts/step2_accept.py <书 ws> -w <工作区> --near-st
 
 ## 什么要问用户
 
-项目内会话按 [总则](../../knowledge/总则.md)第三节：交单、标 main、发版、推库、写库、发站都是流程内操作，直接做、做完报一行（标 main 会联动已上站册自动 `land`，报结果时说清）；项目外用户按 `guji-iterate` 的「写操作」先问。本步要问：
+项目内会话按 [总则](../../knowledge/总则.md)第三节：交单、标 main、发版、推库、写库、发站都是流程内操作，直接做、做完报一行（标 main 会联动已上站册自动 `land`，报结果时说清）；项目外用户按 `guji-overview` 的「写操作」先问。本步要问：
 
 - G2（新书首次上网站）：用户点头，点头前其余都做完。
 - 新放行类别、新阈值、码位口径（改方案本身）；码位真归一／暂归一一律问；新增混用字组；花钱超 30 美元；不可恢复的批量永久删除。

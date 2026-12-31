@@ -1,4 +1,8 @@
 ---
+step: 4a
+applies_to: all
+updated: 2026-12-31
+source: 原页未写出处，2026-12-31 补文首字段
 name: 手改格与旧网站票回落-land-web守卫
 description: book-text 手改过的格被旧网站票回落的成因、land-web 守卫、手改后要补的人裁
 ---

@@ -5,7 +5,7 @@ description: 第四步 4c 字形库自检：查字形库刻例里标错的字（
 
 # 4c 字形库自检
 
-**这页是手册**；依据与历史在 [4c 与 4d 进入、出口与坑](../../knowledge/4-反馈迭代/特殊情况/4c字形库自检与4d参校对照.md)、[字形库维护与刻例](../../knowledge/2-自动化流程/特殊情况/字形库维护与刻例.md)；出页版式见[人标页与审阅页规则](../../knowledge/4-反馈迭代/人标页与审阅页规则.md)。
+**这页是手册**；依据与历史在 [4c 与 4d 进入、出口与坑](../../knowledge/4-迭代/特殊情况/4c字形库自检与4d参校对照.md)、[字形库维护与刻例](../../knowledge/2-自动化流程/特殊情况/字形库维护与刻例.md)；出页版式见[人标页与审阅页规则](../../knowledge/4-迭代/人标页与审阅页规则.md)。
 
 4a 压到后期，错放的字常是**库里刻例标错**造成的（如「巾」的刻例混进形似「也」的错标；一个错标「嵗」库例能带偏同册 22 格里 19 格的首选）。4c 查库、改库，**不改文本**。出口数字用户 12-06 定为 5%。
 
@@ -33,7 +33,7 @@ description: 第四步 4c 字形库自检：查字形库刻例里标错的字（
 
 ## 推库报「会作废 N 格人裁」怎么办
 
-**不强推，不加 `--approve-voids`，不把本地多出来的 consumed 改动推上去。** 先 `scripts/sync_void_precheck.sh <工作区>`（演练）分类；是旧账重放就补账：`guji db sync -w . --only feedback/consumed/glyph_audit.jsonl --no-admit --no-glyph`；真要作废人裁才要用户点头。当场想先落文本：干净数据目录、collect／sync 带 `--no-admit`（只落文本不碰库）。详见[撤事件与推库闸](../../knowledge/4-反馈迭代/特殊情况/撤事件与推库闸.md)。
+**不强推，不加 `--approve-voids`，不把本地多出来的 consumed 改动推上去。** 先 `scripts/sync_void_precheck.sh <工作区>`（演练）分类；是旧账重放就补账：`guji db sync -w . --only feedback/consumed/glyph_audit.jsonl --no-admit --no-glyph`；真要作废人裁才要用户点头。当场想先落文本：干净数据目录、collect／sync 带 `--no-admit`（只落文本不碰库）。详见[撤事件与推库闸](../../knowledge/4-迭代/特殊情况/撤事件与推库闸.md)。
 
 ## 其他入库、推库小坑
 
@@ -42,7 +42,7 @@ description: 第四步 4c 字形库自检：查字形库刻例里标错的字（
 - 本地 glyph_store 有改动时 `db pull` 被挡，用 `db sync --no-admit`；D1 过载 503 退避重试（90／180／360 秒）。
 - 缺 u 被拒：`guji uid stamp <文件> --write`（v0.8.0 起单字 confirm 在 `decisions/pending/`，缺 u 的补 u 后再 `db push`）。
 - 字框偏小（淡笔画被收掉）的格，红框用格框加列图；画框用字框 `bbox_page`（`box='char'`），不用 `quad_page`，也不要在列图外用 `bbox_col`。
-- 已出版册钉了几列后只落那几列：`guji land --only-pages 页:列`，先只读计划（[做法与坑](../../knowledge/4-反馈迭代/特殊情况/已出版册只落指定列-land-only-pages-的做法与坑.md)）。
+- 已出版册钉了几列后只落那几列：`guji land --only-pages 页:列`，先只读计划（[做法与坑](../../knowledge/4-迭代/特殊情况/已出版册只落指定列-land-only-pages-的做法与坑.md)）。
 - 外来墨：nb、ncc、loo 三个机检分**都没把真外来墨富集出来**，别拿它们当撤库依据；盲读认字顺带挑出的疑库标错挂网站复审，不直接撤。
 
 ## 要问用户
@@ -55,4 +55,4 @@ description: 第四步 4c 字形库自检：查字形库刻例里标错的字（
 
 ## 经验页
 
-[4c 与 4d](../../knowledge/4-反馈迭代/特殊情况/4c字形库自检与4d参校对照.md)、[字形库维护与刻例](../../knowledge/2-自动化流程/特殊情况/字形库维护与刻例.md)、[人标页与审阅页规则](../../knowledge/4-反馈迭代/人标页与审阅页规则.md)、[撤事件与推库闸](../../knowledge/4-反馈迭代/特殊情况/撤事件与推库闸.md)。
+[4c 与 4d](../../knowledge/4-迭代/特殊情况/4c字形库自检与4d参校对照.md)、[字形库维护与刻例](../../knowledge/2-自动化流程/特殊情况/字形库维护与刻例.md)、[人标页与审阅页规则](../../knowledge/4-迭代/人标页与审阅页规则.md)、[撤事件与推库闸](../../knowledge/4-迭代/特殊情况/撤事件与推库闸.md)。

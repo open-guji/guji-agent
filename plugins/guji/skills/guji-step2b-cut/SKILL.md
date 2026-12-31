@@ -1,6 +1,6 @@
 ---
 name: guji-step2b-cut
-description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬闸、seg check／gate／premain、钉子与重切、人裁切线与整列抽查页、盲标验收、待审里 seg_defect 怎么核。用户说"切分错""并格""劈字""整列错位""seg check""钉子""重切""切分闸""切分未定""col_exact""环墨""bleed""alt_cols""切分复核""盲标验收""col_check""切分验收""seg pin""recut""切分不回退闸"时用。一轮怎么走用 guji-iterate；形近字用 guji-step2d-near-groups；入库用 guji-step2c-glyphlib。
+description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬闸、seg check／gate／premain、钉子与重切、人裁切线与整列抽查页、盲标验收、待审里 seg_defect 怎么核。用户说"切分错""并格""劈字""整列错位""seg check""钉子""重切""切分闸""切分未定""col_exact""环墨""bleed""alt_cols""切分复核""盲标验收""col_check""切分验收""seg pin""recut""切分不回退闸"时用。一轮怎么走用 guji-step2-pipeline；形近字用 guji-step2d-near-groups；入库用 guji-step2c-glyphlib。
 ---
 
 # 2b 切分（含对位、页钉位）

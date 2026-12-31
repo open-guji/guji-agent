@@ -7,7 +7,7 @@
 | 仓 | 管什么 | 不管什么 |
 |---|---|---|
 | **guji-manager**（公开） | **命令集合**：`guji <步> <命令>` 的代码，加这些命令必需的规格（`doc/`：字段、表结构、验收标准、命令速查、待审原因）和面向人的介绍与教程（`wiki/`） | 高阶用法、经验、案例 |
-| **guji-agent**（本仓，公开） | **怎么用**：五步流程的 AI 用法（skill）、**踩坑与经验**、各书案例、书仓目录与经验记录规范、MCP 查文档与只读查库；AI 控制整书文本化的做法都在这里，并随每本书继续积累 | 命令实现、规格 |
+| **guji-agent**（本仓，公开） | **怎么用**：GM1–GM6 流程的 AI 用法（skill）、**踩坑与经验**、各书案例、书仓目录与经验记录规范、MCP 查文档与只读查库；AI 控制整书文本化的做法都在这里，并随每本书继续积累 | 命令实现、规格 |
 | **ai-team**（非公开） | **团队协作**：会话之间的通信（通讯录、`send.py`）、暂时的文档、项目方案与计划、不需要公开的信息 | 整理流程的做法与经验（已迁到本仓和 manager，不再往 ai-team 写） |
 
 一句话：命令在 manager，怎么用和经验在 guji-agent，会话通信和不公开的东西在 ai-team。遇到事先问自己：它会随命令版本变（→ manager）？是怎么用、怎么避坑（→ guji-agent）？是通信、计划、临时稿或不能公开（→ ai-team）？
@@ -28,8 +28,8 @@
 
 ## 现在有什么
 
-- **skill**：`guji-overview`（总览与路由）、`guji-step1-start`…`guji-step5-output`（按步）、`guji-new-book`（开新书）、`guji-iterate`（迭代：降人审、待审统计与 benchmark、压待审、收单换包、冲 1.0）、`guji-contribute`（写回经验）、`guji-book-log`（书仓里记经验）。
-- **经验仓** `plugins/guji/knowledge/`：先读 `主流程.md`（五步总图）和 `总则.md`（跨步规矩）；每步目录有 `主流程.md`（主路径）和 `特殊情况/`（坑与特例）。见下「经验仓 knowledge」。
+- **skill**：`guji-overview`（总览与路由）、`guji-step1-start`…`guji-step6-feedback`（按 GM1–GM6 分步）、`guji-contribute`（写回经验）、`guji-book-log`（书仓里记经验）。
+- **经验仓** `plugins/guji/knowledge/`：先读 `主流程.md`（GM1–GM6 总图）和 `总则.md`（跨步规矩）；每步目录有 `主流程.md`（主路径）和 `特殊情况/`（坑与特例）。见下「经验仓 knowledge」。
 - **MCP**（零依赖，标准库）：查 manager 文档与本仓经验、安装并检查最新正式版 guji-manager、只读查库。
 - **命令**：`/guji:version`、`/guji:note`（随手记一条经验）。
 

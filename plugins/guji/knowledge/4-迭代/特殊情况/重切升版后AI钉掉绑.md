@@ -1,4 +1,8 @@
 ---
+step: 4a
+applies_to: all
+updated: 2026-12-31
+source: 原页未写出处，2026-12-31 补文首字段
 name: 重切升版后AI钉掉绑
 description: 切分类升版整册重切后 AI 文意裁定掉绑（unanchored）的成因与固定做法
 ---

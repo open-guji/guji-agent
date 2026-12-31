@@ -1,6 +1,6 @@
 # lib_missing 新字快审：数据准备、裁图、出页命令
 
-[../SKILL.md](../SKILL.md) 的长命令表。依据与汉书 12-15 实例：[lib_missing 新字快审](../../../knowledge/4-反馈迭代/特殊情况/lib_missing新字快审-按字出char_card页.md)。
+[../SKILL.md](../SKILL.md) 的长命令表。依据与汉书 12-15 实例：[lib_missing 新字快审](../../../knowledge/4-迭代/特殊情况/lib_missing新字快审-按字出char_card页.md)。
 
 ## 一、数据准备（云会话从零）
 

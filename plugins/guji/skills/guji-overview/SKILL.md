@@ -1,6 +1,6 @@
 ---
 name: guji-overview
-description: 开源古籍 guji-manager 流程总览与路由：五步小步号（1a–1f 新书启动、2a–2d 自动化流程、3a–3d 文意与知识、4a–4f 反馈迭代、5a–5b 排版输出）各做什么、用哪个命令、该读哪个 skill 或文档，以及各仓边界、怎么查命令和线上现状。用户问古籍管线怎么走、某件事归哪一小步、该用哪个 guji 命令、"1d／2c／3d／4a 是什么"、查某本书线上现状时用；要动手就按下表转到对应 skill。
+description: 开源古籍 guji-manager 流程总览与路由：GM1–GM6（1a–1f 新书启动、2a–2d 自动化流程、3a–3d 文意与知识、4a–4f 迭代、5a–5b 排版、GM6 用户反馈）各做什么、用哪个命令、该读哪个 skill 或文档，以及各仓边界、怎么查命令和线上现状。用户问古籍管线怎么走、某件事归哪一小步、该用哪个 guji 命令、"1d／2c／3d／4a 是什么"、查某本书线上现状时用；要动手就按下表转到对应 skill。
 ---
 
 # guji-manager 流程总览与路由
@@ -9,42 +9,34 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 
 ## 先读这两页
 
-- [主流程](../../knowledge/主流程.md)：一页看全五步、三个关口（G0、G1、G2）和每步的过关标准，再进各步的 `<步>/主流程.md`；特殊情况在各步 `特殊情况/` 目录，按症状从步主流程页的索引表进。
+- [主流程](../../knowledge/主流程.md)：GM1–GM6 一页总图、两条原则（问题往前解决、数据驱动）和各步过关标准，再进各步的 `主流程.md`；过关数字见[验收数据](../../knowledge/验收数据.md)。
 - [总则](../../knowledge/总则.md)：跨步规矩的唯一真源：版本用最新正式版、什么直接做什么要问、各仓怎么提交、谁的裁定算数、放行闸、待审口径。skill 与经验页说法和它冲突时以它为准。
 
-## 小步路由表
+## 路由表
 
-| 小步 | 做什么 | 命令前缀与主要命令 | 去哪读 |
+| 步 | 做什么 | 主要命令 | skill |
 |---|---|---|---|
-| **第一步 新书启动** | | `guji start` | `guji-step1-start`；整本书怎么推进、授权、进度表用 `guji-new-book`；规格 `doc/1-新书启动/README.md` |
-| 1a 元数据 | 开书单；book-index 的 Work／Book | book-index 仓 `check_schema.py`、`check_v2.py` | 同上 |
-| 1b 开仓 | 一书一仓、中心库、书仓 `code/`、任务库登记 | `guji db init／push／status`、`guji start code release` | 同上 |
-| 1c 原图与书影 | 原图登记 R2、拆页；国内书影上 COS | `guji start source spreads／commons／register／cos-tier／cos-check` | 同上 |
-| 1d 整理本与页钉位 | 逐列整理本、格位表、页钉位 | `guji start corpus init／build／verify／pin` | 同上 |
-| 1e 版式与参数 | 量版式、页型、册配置、开书体检 | `guji start pagekinds／suggest`、`guji pipeline binarize／calibrate／survey` | 同上 |
-| 1f 先行册试跑与冷启动 | 借库首跑、首批字形快审入库、重跑 | `guji pipeline <管线> <册> --pages dev_set --no-pack`、`triage`、`review-pages`、`glyph-db snapshot` | 同上 |
-| **第二步 自动化流程** | | `guji pipeline` | `guji-step2-pipeline`（路由）；2b 切分 `guji-step2b-cut`、2c 入库 `guji-step2c-glyphlib`、2d 形近字 `guji-step2d-near-groups`；一轮的逐步做法用 `guji-iterate`；规格 `doc/2-自动化流程/README.md` |
-| 2a 跑一轮 | 钉版本、交单、取包比对、闸、标 main、收尾、派活 | `job precheck／submit／show`、`products pack／diff`、`round-check`、`pending-stats`、`bench`（以 `guji <步> commands` 为准） | `guji-iterate` 的 `references/rounds.md` |
-| 2b 切分 | 修切分、对位、页钉位 | `seg check／gate／premain／pin` | 同上 |
-| 2c 少见字入库 | 少见字快审、人裁进字形库、快照钉号 | `review-pages`、`triage`、`events route`、`glyph-db snapshot／pin-verify` | 同上 |
-| 2d 形近字（含出口判停） | 非 AI 的形近字判法；出口过判停闸、导暂存（原 2e 迁至 3d） | `groups`、`promote mine`、`pair-attr`、`family`、`guji text launch prepare --gate-only`、`guji text stage-export` | 同上；形近字组各步怎么处理用 `guji-step2d-near-groups`；添加、优化字组用统一流程 `guji-near-group-flow` |
-| **第三步 文意与知识** | | `guji text` | `guji-step3-text`（路由）；3a 判字 `guji-step3a-judge`、3b 标点 `guji-step3b-punct`、3c 专名 `guji-step3c-entity`、3d 出 v0.1 见 `guji-step3-text`；规格 `doc/3-文意与知识/README.md` |
-| 3a 文意判字 | AI 读文意判日曰、己已巳等（支持 `--from-pack`／`--staging --pre-launch`），写裁定后只重跑 `char_decide` 升后 3a ★main | `guji text stage-export`、`near-wenyi`、`wenyi-batch`、`final-review`、`rulings-hits` | 同上 |
-| 3b 标点 | 点号记 `(anchor, mark, pos)`（在暂存目录出稿校验） | `guji text punct check／sample／record`、book-text `local_check.py` | 同上 |
-| 3c 专名 | 人名、书名、官名等匹配实体库（在暂存目录出稿校验） | `guji text entity check／sample／record`、book-index 实体库 | 同上 |
-| 3d 出 v0.1 | 原 2e 迁入：复核判停、校核标点专名、一次落 `book-text`（`char+punct+entity`）；随后 4a 发剩余待审上网 | `guji text launch prepare`、`close-check --tier rough`、`guji feedback land` | 同上 |
-| **第四步 反馈迭代** | | `guji feedback` | `guji-step4-feedback`（路由）；4a `guji-step4a-compress`、4b `guji-step4b-clear`、4c `guji-step4c-glyph-audit`、4d `guji-step4d-ref-compare`、4e `guji-step4e-after-1`、4f `guji-step4f-release`；命令表用 `guji-iterate`；规格 `doc/4-反馈迭代/README.md` |
-| 4a 待审压缩 | 3d 落库后首发剩余待审上网、出包即收尾，条目就地对账 | `guji land`、`swap run`、`online-lists --audit` | `guji-step4a-compress`；命令表 `guji-iterate` 的 `references/proofing.md` |
-| 4a（续） | 读票、写裁定事件、定字落 book-text、换包、标 main 后收尾；v0.1 后压待审 | `guji feedback collect`、`cellvotes`、`pending-settle`、`pending-parity` | 同上 |
-| 4b 待审归零 / 4c 字形库自检 | 人点选清余量 / 字形库复核 | `pending-settle`、`pending-parity` | `guji-step4b-clear`／`guji-step4c-glyph-audit` |
-| 4d 参校本对照 | 参校本二遍对比、复核页 | `refvotes` | `guji-step4d-ref-compare` |
-| 4f 质量控制（升 1.0） | 抽样质检、发布标准检查、冻结登记 | `exit-check`、`char-diff`、`freeze` | `guji-iterate` 的 `references/release.md` |
-| 4e 反馈 | 意见、裁决、修订，一批一个 PR | `guji feedback opinions` | `guji-iterate` 的 `references/after-1.0.md` |
-| **第五步 排版输出** | | `guji output` | `guji-step5-output`；规格 `doc/5-排版输出/README.md` |
-| 5a 导出 | 逐列文本、guji-format、维基文库、重排 | `guji output export md／format／wikisource／reflow` | 同上 |
-| 5b 对勘报告 | 与整理本对勘 | `guji output collation-report` | 同上 |
+| **GM1 新书启动** 1a–1f | 元数据、开仓、原图书影、整理本与页钉位、版式参数、先行册冷启动 | `guji start`、`guji db` | [guji-step1-start](../guji-step1-start/SKILL.md) |
+| **GM2 自动化流程** | | `guji pipeline` | [guji-step2-pipeline](../guji-step2-pipeline/SKILL.md) |
+| 2a 跑 pipeline | 钉版本、交单、收轮检查、自动标 main | `job precheck／submit-round／show`、`round-check` | 同上（`references/rounds.md`） |
+| 2b 切分 | 切分验收、修一轮（AI） | `seg check／gate／pin` | [guji-step2b-cut](../guji-step2b-cut/SKILL.md) |
+| 2c 少见字 | 少见字、生僻字入库一轮（AI） | `review-pages`、`glyph-db` | [guji-step2c-glyphlib](../guji-step2c-glyphlib/SKILL.md) |
+| 2d 形近字 | 看图处理一轮（AI），过判停闸、导暂存 | `guji text launch prepare --gate-only`、`guji text stage-export` | [guji-step2d-near-groups](../guji-step2d-near-groups/SKILL.md)；加字组、调门槛用 [guji-near-group-flow](../guji-near-group-flow/SKILL.md) |
+| **GM3 文意与知识** | | `guji text` | [guji-step3-text](../guji-step3-text/SKILL.md) |
+| 3a 文意判字 | 混用字、异义字 | `near-wenyi`、`wenyi-batch` | [guji-step3a-judge](../guji-step3a-judge/SKILL.md) |
+| 3b 标点 | | `guji text punct` | [guji-step3b-punct](../guji-step3b-punct/SKILL.md) |
+| 3c 专名 | | `guji text entity` | [guji-step3c-entity](../guji-step3c-entity/SKILL.md) |
+| 3d 验收出 v0.1 | 落 `book-text`、待审上网 | `guji text launch prepare`、`guji feedback land` | [guji-step3-text](../guji-step3-text/SKILL.md) |
+| **GM4 迭代** | | `guji feedback` | |
+| 4a 压缩 | 几轮压待审、处理各类问题 | `pending-stats`、`swap run`、`cellvotes` | [guji-step4a-compress](../guji-step4a-compress/SKILL.md) |
+| 4b 审阅归零 | 用户网站审阅 | `pending-parity`、`pending-settle` | [guji-step4b-clear](../guji-step4b-clear/SKILL.md) |
+| 4c 字形库自检 | | `glyph-db` | [guji-step4c-glyph-audit](../guji-step4c-glyph-audit/SKILL.md) |
+| 4d 参校本对照 | | `refvotes` | [guji-step4d-ref-compare](../guji-step4d-ref-compare/SKILL.md) |
+| 4f 质量检查与归档 | 质量门禁、归档 | `python -m guji_manager.qc4f` | [guji-step4f-qc](../guji-step4f-qc/SKILL.md) |
+| **GM5 排版** 5a–5b | 导出 luatex-cn、md、维基文库；对勘报告 | `guji output` | [guji-step5-output](../guji-step5-output/SKILL.md) |
+| **GM6 用户反馈** | 网站上读者的投票、纠错、意见 | `guji feedback opinions` | [guji-step6-feedback](../guji-step6-feedback/SKILL.md) |
 
-按状态找 skill：整本新书从立项到 2d 出口用 `guji-new-book`；2d 过闸后做 3a 判字／3b 标点／3c 专名／3d 出 v0.1 用 `guji-step3-text`；出 v0.1 前一轮一轮降人审、v0.1 之后压待审（不重跑、改走待审单）、用 pending-stats 与 benchmark 驱动迭代、收单换包、冲 1.0、1.0 之后的修订用 `guji-iterate`；形近字、异体字、字族、混用字组在哪一步怎么处理（2d、3a、4a 都涉及）用 `guji-step2d-near-groups`；只想知道一件事归哪一步、查命令，留在本页。
+其它：全厂监控与缺陷工单用 `guji-scada`，书仓记经验用 `guji-book-log`，写回本仓用 `guji-contribute`，跨书巡查用 `guji-book-push-round`。规格在 manager `doc/` 各步目录。
 
 ## 怎么查
 
@@ -77,3 +69,11 @@ description: 开源古籍 guji-manager 流程总览与路由：五步小步号�
 2. 待审原因（`pending_reason`）：`doc/参考/待审原因/<原因>/`。
 3. 数据库与表：`doc/数据库/`。
 4. 文档不在手边时，先 `add_repo` open-guji/guji-manager，切到 guji-manager 最新正式版的 tag（`guji_runtime_status` 里的 version）再读，不凭记忆答。
+
+## 写操作：项目内直接做，项目外先问
+
+- **古籍团队项目内的会话**（书线、GM、CV 等）：按 [总则](../../knowledge/总则.md)第三节：流程内的写操作（推库、交单、标 main、land、发站、发版、撤内容）直接做，做完报一行；只有花钱超 30 美元、改方案本身、新增混用字组、对外首发新书、不可恢复的批量删除要用户明说；推翻人裁、`--force` 覆盖已发布、检查不过强行继续 12-10 起不再问（有依据、留痕、做完报）；打 1.0 暂不做（标准未定）。新书的开书授权见 guji-step1-start（`开书进度.yaml` 的 `approvals:`）。
+- **项目外的用户**（没有上面的授权）：写中心库、任务库、R2、字形库，推 book-text、开或合 PR、发站，标 main，覆盖已发布文本或已落定裁定，打 1.0、冻结、解冻、发版、删除、强行继续，动手前都先问。问时列清哪本书哪几册、跑哪几条命令、会改什么、能不能撤，先给只读计划（dry-run）。一次同意只管列出的这一批。
+- 两种情况都一样：先出计划、看数、再写；写完到目标处核对。
+
+要跑命令先读 [references/running.md](references/running.md)。

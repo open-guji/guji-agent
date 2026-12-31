@@ -61,7 +61,7 @@ guji bench rebaseline         # 按册表交单、写完整 sha 与 manager-min�
 - A/B 两臂各用独立 `GUJI_PRODUCTS_DIR`，各自 `--force --from <被测步>`，核两臂产物 params 确实只差被测键；要含 torch、要真实册配置（云端无中心库册 yaml 时开关前后逐位相同）。
 - 判据至少在三套不同版式的书上量过才谈缺省。
 
-## 五、2d 出口判停、导暂存与 3d 出 v0.1（原 2e 迁至 3d）
+## 五、2d 出口判停、导暂存与 3d 出 v0.1
 
 ```bash
 # 2d 出口：只判停 + 导本地暂存（不写 book-text、不发待审上网）

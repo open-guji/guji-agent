@@ -1,6 +1,6 @@
 ---
 name: guji-step3-text
-description: 古籍第三步「文意与知识」（guji text）的分步向导与路由（3a 文意判字→guji-step3a-judge，3b 标点→guji-step3b-punct，3c 专名→guji-step3c-entity，3d 出 v0.1→本页）：3a 文意判字（日曰、己已巳、千干等靠文意才能定的形近字）、3b 标点、3c 专名、3d 出 v0.1 与导入 book-text（原 2e 迁入）。用户说"第三步""文意判字""3a／3b／3c／3d""stage-export""出 v0.1""launch prepare""AI 读文意""标点""书名号引号""专名""人名地名官名""punct／entity 线""rulings-hits""第三步出口""残留清单""交第四步"时用。2d 出口前的少见字、形近字用 guji-step2-pipeline；3d 落库后判不了的格上网站人审用 guji-step4-feedback。
+description: 古籍第三步「文意与知识」（guji text）的分步向导与路由（3a 文意判字→guji-step3a-judge，3b 标点→guji-step3b-punct，3c 专名→guji-step3c-entity，3d 出 v0.1→本页）：3a 文意判字（日曰、己已巳、千干等靠文意才能定的形近字）、3b 标点、3c 专名、3d 出 v0.1 与导入 book-text。用户说"第三步""文意判字""3a／3b／3c／3d""stage-export""出 v0.1""launch prepare""AI 读文意""标点""书名号引号""专名""人名地名官名""punct／entity 线""rulings-hits""第三步出口""残留清单""交第四步"时用。2d 出口前的少见字、形近字用 guji-step2-pipeline；3d 落库后判不了的格上网站人审用 guji-step4-feedback。
 ---
 
 # 第三步　文意与知识（3a–3d）
@@ -11,7 +11,7 @@ description: 古籍第三步「文意与知识」（guji text）的分步向导�
 
 | 小步 | 做什么 | 谁来读 |
 |---|---|---|
-| 3a 文意判字 | 日曰、己已巳、千干等靠文意才能定的字；形近字组里的全部异义字对（三路盲判）；写裁定后**只重跑 `char_decide`** 升后 3a ★main 并刷暂存 | [guji-step3a-judge](../guji-step3a-judge/SKILL.md)；一小批格书线自己判用 [guji-step3a-wenyi-batch](../guji-step3a-wenyi-batch/SKILL.md) |
+| 3a 文意判字 | 日曰、己已巳、千干等靠文意才能定的字；形近字组里的全部异义字对（三路盲判）；写裁定后**只重跑 `char_decide`** 升后 3a ★main 并刷暂存 | [guji-step3a-judge](../guji-step3a-judge/SKILL.md)；一小批格书线自己判看 [wenyi-batch](../guji-step3a-judge/references/wenyi-batch.md) |
 | 3b 标点 | 基于刷新后的暂存产出 `<章>.punct.json` | [guji-step3b-punct](../guji-step3b-punct/SKILL.md) |
 | 3c 专名 | 基于刷新后的暂存产出 `<章>.entity.json`，匹配 book-index 实体 | [guji-step3c-entity](../guji-step3c-entity/SKILL.md) |
 | 3d 出 v0.1 | 原 2e 迁入：复核判停闸 + 校核标点专名 + `guji text launch prepare` 一次落 `book-text`（`char/cord/norm`＋`punct`＋`entity`），随后 4a `guji feedback land` 发剩余待审上网 | 本页「一批的顺序」第 4–5 步与 manager `doc/3-文意与知识/出v0.1与导入book-text.md` |
@@ -57,7 +57,7 @@ description: 古籍第三步「文意与知识」（guji text）的分步向导�
 
 ## 什么要问用户
 
-项目内会话按[总则](../../knowledge/总则.md)第三节：流程内的事（放行、写事件、推库、撤自己这批的 AI 事件）直接做、做完报一行；项目外用户按 `guji-iterate` 的「写操作」一节先问。本步**要问**：
+项目内会话按[总则](../../knowledge/总则.md)第三节：流程内的事（放行、写事件、推库、撤自己这批的 AI 事件）直接做、做完报一行；项目外用户按 `guji-overview` 的「写操作」一节先问。本步**要问**：
 
 - **新增混用字组登记**、新放行档或新阈值、码位真归一（新增异义组不用问）；
 - 3a 先行再标（试行中）的分遍做法；
@@ -77,4 +77,4 @@ description: 古籍第三步「文意与知识」（guji text）的分步向导�
 
 ## 经验页
 
-主路径见 [第三步主流程](../../knowledge/3-文意与知识/主流程.md)。各册试点数字、踩坑、放行口径都在本仓经验页：[3-文意与知识/](../../knowledge/3-文意与知识/)（[各册经验](../../knowledge/3-文意与知识/特殊情况/各册经验.md)、[常见坑](../../knowledge/3-文意与知识/特殊情况/常见坑.md)、[GM3 线](../../knowledge/3-文意与知识/GM3线-指示与经验.md)），随仓增长：有就读，没有不要因此停下。
+主路径见 [第三步主流程](../../knowledge/3-文意与知识/主流程.md)。各册试点数字、踩坑、放行口径都在本仓经验页：[3-文意与知识/](../../knowledge/3-文意与知识/)（[各册经验](../../knowledge/3-文意与知识/特殊情况/各册经验.md)、[常见坑](../../knowledge/3-文意与知识/特殊情况/常见坑.md)），随仓增长：有就读，没有不要因此停下。

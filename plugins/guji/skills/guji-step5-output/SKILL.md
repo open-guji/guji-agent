@@ -5,7 +5,7 @@ description: 古籍第五步「排版输出」（guji output）的分步向导�
 
 # 第五步　排版输出（5a–5b）
 
-**这页是可直接照做的手册**，但**第五步本身还是草稿**：出口规格标「待定」，book-text → luatex-cn、下载页 → guji-markdown 两件事在做、命令未定（[GM5 线](../../knowledge/5-排版输出/GM5线-指示与经验.md)）。本页只写现已定的；没写的不自己定。命令、输入输出与缺省口径以 manager `doc/5-排版输出/README.md` 为准，教程在 `wiki/第五步-排版输出.md`；参数用 `guji output <命令> -h`（或 `python -m guji_manager.output.<模块> -h`）现查。依据见[第五步主流程](../../knowledge/5-排版输出/主流程.md)。
+**这页是可直接照做的手册**，但**第五步本身还是草稿**：出口规格标「待定」，book-text → luatex-cn、下载页 → guji-markdown 两件事在做、命令未定（[GM5 主流程](../../knowledge/5-排版输出/主流程.md)）。本页只写现已定的；没写的不自己定。命令、输入输出与缺省口径以 manager `doc/5-排版输出/README.md` 为准，教程在 `wiki/第五步-排版输出.md`；参数用 `guji output <命令> -h`（或 `python -m guji_manager.output.<模块> -h`）现查。依据见[第五步主流程](../../knowledge/5-排版输出/主流程.md)。
 
 **铁律**：第五步**只读产物**，不改产物、不进指纹；输出一律写 `reports/`，不写进产物目录。
 
@@ -42,7 +42,7 @@ description: 古籍第五步「排版输出」（guji output）的分步向导�
 
 ## 要问用户
 
-项目内会话按[总则](../../knowledge/总则.md)第三节：流程内的事直接做、做完报一行；项目外用户按 `guji-iterate` 的「写操作」一节先问。本步**单独问**：
+项目内会话按[总则](../../knowledge/总则.md)第三节：流程内的事直接做、做完报一行；项目外用户按 `guji-overview` 的「写操作」一节先问。本步**单独问**：
 
 - 把导出的文本上传维基文库、推进别的仓、对外发布；
 - `reflow` 加 LLM 标点会调模型：超出约定预算（花钱超 30 美元）前先问；它的标点**不是** book-text 的 punct 线（3b），别混为同一份结果；
@@ -56,4 +56,4 @@ description: 古籍第五步「排版输出」（guji output）的分步向导�
 
 ## 经验页
 
-[第五步主流程](../../knowledge/5-排版输出/主流程.md)、[GM5 线](../../knowledge/5-排版输出/GM5线-指示与经验.md)。本仓这一步暂无特殊情况页，踩了坑记[经验收件箱](../../knowledge/经验收件箱/README.md)；有就读，没有不要因此停下。
+[第五步主流程](../../knowledge/5-排版输出/主流程.md)。本仓这一步暂无特殊情况页，踩了坑记[经验收件箱](../../knowledge/经验收件箱/README.md)；有就读，没有不要因此停下。
