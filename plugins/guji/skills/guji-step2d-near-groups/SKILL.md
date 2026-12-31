@@ -62,7 +62,7 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 
 ## 验收（2d 做没做、有没有效）
 
-两项都过才算做到位：① 设置齐（book_prompt、l2 jys、pair_clf、stages.pair）；② 放得准（自动放行 ≥99.9%、按图分类 ≥99%、AI ≥99%，已核 ≥30 格才评，没有「放行有错」的组）。用 `scripts/step2_accept.py` 一次核，做法与退出码见 [第二步第五节](../guji-step2-pipeline/SKILL.md)。2d 出口闸另查生效配置挂了 `stages.pair.model`（这部书确实不做时给 `--allow-no-pair 理由`）。
+两项都过才算做到位：① 设置齐（book_prompt、l2 jys、pair_clf、stages.pair）；② 放得准（自动放行 ≥99.9%、AI ≥99%、每个按图方法 ≥99%，已核 ≥30 格才评，没有「放行有错」的组；`flow_shape` 只作旁证、不放行任何格，只报数不评）。用 `scripts/step2_accept.py` 一次核，做法与退出码见 [第二步第五节](../guji-step2-pipeline/SKILL.md)。2d 出口闸另查生效配置挂了 `stages.pair.model`（这部书确实不做时给 `--allow-no-pair 理由`）。
 
 ## 起跑前检查
 
