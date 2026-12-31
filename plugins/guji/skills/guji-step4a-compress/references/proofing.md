@@ -17,8 +17,8 @@
 手上有还没标 main 的新包时走这里；已经标过就从「出包收尾」或「格号变了」接。
 
 - **前提**：为什么重跑说得清（见「改个别格」的规矩）；要投的票先收完（4a）。
-- **做什么**：照 [rounds.md](rounds.md) 的 2a 步骤表第 4–5 步：收轮检查（含和现 main 逐格比）→ `pack promote`。第 4 步没做过就先补。
-- **停下**：收轮检查不过、放行字有改错、人裁丢失时不标。上过站的册标 main 会在后台自动 `land --apply`（见 [running.md](running.md)），报结果时一并说清；只想标 main 不上线就设 `GUJI_AUTO_ONLINE_LISTS=0`。
+- **做什么**：照 [rounds.md](../../guji-step2-pipeline/references/rounds.md) 的 2a 步骤表第 4–5 步：收轮检查（含和现 main 逐格比）→ `pack promote`。第 4 步没做过就先补。
+- **停下**：收轮检查不过、放行字有改错、人裁丢失时不标。上过站的册标 main 会在后台自动 `land --apply`（见 [running.md](../../guji-overview/references/running.md)），报结果时一并说清；只想标 main 不上线就设 `GUJI_AUTO_ONLINE_LISTS=0`。
 - **之后**：格号没变走 4a 出包收尾，变了走 4a 换包落 book-text。
 
 ## 4a　出包收尾（待审条目上线）
@@ -42,7 +42,7 @@
 5. **真跑**：去掉 `--dry-run`。中断后原命令再跑会续做。
 6. **核对结果**：book-text dev 上的提交；线上接口里本次定字的格不再待审；挂起清单交给用户。产物暂时和 book-text 不一致是正常的，下次重放时对上。
 
-只落票不改文本：`guji feedback cellvotes draft … --items` → 看草稿 → `cellvotes write` → `guji db sync`（缺省还会把裁定落进字形库，见 [running.md](running.md)）。库里已有裁定而条目还开着：`guji pending-settle`（先不加 `--apply`）。推库前查同格多批人裁冲突：`guji feedback human-conflicts --books …`（有冲突退出码 3，停下问）。
+只落票不改文本：`guji feedback cellvotes draft … --items` → 看草稿 → `cellvotes write` → `guji db sync`（缺省还会把裁定落进字形库，见 [running.md](../../guji-overview/references/running.md)）。库里已有裁定而条目还开着：`guji pending-settle`（先不加 `--apply`）。推库前查同格多批人裁冲突：`guji feedback human-conflicts --books …`（有冲突退出码 3，停下问）。
 
 ## 4a　改个别格、落一批修复（出过 v0.1 的册）
 
@@ -95,7 +95,7 @@ pending-stats 回答“剩下的是什么”，benchmark 回答“算法改对�
    - **AI 放行闸（用户 12-13 改：高置信即放，不再要第二个独立证据）**：两路同字都高置信就放；中、低置信要其他独立证据；搭配矛盾、按刻形记字对、专名里的混用字、二选一盲读、看图与文意相反、异体对、`ref_ocr_diff`、字库缺字、乱码切分、两读皆通、两遍不一致不放，留审并写 `ai_notes`。各档定义见 knowledge「3a放行规则-各档定义」。所有写 confirm 的路径都过 manager `release_gate`；放行后不再按书、按波抽查（用户 12-13 定），质量靠一次性金标与规则改动时的回放，放错数异常回报 GM3。
    - 调用大模型前先估数量与费用：单次调用不超过 30 美元各线可直接花，仍要记下费用、答案冻结进 dataset；超过 30 美元先报格数和费用，等批准再调（用户 12-01 定）。
 3. **抽样看图**：每类抽样约 20–30 格看原图，结论分“一致／看不清／框位偏”三档记；确认做法在这本书的版式上成立再往下。刻形字必看图；半格（夹注）几何有偏时不用图判；书衣、噪点页不算“无错”。不看分层、不抽样就批量放行，放错了撤回要 `--allow-delete`，要用户点头。
-4. **改动先在 benchmark 上证明**：改动缺省关、按书开；用 `guji bench`（子命令以 `guji bench -h` 为准）对现行与改动出翻转清单，要求**放错字 0、变坏 0**，再跑 2–3 册。有变坏的缺省关或不做，并把负结果记下来（见 [../../../knowledge/案例/各书迭代经验-2026-11-30.md](../../../knowledge/案例/各书迭代经验-2026-11-30.md)）。提放行规则前先用人裁回放算错率；人审有选择偏差，不能拿来估总体错率。bench 不在线问大模型、不带人裁，量的是算法本身，不写正式数据。
+4. **改动先在 benchmark 上证明**：改动缺省关、按书开；用 `guji bench`（子命令以 `guji bench -h` 为准）对现行与改动出翻转清单，要求**放错字 0、变坏 0**，再跑 2–3 册。有变坏的缺省关或不做，并把负结果记下来。提放行规则前先用人裁回放算错率；人审有选择偏差，不能拿来估总体错率。bench 不在线问大模型、不带人裁，量的是算法本身，不写正式数据。
 5. **落地**：确定的格走待审单写事件（见上面分流），或按流程换包；改字落到 book-text 走 char_edits 四步（顺序不能换），F／F0／L0 成因码的区别见 [../../../knowledge/4-迭代/落字到book-text四步与F0-L0成因码.md](../../../knowledge/4-迭代/落字到book-text四步与F0-L0成因码.md)；写操作按上面「写操作」一节。
 6. **每步事件推库、核 `unpushed=0` 后立刻再数一次**：先推库、核对，再报“已放行”或待审数；这一次的数就是下一步的基线。口径同上，写清日期和版本。
 7. **记经验**：每轮至少记一条（做对了什么、踩了什么、前后数字）。通用的写 `knowledge/经验收件箱/`（`YYYY-MM-DD-主题.md`，四字段 frontmatter，跑 `python3 scripts/check.py`，直接推 main）；整本书的走法写该书仓 `经验/`。每轮一页清单：量 → 查干净（含字审页前 seg check）→ 抽样看图 → 改（缺省关）→ bench → 落地 → 再量 → 记经验。

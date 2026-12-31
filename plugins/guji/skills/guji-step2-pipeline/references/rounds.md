@@ -27,7 +27,7 @@
 
 - **先量法后改算法**：基准里最差的那批格先看一遍。量法问题（标签挂旧格号、bench 判字口径与产线不一致、执行机缺依赖、旧基线带 `--warm-cv`）常常比算法问题大；基线口径变了，旧基线作废重出。
 - **配置分层**：只对本册验证过的开关写 `books/<册>.yaml params`，不写 `config/book_defaults.yaml`（一改，已出 v0.1 的册就判过期）；`--override` 要包在 `params` 下，否则不报错也不生效；改开关后要 `--force`；整册必须 `--pages all`。
-- **负结果也要记**：试过没用的（0 翻转、有变坏、误伤过大、过拟合少数页、只是换检出与误报）写进该书经验，免得重复试。已知的清单在 [../../../knowledge/案例/各书迭代经验-2026-11-30.md](../../../knowledge/案例/各书迭代经验-2026-11-30.md)，别书的数字和名单不直接套。
+- **负结果也要记**：试过没用的（0 翻转、有变坏、误伤过大、过拟合少数页、只是换检出与误报）写进该书经验，免得重复试。别书的数字和名单不直接套。
 - **金标缺口**：金标太少、与库同源、挂旧格号、不覆盖写本字组或印章，都会让 bench 数字好看而量不到真问题。要新金标、要用户排人审的先问用户；金标改挂不随切分变的键（`u`、原图框、页号加原图校验）。
 - **新书开工三张表**：刻形字对表、异体归一表、按书的 `symbol_ref_blank` 等开关，先建再放行；先放行后撤回的，撤内容是流程内的事（总则第三节）直接做，做完报一行；只有不可恢复的批量永久删除才问。
 
@@ -41,7 +41,7 @@
 | 2 发版钉版本 | 宣布冻结；cv 有改动就发正式版本；册配置钉 cv、书级代码、字形库、语料号，推中心库 | 先 `db pull`、书仓 `git pull`，`GUJI_WORKSPACE` 指到本书；`guji pipeline job precheck --books <册段> --cv … --code … --glyph-pin …` 退出 0（也查册名并存） | precheck 退出 1 不交单 |
 | 3 交单 | 整轮 `guji pipeline job submit-round --book-id … --vols … --cv … --pin <manager 版本> --why … [--ledger <tsv>]`，缺省干跑、`--go` 才交；单册 `guji pipeline job submit …`。书没登记书仓表时加 `--ws-repo` | 干跑里书 ID、书仓、页范围对；交完 `guji pipeline job show <号>` 查；跑完不通知，要自己查 | — |
 | 4 收轮检查（含逐格比对） | **整轮单跑完自动做**；手工补时交一张收轮检查单（`job submit --kind roundcheck`，或本机 `guji pipeline round-check`）：新包对旧 main 逐格比、切分不回退闸、标 main 前硬检查、待审分层，一条单做完，不另拉包比对。有 bench 的步用 `guji bench run`／`ab` 复核 | 结论通过（`wiki/自动化流程/收轮检查单.md`）；放行字变化逐格看原图；人裁、绑定没丢；各步页数非 0、产物不是和 main 一字不差 | 有改错、人裁或绑定丢失、检查不通过：不标 main，先修；看图认为无害要放行，先给用户看列清单 |
-| 5 标 main 与收尾 | `guji pipeline products pack promote … --label <标签>`，联动写轮次、字格身份账入账（已进 `book-text` 的老册自动 `land --apply`，未过 3d 的新册自动跳过、不提前开待审）；格号变了走 [proofing.md](proofing.md) 的 4a 换包路径。整轮单缺省已自动做 | `pack list` 的 ★ 在新包上；已上线册线上条目数＝中心库 open 数 | 包不是正式版 cv 出的会被拒，不要自行 `--why` 放行；新书第一次上网站（G2）在 3d 落库后做 |
+| 5 标 main 与收尾 | `guji pipeline products pack promote … --label <标签>`，联动写轮次、字格身份账入账（已进 `book-text` 的老册自动 `land --apply`，未过 3d 的新册自动跳过、不提前开待审）；格号变了走 [proofing.md](../../guji-step4a-compress/references/proofing.md) 的 4a 换包路径。整轮单缺省已自动做 | `pack list` 的 ★ 在新包上；已上线册线上条目数＝中心库 open 数 | 包不是正式版 cv 出的会被拒，不要自行 `--why` 放行；新书第一次上网站（G2）在 3d 落库后做 |
 | 6 分析派活 | `pending-stats --prev` 按小步出表，从格数最大的类开始，抽样看图后再派（SKILL.md「用 pending-stats 与 benchmark 驱动一轮迭代」） | `unknown` 的格要查清；已上线的册用线上待审单扣落定的口径 | — |
 | 7 记轮次 | 包标签、待审 A→B、各小步增减、失败与耗时、基线（cv 版本、册配置版本、日期）；标 main 已自动记轮次，手动补用 `guji pipeline iterate auto-round`／`round-report`；每轮至少记一条经验 | 台账有记录 | — |
 
@@ -58,4 +58,4 @@
   3. 过闸后导出本地暂存：`guji text stage-export <册> -w <工作区> --label <2d★main 包>`（写本机 `reports/<册>/_staging/`，含 `char/cord/norm/umap/index.json`）。
 - **停下**：还有任何一格标着「算法再处理」或 `all_zero` 新字未清零就不进第三步；整页整列成片切分错不放过。
 
-过闸并导暂存后交第三步（3a 文意判字 → 仅重跑 `char_decide` 升后 3a ★main → 3b 标点 → 3c 专名 → **3d `guji text launch prepare` 一次落 `book-text` v0.1** → 4a `guji feedback land` 首发剩余待审上网，G2 问用户）；此后收单落票、换包走 [proofing.md](proofing.md)（4a–4b）。
+过闸并导暂存后交第三步（3a 文意判字 → 仅重跑 `char_decide` 升后 3a ★main → 3b 标点 → 3c 专名 → **3d `guji text launch prepare` 一次落 `book-text` v0.1** → 4a `guji feedback land` 首发剩余待审上网，G2 问用户）；此后收单落票、换包走 [proofing.md](../../guji-step4a-compress/references/proofing.md)（4a–4b）。

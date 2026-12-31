@@ -6,7 +6,7 @@
         --total 32 [--note "..."] [--apply]
 
 路径＝书 ID 末三位各一级（988g25ri0x → Book/i/0/x/988g25ri0x），用 book-index 的 Book id。
-只写条目骨架，不碰章文件；之后每册 `guji launch … prepare`、`guji uid init`（见《首次落字》页）。
+只写条目骨架，不碰章文件；之后每册 `guji text launch prepare`、`guji uid init`（见《首次落字》页）。
 首发前请设 GUJI_AUTO_ONLINE_LISTS=0。只用标准库。
 """
 import argparse

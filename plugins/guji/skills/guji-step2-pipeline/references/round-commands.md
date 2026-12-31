@@ -76,7 +76,7 @@ guji feedback live-check <书ID> --vol <册>
 guji pipeline close-check <册> --tier rough --pages <全部页>
 ```
 
-非 vol 编号的册名（如 bxgb）：`launch prepare`／`出v01.py` 要显式 `--chapter`，`guji land` 要显式 `--text-id`。`decide_gate`（定字出口只检测闸）：粗校档只报数不挡 v0.1，终校档 fail 判未过；补跑先 `guji pipeline status` 确认 `char_decide` 新鲜，再 `--from char_decide`；3d 出过 v0.1 的册默认不再整册重跑。
+非 vol 编号的册名（如 bxgb）：`guji text launch prepare` 要显式 `--chapter`，`guji land` 要显式 `--text-id`。`decide_gate`（定字出口只检测闸）：粗校档只报数不挡 v0.1，终校档 fail 判未过；补跑先 `guji pipeline status` 确认 `char_decide` 新鲜，再 `--from char_decide`；3d 出过 v0.1 的册默认不再整册重跑。
 
 ## 六、自动重算
 

@@ -1,6 +1,6 @@
 # 小批待审格按文意判（书线自己做）
 
-**这页是可直接照做的手册**：一条命令走完的顺序、判断表、停下来问的条件都在本页；手工备用路径、汉书试跑的坑、参校缺字开放填字在 [wenyi-batch-pitfalls.md](wenyi-batch-pitfalls.md)。依据在 [小批待审格按文意自判](../../../knowledge/3-文意与知识/小批待审格按文意自判-书线自己做.md)、[3a 放行规则](../../../knowledge/3-文意与知识/3a放行规则-各档定义.md)（口径唯一说明，会变，别抄）；模板与脚本样板见 [templates/wenyi-batch](../../templates/wenyi-batch/README.md)。口径总览见 [guji-step3a-judge](../../guji-step3a-judge/SKILL.md)。命令参数现查（`guji text wenyi-batch -h`）。
+**这页是可直接照做的手册**：一条命令走完的顺序、判断表、停下来问的条件都在本页；手工备用路径、汉书试跑的坑、参校缺字开放填字在 [wenyi-batch-pitfalls.md](wenyi-batch-pitfalls.md)。依据在 [小批待审格按文意自判](../../../knowledge/3-文意与知识/小批待审格按文意自判-书线自己做.md)、[3a 放行规则](../../../knowledge/3-文意与知识/3a放行规则-各档定义.md)（口径唯一说明，会变，别抄）；模板与脚本样板见 [templates/wenyi-batch](../../../templates/wenyi-batch/README.md)。口径总览见 [guji-step3a-judge](../../guji-step3a-judge/SKILL.md)。命令参数现查（`guji text wenyi-batch -h`）。
 
 ## 入口检查
 
