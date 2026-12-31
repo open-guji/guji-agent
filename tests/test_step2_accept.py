@@ -32,19 +32,40 @@ class Seg(unittest.TestCase):
 
 
 class Glyph(unittest.TestCase):
-    def test_only_all_zero_fails(self):
-        self.assertTrue(A.judge_2c([("01", "own_zero_borrow_has:字", 3), ("01", None, 2)])["ok"])
-        r = A.judge_2c([("001", "all_zero:字", 2)])
-        self.assertEqual((r["ok"], r["by_vol"]), (False, {"1": 2}))
+    MAINS = {"1": "new", "2": "new"}
+    OK = {"label": "new", "reasons_reliable": True, "first_entry": 0, "first_entry_chars": []}
+
+    def test_all_vols_counted_and_zero(self):
+        self.assertTrue(A.judge_2c(self.MAINS, {"1": self.OK, "2": self.OK})["ok"])
+
+    def test_new_chars_fail(self):
+        r = A.judge_2c(self.MAINS, {"1": {**self.OK, "first_entry": 2, "first_entry_chars": ["診", "膝"]}, "2": self.OK})
+        self.assertEqual((r["ok"], r["by_vol"], len(r["chars"])), (False, {"1": 2}, 2))
+
+    def test_missing_old_pack_or_old_manager_is_not_a_pass(self):
+        no_label = {k: v for k, v in self.OK.items() if k != "label"}
+        for g in (None, {**self.OK, "label": "old"}, no_label):
+            r = A.judge_2c(self.MAINS, {"1": self.OK, **({"2": g} if g else {})})
+            self.assertEqual((r["ok"], r["unmeasured"]), (False, ["2"]))
 
 
 class Near(unittest.TestCase):
     def test_pass(self):
         self.assertTrue(A.judge_2d([], snap(GOOD), "b")["ok"])
 
-    def test_low_shape_accuracy_fails(self):
-        r = A.judge_2d([], snap(GOOD, shape=(1000, 40.0, 95.0, 20, 0, 0, 1)), "b")
-        self.assertEqual((r["ok"], r["steps"]["shape"]["ok"], r["steps"]["admit"]["ok"]), (False, False, True))
+    @staticmethod
+    def models(method, wrong, n=1000):
+        return {**snap(GOOD), "models": [{"book_id": "b", "group": "g", "method": method, "v": [n, 100.0, None, wrong, 0]},
+                                          {"book_id": "other", "group": "g", "method": method, "v": [n, 100.0, None, n, 0]}]}
+
+    def test_releasing_method_below_target_fails(self):
+        r = A.judge_2d([], self.models("pair_clf", 30), "b")
+        self.assertEqual((r["ok"], r["methods"]["pair_clf"]["acc_pct"]), (False, 97.0))
+        self.assertTrue(A.judge_2d([], self.models("pair_clf", 5), "b")["ok"])
+
+    def test_evidence_only_method_is_reported_not_scored(self):
+        r = A.judge_2d([], self.models("flow_shape", 300), "b")
+        self.assertEqual((r["ok"], r["methods"]["flow_shape"]["ok"]), (True, None))
 
     def test_small_sample_is_not_scored(self):
         self.assertIsNone(A.judge_2d([], snap(GOOD, ai=(20, 100.0, 50.0, 10, 0, 0, 0)), "b")["steps"]["ai"]["ok"])

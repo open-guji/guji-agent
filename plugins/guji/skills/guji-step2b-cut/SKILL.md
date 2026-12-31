@@ -84,7 +84,7 @@ description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬
 2. `seg check` 全量跑完，需看图的列都有处置；被标的列不上字审页。
 3. ≥1 倍原图逐格带邻格复核，写明倍率与逐格证据。
 
-证据记 `guji pipeline seg hardgate <册> --record …`（写 `seg-hardgate/<册>.json`，`review-pages build` 自动查，不过拒出；2d 出口闸也查，且要求证据里的 `--pack` 就是过闸的那个 ★main 包，换了包要重记）。**这就是 2b 的验收**：每册都要有，整批用 [第二步第五节](../guji-step2-pipeline/SKILL.md) 的验收脚本核。**不用 `--skip-seg-gate` 凑数**；确要越过必须写理由。闸读空不能算通过（`seg premain`、`align-gate` 开头印「读了什么：N 页」，0 页退出 2）。
+证据记 `guji pipeline seg hardgate <册> --record …`（写 `seg-hardgate/<册>.json`，`review-pages build` 自动查，不过拒出；2d 出口闸也查，且要求证据里的 `--pack` 就是过闸的那个 ★main 包，换了包要重记）。**换包后不用整册重验**：`guji products diff <册> --a <证据包根> --b <新包根> --pages …`，只复核 `columns.tsv` 里 `cells`／`geom` 有变的列，再按新包记证据并在 `--look-note`／`--zoom-note` 写明沿用哪个旧包的结论（汉书 12-31 实测：换包后每册切分变了的列中位 13 列，全书 3.3%）。**这就是 2b 的验收**：每册都要有，整批用 [第二步第五节](../guji-step2-pipeline/SKILL.md) 的验收脚本核。**不用 `--skip-seg-gate` 凑数**；确要越过必须写理由。闸读空不能算通过（`seg premain`、`align-gate` 开头印「读了什么：N 页」，0 页退出 2）。
 
 **无金标册（新书）怎么得 col_exact**，两条路可并用但不混成一个数：
 
