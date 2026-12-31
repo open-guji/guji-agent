@@ -3,6 +3,9 @@
     python rows.py --tag p6                       # 字组：按整理本字分行，按数量 KMeans 拆 1–4 行，每行挑最可疑的 10 张
     python rows.py --tag p6 --all                 # 新字对：每组按整理本字分，格全部摆出来（每 10 张一行）
     python rows.py --tag p7 --revisit p5 --groups 暴𭧂 冐冒 …   # 补看：上一页某几组当时没展示的格全部摆出来，预选＝用户上次定的写法
+    python rows.py --tag p6 --prior               # 先跑 auto.py prior：按模型预标分行（不按整理本），预选＝预标，
+                                                  # 每行只摆把握最低的 3 张＋簇代表；预标全是一种写法且有把握的组只摆一行 6 张让人认
+    python rows.py --tag p7 --audit p6            # 抽检：auto.py propagate 自动给的格每组抽几张，预选＝模型判的写法
 
 行的预选写法 to：默认整理本字；--revisit 时取读回的写法（d2/<旧tag>_answers.json，由 readback.py 写）。
 只有「展示过」的格（行里 t 列表）读回后才能当训练样本。
@@ -13,7 +16,8 @@ from PIL import Image, ImageOps
 from common import D2, WORK
 N = 10; T = 92
 ap = argparse.ArgumentParser(); ap.add_argument("--tag", required=True); ap.add_argument("--all", action="store_true")
-ap.add_argument("--revisit"); ap.add_argument("--groups", nargs="*", default=[]); a = ap.parse_args()
+ap.add_argument("--revisit"); ap.add_argument("--groups", nargs="*", default=[]); ap.add_argument("--prior", action="store_true")
+ap.add_argument("--audit"); a = ap.parse_args()
 
 def chunks(l):
     k = (len(l) + N - 1) // N; return [l[j * len(l) // k:(j + 1) * len(l) // k] for j in range(k)]
@@ -25,7 +29,14 @@ def show(q, F):
     return list(o[:3]) + [R[km.labels_ == x][0] for x in range(z) if (km.labels_ == x).any()]
 
 out = []
-if a.revisit:
+if a.audit:
+    old = {x["p"]: x for x in json.load(open(D2 / f"{a.audit}_rows.json"))}; au = json.load(open(D2 / f"{a.audit}_audit.json"))
+    for p, l in au.items():
+        by = C.defaultdict(list)
+        for c, to in l: by[to].append(int(c))
+        S = [dict(t=ch, cells=ch, to=to, n=len(ch)) for to, cs in by.items() for ch in chunks(cs)]
+        if S: x = old.get(p, {}); out.append(dict(p=p, t="抽检", v=x.get("v"), src=a.audit, n=sum(s["n"] for s in S), s=S))
+elif a.revisit:
     old = json.load(open(D2 / f"{a.revisit}_rows.json")); ans = json.load(open(D2 / f"{a.revisit}_answers.json"))
     src = old[0].get("src", a.revisit) if old else a.revisit
     for x in old:
@@ -38,6 +49,7 @@ if a.revisit:
         if S: out.append(dict(p=x["p"], t="补看", v=x.get("v"), src=x.get("src", a.revisit), n=sum(s["n"] for s in S), s=S))
 else:
     O = json.load(open(D2 / f"{a.tag}.json")); E = np.load(D2 / f"{a.tag}E.npy"); PR = json.load(open(D2 / f"{a.tag}_PR.json"))
+    PRI = json.load(open(D2 / f"{a.tag}_prior.json")) if a.prior else None
     G = C.defaultdict(list)
     for i, o in enumerate(O):
         if not o["h"]: G[o["g"]].append(i)
@@ -45,8 +57,13 @@ else:
         ix = G[g]
         if len(ix) < (1 if a.all else 8): continue
         by = C.defaultdict(list)
-        for i in ix: by[O[i]["ref"] or ""].append(i)
+        pc = (lambda i: PRI["cells"].get(str(i), {})) if PRI else (lambda i: {})
+        for i in ix: by[pc(i).get("pred") or O[i]["ref"] or ""].append(i)
         S = []
+        if PRI and PRI["groups"].get(p, {}).get("route") == "单一" and len(by) == 1:
+            (c, l), = by.items(); rs = np.random.default_rng(0).permutation(l)[:6]
+            S.append(dict(n=len(l), t=[int(z) for z in rs], cells=[int(z) for z in l], to=c))
+            out.append(dict(p=p, t=t, g=g, src=a.tag, n=len(l), s=S, prior="单一")); continue
         for c, l in sorted(by.items(), key=lambda z: -len(z[1])):
             l = np.array(l); F = E[l]
             if a.all:
@@ -59,7 +76,12 @@ else:
             lab = KMeans(k, n_init=4, random_state=0).fit_predict(F) if k > 1 else np.zeros(len(l), int)
             for j in range(k):
                 q = np.where(lab == j)[0]
-                if len(q): S.append(dict(n=len(q), t=[int(l[z]) for z in show(q, F)], cells=[int(l[z]) for z in q], to=c))
+                if not len(q): continue
+                if PRI:   # 把握最低的 3 张＋簇代表
+                    pp = np.array([pc(int(l[z])).get("p", 0) for z in q]); low = list(q[np.argsort(pp)][:3])
+                    rest = [z for z in show(q, F) if z not in low]; t_ = low + rest[:N - len(low)]
+                else: t_ = show(q, F)
+                S.append(dict(n=len(q), t=[int(l[z]) for z in t_], cells=[int(l[z]) for z in q], to=c))
         if S: out.append(dict(p=p, t=t, g=g, src=a.tag, n=sum(s["n"] for s in S), s=S))
 out.sort(key=lambda x: -x["n"])
 pg = WORK / f"page_{a.tag}/s"; pg.mkdir(parents=True, exist_ok=True)
