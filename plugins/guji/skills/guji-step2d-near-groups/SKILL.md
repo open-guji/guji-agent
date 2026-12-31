@@ -60,6 +60,10 @@ description: 形近字组（形近字、异体字、字族、混用字组）在�
 4. **上线前验证**：金标只收人裁事件（`level=human`，后写盖先写，用 `u` 解析现行格号）；按册留出 0 错；再抽 30 格（不足全抽）≥1 倍原图逐格看 0 错。
 5. **登记与回灌**：改登记表或书配置；v0.1 之后的册不重跑，走待审单事件改字；下一波册直接生效。
 
+## 验收（2d 做没做、有没有效）
+
+两项都过才算做到位：① 设置齐（book_prompt、l2 jys、pair_clf、stages.pair）；② 放得准（自动放行 ≥99.9%、按图分类 ≥99%、AI ≥99%，已核 ≥30 格才评，没有「放行有错」的组）。用 `scripts/step2_accept.py` 一次核，做法与退出码见 [第二步第五节](../guji-step2-pipeline/SKILL.md)。2d 出口闸另查生效配置挂了 `stages.pair.model`（这部书确实不做时给 `--allow-no-pair 理由`）。
+
 ## 起跑前检查
 
 `guji pipeline round-check` 的 preflight 已查：册配置点名的 `config/groups/*.json` 缺不缺、有 `pair_clf.json` 有没有挂 `stages.pair`（manager dev 12-13 起，下次发版生效；缺了静默不跑，只提醒）。整组（如文渊阁）一次看全用 `scripts/near_groups_readiness.py`（书层、组层合起来算生效值，并标明来自哪层）。
