@@ -13,7 +13,7 @@
         异体型（type=variant）的组不挑——它们走归一字事件或留待审；切分类、缺字、符号、乱码等原因也不挑。
   prep  --dir <目录> --book-text <书的 book-text 目录> --ws <书 id> [--products <产物根>] [--skip-groups wm]
         每组一个子目录 run/<组>/，调 `guji text wenyi-batch prep` 出 blindA／blindB，再自己出 blindC（乱序）与 mapC.json。
-        book-text 目录要先含这些册的 <册>.char.json（稀疏克隆，见 skill guji-step3a-wenyi-batch）。
+        book-text 目录要先含这些册的 <册>.char.json（稀疏克隆，见 skill guji-step3a-judge 的 references/wenyi-batch.md）。
   agg   --dir <目录> --models <A 路模型>,<B 路模型>,<C 路模型>
         读各组 outA／outB／outC（子会话写的），C 路映回原编号，写 majority_in.jsonl（直接喂 manager 写入器）并打印统计。
         三路至少两个不同模型。人名地名、两读都通、含中低把握、三路不同字的格也写进去：写入器不放，只记备注。

@@ -5,7 +5,7 @@ description: 第四步 4b 待审归零：4a 压完后剩下的格由人在网站
 
 # 4b 待审归零
 
-**这页是可直接照做的手册**；为什么这样分流、人点的可靠性与工作量估算在 [4b 分析与依据](../../knowledge/4-反馈迭代/4b-分析与操作流程.md)；出页的版式、取图口径、踩坑细则在[人标页与审阅页规则](../../knowledge/4-反馈迭代/人标页与审阅页规则.md)（**出页前读一遍**）。
+**这页是可直接照做的手册**；为什么这样分流、人点的可靠性与工作量估算在 [4b 分析与依据](../../knowledge/4-迭代/4b-分析与操作流程.md)；出页的版式、取图口径、踩坑细则在[人标页与审阅页规则](../../knowledge/4-迭代/人标页与审阅页规则.md)（**出页前读一遍**）。
 
 人审的终局在网站：用户或会员在网站待审单上选字清零。**4b 做的是把人要点的格组织好、把结果读回对账，不代人判字。**
 
@@ -32,7 +32,7 @@ description: 第四步 4b 待审归零：4a 压完后剩下的格由人在网站
 |---|---|---|
 | 混用字（己已巳、日曰、千干、戍戌…）、异义字对 | 3a 文意三路盲判（[4a 形近字桶](../guji-step4a-compress/references/near-groups-majority.md)）；**混用字不上人审页**（人按印出来的形点，与文意口径冲突） | 人名地名、`isname`、三路不全同或不都高把握 |
 | R02 `ref_absent` 参校无字 | 3a 文意高置信即放 | 中低置信无其他证据 |
-| lib_missing 新字 | 2c 的快审页（[按字出 char_card 页](../../knowledge/4-反馈迭代/特殊情况/lib_missing新字快审-按字出char_card页.md)） | — |
+| lib_missing 新字 | 2c 的快审页（[按字出 char_card 页](../../knowledge/4-迭代/特殊情况/lib_missing新字快审-按字出char_card页.md)） | — |
 | 整理本无此字、库首选分高、看图一致 | 「库首选预填、人只点错」核对页（`templates/lib-confirm-page/`）；**先看 3a 能不能放** | 夹注半格、切分可疑的格不放这页 |
 | ref_ocr_diff | 第二文字证人排序（`templates/ref-witness/`，只排序不放行） | 人点（没有可放行子类） |
 | 异体对 | 只登记，留网站待审，不出页 | 有空逐对训练 |
@@ -67,7 +67,7 @@ description: 第四步 4b 待审归零：4a 压完后剩下的格由人在网站
 
 1. 读回：`ArtifactData list`（`i_*` 是逐格裁决，`s_*` 是页文档；一簇只记代表格，要簇到成员的对照表再扩到每一格）。
 2. 落事件：`guji review-pages pair-events <页型> --items … --results … --book …`，先 dry-run，确认后 `--apply --batch … --reviewer …`。点选算用户人裁：`level=human`、`by` 为点按钮的人、`channel=console`；AI 自判仍记 `ai`。`channel` 只能取 console／web_vote／opinion／script／llm／vision，写 review_page 会被推库整批拒收。
-3. **12-16 起人裁／confirm 改走新表 `text_decision`**（`/v1/decision/submit`），命令以[撤事件与推库闸第三节](../../knowledge/4-反馈迭代/特殊情况/撤事件与推库闸.md)为准，切换后别再往 events 追加 confirm。
+3. **12-16 起人裁／confirm 改走新表 `text_decision`**（`/v1/decision/submit`），命令以[撤事件与推库闸第三节](../../knowledge/4-迭代/特殊情况/撤事件与推库闸.md)为准，切换后别再往 events 追加 confirm。
 4. 事件缺 `u` 会被中心库拒收，先 `guji uid stamp <文件> --write`；`guji ctx-ruling write` 要带 `-w`。
 5. `GUJI_ACTOR=<署名> guji db sync`，核 `unpushed=0`。**改字形库只走 `glyph_audit` 事件**，不手改；推库前看 `db push --with-glyph --dry-run` 的 voids，要作废人裁的清单交用户点头后带 `--approve-voids`；推完 `guji db status` 看 behind=0。
 
@@ -99,4 +99,4 @@ description: 第四步 4b 待审归零：4a 压完后剩下的格由人在网站
 
 ## 经验页
 
-[4b 分析与依据](../../knowledge/4-反馈迭代/4b-分析与操作流程.md)、[人标页与审阅页规则](../../knowledge/4-反馈迭代/人标页与审阅页规则.md)、[待审口径与报数格式](../../knowledge/4-反馈迭代/待审口径与报数格式.md)、[一格怎么离开待审](../../knowledge/4-反馈迭代/特殊情况/AI级裁定要写confirm事件才离开待审.md)、[撤事件与推库闸](../../knowledge/4-反馈迭代/特殊情况/撤事件与推库闸.md)。
+[4b 分析与依据](../../knowledge/4-迭代/4b-分析与操作流程.md)、[人标页与审阅页规则](../../knowledge/4-迭代/人标页与审阅页规则.md)、[待审口径与报数格式](../../knowledge/4-迭代/待审口径与报数格式.md)、[一格怎么离开待审](../../knowledge/4-迭代/特殊情况/AI级裁定要写confirm事件才离开待审.md)、[撤事件与推库闸](../../knowledge/4-迭代/特殊情况/撤事件与推库闸.md)。

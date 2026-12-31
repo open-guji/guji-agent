@@ -1,8 +1,8 @@
 ---
-step: 2
-applies_to: manager 0.8.x
+step: 2a
+applies_to: all
 updated: 2026-12-29
-source: 汉书 38／44／52 册首发前（12-29），手钉重切页上 9 张旧卡与账错位
+source: 汉书 38／44／52 册首发前（12-29），手钉重切页上 9 张旧卡与账错位；适用范围：manager 0.8.x
 ---
 
 # 手钉页重切并标 main 后，要把待审卡和账对一次

@@ -7,7 +7,7 @@
 | 做什么 | 命令／做法 | 核 |
 |---|---|---|
 | 建书仓（云会话建不了组织仓） | 用户手建空仓，或 ai-team `process/repo_create.py`；克隆后 `guji start new <书id> --title …`（`guji start new -h` 确认存在；没有就照[书仓目录规范](../../../knowledge/1-新书启动/书仓目录规范.md)手建，别照上一本手抄，`.gitignore` 要含 `_packs/ reports/ perf/`） | 新会话只看 README 能接着干 |
-| 放行规则 | 把 `../../guji-new-book/references/settings-allow.json` 合并进书仓 `.claude/settings.json`（去重、不删原条目），推 main | — |
+| 放行规则 | 把 `../../guji-step1-start/references/settings-allow.json` 合并进书仓 `.claude/settings.json`（去重、不删原条目），推 main | — |
 | 目录模式 | 先定（[text_layout](../../../knowledge/1-新书启动/目录模式text_layout-册卷怎么分.md)） | — |
 | 进中心库（写） | 先写最小 `books/<册>.yaml`（`db init` 与 `source pull` 都要）；`guji db pull` → `guji db init --dry-run` → `db init` → `db push` | `guji db status`：behind 0、unpushed 空 |
 | 任务库登记 | 书 ID → 仓登记在 manager `jobs/spec.py` 的 `WS_REPOS`，或每张单写 `ws_repo`／`--ws-repo` | `job submit --dry-run` 仓地址对 |

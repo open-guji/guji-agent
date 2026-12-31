@@ -1,8 +1,8 @@
 ---
 step: 1f, 3a
-applies_to: all（无参校本书尤其）
+applies_to: all
 updated: 2026-12-22
-source: 字貫 册2–12 AI 预判 57,741 条 level=ai 确认；CV0 12-22 核查
+source: 字貫 册2–12 AI 预判 57,741 条 level=ai 确认；CV0 12-22 核查；适用范围：all（无参校本书尤其）
 ---
 
 # AI 预判冷启动：同模型两轮不算独立证据，整格切坏成批被确认

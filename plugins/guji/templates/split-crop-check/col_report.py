@@ -2,7 +2,7 @@
 """逐列切分缺陷表（宋书线 12-28，用户「切分要一列一列分析好」）：读一册产物包，对每个含 seg_defect 格的列出一行。
 
 用法：col_report.py <包根> <册号> <out.tsv> [cells.tsv]
-  cells.tsv＝`guji launch … prepare --gate-only` 落的 reports/<册>/_v01/cells.tsv；给了就按首发闸口径（pending_reason=seg_defect，含 merged／clipped／bleed／jiazhu_uneven 等）取缺陷格，不给只认包里 doubts 带 seg_defect 的格。
+  cells.tsv＝`guji text launch prepare … --gate-only` 落的 reports/<册>/_v01/cells.tsv；给了就按首发闸口径（pending_reason=seg_defect，含 merged／clipped／bleed／jiazhu_uneven 等）取缺陷格，不给只认包里 doubts 带 seg_defect 的格。
   包根 = 含 <册号>/ 的目录（例 `guji products --label L --to D pack fetch 04` 之后用 D/04 作包根的上一级即 D）。
   即 <包根>/<册号>/{row_segment,char_decide,border_detect}/pNNNN.json。
 

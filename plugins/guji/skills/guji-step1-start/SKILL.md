@@ -1,15 +1,15 @@
 ---
 name: guji-step1-start
-description: 古籍第一步「新书启动」（guji start）的分步向导：1a 元数据、1b 开仓、1c 原图与书影、1d 整理本与页钉位、1e 版式与参数、1f 先行册试跑与冷启动。用户说"第一步""新书启动""1a／1b／1c／1d／1e／1f""book-index 建书目""开仓""登记原图""拆页""国内书影／COS""整理本""页钉位""量版式""页型普查""开书体检""借库""冷启动快审""先行册试跑""第一步出口"时用。整本书从头到出 v0.1 怎么推进、授权清单、进度表用 guji-new-book；之后的轮次用 guji-step2-pipeline。
+description: 古籍第一步「新书启动」（guji start）的分步向导：1a 元数据、1b 开仓、1c 原图与书影、1d 整理本与页钉位、1e 版式与参数、1f 先行册试跑与冷启动。用户说"第一步""新书启动""1a／1b／1c／1d／1e／1f""book-index 建书目""开仓""登记原图""拆页""国内书影／COS""整理本""页钉位""量版式""页型普查""开书体检""借库""冷启动快审""先行册试跑""第一步出口"时用。新书从立项到先行册跑通的授权清单和进度表也在本页；之后的轮次用 guji-step2-pipeline。
 ---
 
 # 第一步　新书启动（1a–1f）
 
-**这页是可直接照做的手册**：顺序、判断、出口线、停下来问的点都在本页；各小步的命令与核法在 [references/1b-1f-commands.md](references/1b-1f-commands.md)；为什么这样、数据与教训在[第一步主流程](../../knowledge/1-新书启动/主流程.md)、[新书自动推进契约](../../knowledge/1-新书启动/新书自动推进契约.md)与[常见坑](../../knowledge/1-新书启动/特殊情况/常见坑.md)。整本书从头到 v0.1 的总进度、授权清单用 [guji-new-book](../guji-new-book/SKILL.md)（其 [stages](../guji-new-book/references/stages.md) 是更全的分小步表）；规格与出口以 manager `doc/1-新书启动/README.md` 为准。命令参数现查 `-h`。
+**这页是可直接照做的手册**：顺序、判断、出口线、停下来问的点都在本页；各小步的命令与核法在 [references/1b-1f-commands.md](references/1b-1f-commands.md)；为什么这样、数据与教训在[第一步主流程](../../knowledge/1-新书启动/主流程.md)、[新书自动推进契约](../../knowledge/1-新书启动/新书自动推进契约.md)与[常见坑](../../knowledge/1-新书启动/特殊情况/常见坑.md)。更全的分小步表见 [stages](references/stages.md)，人要做的事见 [people](references/people.md)，症状对照见 [pitfalls](references/pitfalls.md)；规格与出口以 manager `doc/1-新书启动/README.md` 为准。命令参数现查 `-h`。
 
 ## 入口检查
 
-1. 先查这本书已有什么，**不重复建**：book-index（题名异体都搜：鰲／鳌、須／须）、`guji-workspace` 下的书仓、书仓根 `开书进度.yaml`（有就接着做，`approvals:` 里记了的授权照用）、中心库（`guji_api_read` 的 `volume_status`）。已进 book-text 的册不属于第一步，转 `guji-iterate`。文件与实查对不上，以实查为准并告诉用户。
+1. 先查这本书已有什么，**不重复建**：book-index（题名异体都搜：鰲／鳌、須／须）、`guji-workspace` 下的书仓、书仓根 `开书进度.yaml`（有就接着做，`approvals:` 里记了的授权照用）、中心库（`guji_api_read` 的 `volume_status`）。已进 book-text 的册不属于第一步，转 `guji-step2-pipeline` 或对应的 GM4 skill。文件与实查对不上，以实查为准并告诉用户。
 2. 工具：manager、cv 为最新正式版，`guji version` 能跑才算装好；不问「装哪个版本」（manager 最新正式版，cv 钉同批在做的书当前统一钉）。
 3. 令牌只看变量名在不在（读 `GUJI_DATA_TOKEN_READ`；写正式库 `GUJI_DATA_TOKEN_PROD`，临时设、用完不留；任务库 `JOBSDB_TOKEN`；国内书影 `COS_*`），不打印、不写进仓或聊天。缺令牌或权限就停下告诉用户。
 
@@ -60,11 +60,11 @@ G0 开书确认 → 1a → 1b → 1c ┐
 
 ## 什么要问用户
 
-项目内会话按[总则](../../knowledge/总则.md)第三节：流程内的事直接做、做完报一行；项目外用户按 `guji-iterate` 的「写操作」一节先问。**新书只在三个关口问**（[契约](../../knowledge/1-新书启动/新书自动推进契约.md)）：
+项目内会话按[总则](../../knowledge/总则.md)第三节：流程内的事直接做、做完报一行；项目外用户按 `guji-overview` 的「写操作」一节先问。**新书只在三个关口问**（[契约](../../knowledge/1-新书启动/新书自动推进契约.md)）：
 
 - **G0 开书确认**：版本选择＋一揽子授权，一张卡，同意后记进 `开书进度.yaml` 的 `approvals:`（范围限本书）。授权内容：书仓 `code/` 出新版打 tag；`db push`／`db sync`／`events route`；产物包上传、新册首跑标 main、按流程 `land`（不含首次发站）；国内书影压缩与 COS 上传（只存储）；book-text 只 commit 到 dev（含首次直推）、book-index 提交；在自己书仓加一次性 Actions 取原图；付费大模型单次 ≤30 美元直接花。
 - **G1 第一步出口体检卡**（上节）。
-- **G2 新书第一次上网站**（带书影，对外发布）：3d 出 v0.1 之后（原 2e 已迁至 3d），不在本步。
+- **G2 新书第一次上网站**（带书影，对外发布）：3d 出 v0.1 之后，不在本步。
 
 此外只在这些情形问，一件事只问一次：新的判定算法或阈值；新混用字组登记；删数据、批量撤库、`--force`、打 1.0；花钱超 30 美元；被权限分类器拦下的步骤（报 Book 改权限，不换命令绕）；在别人仓里加 Actions。单个字拿不准不问，挂网站待审。1f 首批快审页验收过线自动发布，点选＝人裁，不为发页另问；**机器判断不能写成用户裁**。
 
@@ -87,4 +87,4 @@ G0 开书确认 → 1a → 1b → 1c ┐
 
 ## 经验页
 
-[GM1 线](../../knowledge/1-新书启动/GM1线-指示与经验.md)、[第一步主流程](../../knowledge/1-新书启动/主流程.md)、[常见坑](../../knowledge/1-新书启动/特殊情况/常见坑.md)（1a–1f 按小步排）、[案例/开书经验](../../knowledge/案例/开书经验/)（含[朱楓林集与汉书复盘](../../knowledge/案例/开书经验/朱楓林集与汉书-2026-11.md)）。踩了新坑记到本书仓 `经验/开书经验.md`（`guji-book-log`），跨书通用的再提炼进本仓。
+[第一步主流程](../../knowledge/1-新书启动/主流程.md)、[常见坑](../../knowledge/1-新书启动/特殊情况/常见坑.md)（按 1a–1f 排）。踩了新坑记到本书仓 `经验/开书经验.md`（`guji-book-log`），跨书通用的再提炼进本仓。

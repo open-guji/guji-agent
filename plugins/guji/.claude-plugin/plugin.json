@@ -1,6 +1,6 @@
 {
   "name": "guji",
-  "description": "古籍数字化流程（guji-manager 五步）的 skill、命令与 MCP 工具",
+  "description": "古籍数字化流程（guji-manager GM1–GM6）的 skill、命令与 MCP 工具",
   "author": {
     "name": "open-guji"
   },

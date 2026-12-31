@@ -5,13 +5,13 @@ description: 第四步 4a 待审压缩（循环）：对齐包与单、pending-s
 
 # 4a 待审压缩（循环）
 
-**这页是可直接照做的手册**：顺序、命令、判断表、停下来问的条件都在本页；做形近字桶的完整命令在 [references/near-groups-majority.md](references/near-groups-majority.md)；为什么这样、数据与教训在 [4a 分析与依据](../../knowledge/4-反馈迭代/4a-分析与操作流程.md)。命令参数现查（`guji feedback -h`），逐步命令表在 `guji-iterate` 的 [proofing](../guji-iterate/references/proofing.md)。总图见[第四步主流程](../../knowledge/4-反馈迭代/主流程.md)，这条线的指示见 [GM4 线](../../knowledge/4-反馈迭代/GM4线-指示与经验.md)。
+**这页是可直接照做的手册**：顺序、命令、判断表、停下来问的条件都在本页；做形近字桶的完整命令在 [references/near-groups-majority.md](references/near-groups-majority.md)；为什么这样、数据与教训在 [4a 分析与依据](../../knowledge/4-迭代/4a-分析与操作流程.md)。命令参数现查（`guji feedback -h`），逐步命令表在 [proofing](../guji-step4a-compress/references/proofing.md)。总图见[第四步主流程](../../knowledge/4-迭代/主流程.md)。
 
-**4a 做的是什么**：把 2b–2d、3a 的做法用在**待审格**上（对象从整册产物变成待审格），改动写事件或对待审格局部重放，不整册重来；**不是退回**。**出口**＝C01 与 unknown 为 0、每个原因码都有落点、剩下全是要人点的格，交 4b（用户 12-13 定）；大套书不要求归零（[分档推进](../../knowledge/4-反馈迭代/大套书分档推进与4a闭环.md)）。
+**4a 做的是什么**：把 2b–2d、3a 的做法用在**待审格**上（对象从整册产物变成待审格），改动写事件或对待审格局部重放，不整册重来；**不是退回**。**出口**＝C01 与 unknown 为 0、每个原因码都有落点、剩下全是要人点的格，交 4b（用户 12-13 定）；大套书不要求归零（[分档推进](../../knowledge/4-迭代/大套书分档推进与4a闭环.md)）。
 
 ## 入口检查
 
-- book-text `text_version` 在 0.x（≥1.0 走 4e）；该册已在 book-text main，待审单已上线（第二步的事）。
+- book-text `text_version` 在 0.x（≥1.0 走 GM6）；该册已在 book-text main，待审单已上线（第二步的事）。
 - 书线交来第三步残留清单（TSV，放书仓 `reports/`）：仍开着的待审格、专名 `new_candidate`／`ambiguous`、未过验收线的类别。
 - 一书只留一条写库线；别的会话正在收同一批票先对齐。
 
@@ -39,15 +39,15 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 - C01 非 0 → 补件（升执行机 glyph.db、补字组模型／提示词、修参校路径），从 `char_decide` 重跑；**不进人审**。脉经例：41 格 stage_missing 是 land 没带 glyph.db，`guji db pull -w <书仓克隆>`＋`guji pipeline products pack fetch <册> -w .`＋`GUJI_ACTOR=… guji land <册> -w . --text-id <书ID> --no-pull --no-publish --apply` 即清零。
 - unknown／空标签非 0 → 规则漏了，报 GM2 补规则，该格先不处理。
 - 现网标签是旧判据（看不到 C01／X06 行、并格新判据）→ 先从 `char_decide` 局部重标，其余数字暂不当基线。
-- 页内待审 ≥5 格先按页体检（`templates/page-scan/`），≥5 格的字对按对修（`templates/near-groups/pending_near_scan.py`），别一律重跑（[待审分诊](../../knowledge/4-反馈迭代/待审分诊-按类决策.md)）。
+- 页内待审 ≥5 格先按页体检（`templates/page-scan/`），≥5 格的字对按对修（`templates/near-groups/pending_near_scan.py`），别一律重跑（[待审分诊](../../knowledge/4-迭代/待审分诊-按类决策.md)）。
 
 ### 3 校标签（占比反常的码必做）
 
-格数前五的码各抽 20 格看图，问「标签说的根因对不对」；<80% 就是这个码要改：先在[原因码页](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)第五节记一条再改判法，不等攒够。**切分类只信人核**（AI 读小图判「一半误报」是错的，脉经 12 格人核 11/12 确有切分错）。
+格数前五的码各抽 20 格看图，问「标签说的根因对不对」；<80% 就是这个码要改：先在[原因码页](../../knowledge/4-迭代/待审原因码-校准与每码下一步.md)第五节记一条再改判法，不等攒够。**切分类只信人核**（AI 读小图判「一半误报」是错的，脉经 12 格人核 11/12 确有切分错）。
 
 ### 4 分桶
 
-每格归一个去向，派活表见下节；每个原因码谁做、出口见[原因码页第三节](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)。**形近字格别只信看板**：看板只统计页面带 grp 的格；原因是 `variant_pair`／`near_form_guard`／`ref_ocr_diff`／`lib_sparse_dissent` 的格不带组，要按（库首位，整理本字）查 v2 登记表反查（`majority_pipeline.py scan` 已含）。
+每格归一个去向，派活表见下节；每个原因码谁做、出口见[原因码页第三节](../../knowledge/4-迭代/待审原因码-校准与每码下一步.md)。**形近字格别只信看板**：看板只统计页面带 grp 的格；原因是 `variant_pair`／`near_form_guard`／`ref_ocr_diff`／`lib_sparse_dissent` 的格不带组，要按（库首位，整理本字）查 v2 登记表反查（`majority_pipeline.py scan` 已含）。
 
 ## 分桶与做法（每格一个去向）
 
@@ -75,14 +75,14 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 
 ## 5 选改法
 
-**钉子（写事件）＞局部重跑＞整册重跑**；只改判字名单只对待审格单跑（[不重跑改走待审单](../../knowledge/4-反馈迭代/v0.1后不重跑改走待审单.md)）。改缺省会让产物过期，先 `code_equiv` 核对（[改缺省与 code-equiv 核对](../../knowledge/4-反馈迭代/特殊情况/改缺省与code-equiv核对.md)）。版本、组配置攒成一档再重放，在途单先停再升版。
+**钉子（写事件）＞局部重跑＞整册重跑**；只改判字名单只对待审格单跑（[不重跑改走待审单](../../knowledge/4-迭代/v0.1后不重跑改走待审单.md)）。改缺省会让产物过期，先 `code_equiv` 核对（[改缺省与 code-equiv 核对](../../knowledge/4-迭代/特殊情况/改缺省与code-equiv核对.md)）。版本、组配置攒成一档再重放，在途单先停再升版。
 
 ## 6 写事件、推库、读回
 
 1. 写 confirm 事件：带 `u`（取现行账 `guji uid show`）与 `level`／`by`／`channel`；`channel` 只能取 console／web_vote／opinion／script／llm／vision；AI 级过 `release_gate`。配对一律（书，册，u）；前漢書同一 u 在不同册是不同格。
-2. **12-16 起人裁／confirm 改走新表 `text_decision`**（`/v1/decision/submit`），命令以[撤事件与推库闸第三节](../../knowledge/4-反馈迭代/特殊情况/撤事件与推库闸.md)为准，切换后别再往 events 追加 confirm。
+2. **12-16 起人裁／confirm 改走新表 `text_decision`**（`/v1/decision/submit`），命令以[撤事件与推库闸第三节](../../knowledge/4-迭代/特殊情况/撤事件与推库闸.md)为准，切换后别再往 events 追加 confirm。
 3. `GUJI_ACTOR=<署名> guji db sync [--only <路径>]`，核 `unpushed=0`（`--only` 会顺带推本地其他未推事件）。
-4. 事件写了格没离开待审：查[一条规则](../../knowledge/4-反馈迭代/特殊情况/AI级裁定要写confirm事件才离开待审.md)四条（kind=confirm、（册，u）、v 在落定集合、level 对）；写 `ctx_ruling` 不落定。
+4. 事件写了格没离开待审：查[一条规则](../../knowledge/4-迭代/特殊情况/AI级裁定要写confirm事件才离开待审.md)四条（kind=confirm、（册，u）、v 在落定集合、level 对）；写 `ctx_ruling` 不落定。
 5. **读回**：中心库只读 SQL 数 `text_decision` 批次格数（用 curl，python urllib 会 403；令牌 `GUJI_DATA_TOKEN_READ`，云端要 `SSL_CERT_FILE=~/.ccr/ca-bundle.crt`）；重取 `/api/pending` 看 `cells`；对不上 `guji pending-parity`，再 `guji pending-settle`（先不加 `--apply`）。
 6. **撤**：只撤 AI 级——`ruling_void --kind confirm --batch <批>`，先 `--dry-run`，不带 `--sync`；撤后条目要重开才回网站。land 前仍挂着 AI confirm 的条目会被当已放行关掉，要重开复核先撤 AI 事件。
 
@@ -99,7 +99,7 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 - [ ] 每个原因码有落点：已修／已按对应小步做完／确定留人（异体对、无第二证人的 ref_ocr_diff、人名地名等）
 - [ ] 现网 `cells` 与中心库对账一致，报数含三栏
 - [ ] 形近字桶已反查不带组的格，放行批已抽样无错
-- [ ] **交用户上站审阅前加做 5 项前置体检**（详[康熙 04/05 框检切分与 GM4a 前置体检](../../knowledge/4-反馈迭代/康熙04-05框检切分与GM4a前置体检-2026-12-30.md)）：
+- [ ] **交用户上站审阅前加做 5 项前置体检**（详[康熙 04/05 框检切分与 GM4a 前置体检](../../knowledge/4-迭代/特殊情况/康熙04-05框检切分与GM4a前置体检-2026-12-30.md)）：
   - 框检与抹框优先整框 `exact_poly_erase: true, end_fallback: false`＋`_snap_frame_y`（`#3083`），关 `split_inner`／`recall_x_tol:24`；逐格 `frame_strip` 禁兜底（金标 25% 伤笔画 vs 0%）
   - `ring_read` 与 `circle_recall` 分开判：**未经该册看图抽检不得开 `circle_recall`**（康熙 04 册 21/21 误伤 `亻`；05 册 `ring=None` 15+ 误伤 `刂/力/卩` 且劈坏 `剶`）
   - 跑 `seg_detect.py` 全册扫查，**复核时并排看「原页框＋实际 `char_patch`」**（`FOR/Fend/Lh/Lv` 读原列图，会误报已擦净的框杠，但能抓出吃下字、宽夹注与残角）
@@ -114,7 +114,7 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 ## 坑
 
 - 补跑出包后待审单不自动刷新，先收单再外推数字。
-- 标 main 对上过站的册会自动 `land` 并发站（[收单推库发站的坑](../../knowledge/4-反馈迭代/特殊情况/收单推库发站的坑.md)）。
+- 标 main 对上过站的册会自动 `land` 并发站（[收单推库发站的坑](../../knowledge/4-迭代/特殊情况/收单推库发站的坑.md)）。
 - 册名别名（改过册号的书）：旧名写进新册 yaml 的 `aliases`，推库后跑一次 `pending-parity`。
 - 册号补零：全唐文 3 位，前漢書 2 位。
 - 推库不设 `GUJI_ACTOR`、事件缺 `u` 会被拒；先 `guji uid stamp <文件> --write`。
@@ -138,4 +138,4 @@ guji pending-stats --ws <书ID> --text <书ID> --vols 1-120 --book <书名> --ou
 
 ## 经验页
 
-[4a 分析与依据](../../knowledge/4-反馈迭代/4a-分析与操作流程.md)、[原因码](../../knowledge/4-反馈迭代/待审原因码-校准与每码下一步.md)、[形近字组总览](../../knowledge/形近字组/总览.md)、[压待审通用做法](../../knowledge/4-反馈迭代/v0.1后压待审通用做法.md)、[常见坑](../../knowledge/4-反馈迭代/特殊情况/常见坑.md)、[写事件与落票的坑](../../knowledge/4-反馈迭代/特殊情况/写事件与落票的坑.md)、[落字四步](../../knowledge/4-反馈迭代/落字到book-text四步与F0-L0成因码.md)、[全唐文 061–120 压审总结与前置根治](../../knowledge/4-反馈迭代/4a-全唐文压审总结与前置根治-2026-12-28.md)（W0–W6 七波法、脚本台账、6 条坑、形近字/文意/Pipeline 前置矩阵）、[康熙 04/05 框检切分与 GM4a 前置体检](../../knowledge/4-反馈迭代/康熙04-05框检切分与GM4a前置体检-2026-12-30.md)（整框抹除 vs 逐格切框、`circle_recall`/`ring_read` 分离、`seg_detect` 局限、`_revgate_dropped`、`variant_pair` 缺标反查与 GM3a–3c 核对）。
+[4a 分析与依据](../../knowledge/4-迭代/4a-分析与操作流程.md)、[原因码](../../knowledge/4-迭代/待审原因码-校准与每码下一步.md)、[形近字组总览](../../knowledge/形近字组/总览.md)、[GM4 主流程](../../knowledge/4-迭代/主流程.md)、[常见坑](../../knowledge/4-迭代/特殊情况/常见坑.md)、[写事件与落票的坑](../../knowledge/4-迭代/特殊情况/写事件与落票的坑.md)、[落字四步](../../knowledge/4-迭代/落字到book-text四步与F0-L0成因码.md)、[康熙 04/05 框检切分与 GM4a 前置体检](../../knowledge/4-迭代/特殊情况/康熙04-05框检切分与GM4a前置体检-2026-12-30.md)（整框抹除与逐格切框对比、`circle_recall`／`ring_read` 分开判、`seg_detect` 局限）、[问题前移清单](../../knowledge/4-迭代/问题前移清单.md)（W0–W6 七波法、脚本台账、6 条坑、形近字/文意/Pipeline 前置矩阵）。

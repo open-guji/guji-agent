@@ -211,7 +211,7 @@ def pending_reason(reason: str = "", offset: int = 1, max_lines: int = 300) -> s
 # ---------------------------------------------------------------- 第二来源：插件自带 knowledge/
 
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "knowledge"  # = CLAUDE_PLUGIN_ROOT/knowledge
-STEP_DIRS = {"1": "1-新书启动", "2": "2-自动化流程", "3": "3-文意与知识", "4": "4-反馈迭代", "5": "5-排版输出"}
+STEP_DIRS = {"1": "1-新书启动", "2": "2-自动化流程", "3": "3-文意与知识", "4": "4-迭代", "5": "5-排版输出", "6": "6-用户反馈"}
 STEP_NAMES = {"start": "1", "pipeline": "2", "text": "3", "feedback": "4", "output": "5"}
 _GENERAL = {"", "通用", "all", "*"}
 
