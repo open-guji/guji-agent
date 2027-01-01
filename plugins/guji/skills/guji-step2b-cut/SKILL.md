@@ -86,6 +86,15 @@ description: 第二步 2b 切分（含对位、页钉位）的做法：切分硬
 
 证据记 `guji pipeline seg hardgate <册> --record …`（写 `seg-hardgate/<册>.json`，`review-pages build` 自动查，不过拒出；2d 出口闸也查，且要求证据里的 `--pack` 就是过闸的那个 ★main 包，换了包要重记）。**换包后不用整册重验**：`guji products diff <册> --a <证据包根> --b <新包根> --pages …`，只复核 `columns.tsv` 里 `cells`／`geom` 有变的列，再按新包记证据并在 `--look-note`／`--zoom-note` 写明沿用哪个旧包的结论（汉书 12-31 实测：换包后每册切分变了的列中位 13 列，全书 3.3%）。**这就是 2b 的验收**：每册都要有，整批用 [第二步第五节](../guji-step2-pipeline/SKILL.md) 的验收脚本核。**不用 `--skip-seg-gate` 凑数**；确要越过必须写理由。闸读空不能算通过（`seg premain`、`align-gate` 开头印「读了什么：N 页」，0 页退出 2）。
 
+**检测函数口径（不随机抽，用扫描器筛可疑列）可从扫描结果直接记证据**（manager 0.8.234 之后的版本）：
+
+```
+guji pipeline seg audit <册> -w <工作区> --products <包根> --scanners tail_overrun,unboxed,straddle,cellq --out <目录>
+guji pipeline seg hardgate <册> -w <工作区> --from-audit <目录> --pack <包> [--allow 放行.tsv --look-note "看了什么"]
+```
+
+要整册扫；P0 命中逐条看图，切坏的钉或改后重扫，无害的列进放行清单。实测量级（12-31）：史記、四库总目每几万格才有 1 条 P0，其中约四成是篆书题页、噪点扉页或污渍，真切坏的是夹注末行字被腰斩、抬头字只框了半个、两字串格这类，两本成书上也有。非正文页的命中直接放行并写明。
+
 **无金标册（新书）怎么得 col_exact**，两条路可并用但不混成一个数：
 
 | 路 | 做法 | 关键数 |
