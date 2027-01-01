@@ -23,7 +23,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-CJK_RE = re.compile(r"[\u3400-\u9fff\uF900-\uFAFF\U00020000-\U000323af\ue000-\uf8ff□〓▣]")
+# Covers BMP + Ext A-J (through Unicode 17.0 Ext-J U+323B0-U+33479) + PUA + placeholders
+CJK_RE = re.compile(r"[\u3400-\u9fff\uF900-\uFAFF\U00020000-\U0003347f\ue000-\uf8ff□〓▣]")
 PLACEHOLDERS = {"□", "〓", "▣"}
 JI_YI_SI = {"己", "已", "巳"}
 
@@ -166,20 +167,43 @@ def are_variants(a: str, b: str, adj: dict[str, set[str]], non_vars: set[frozens
     return False
 
 
-def load_book_default(book_dir: Path) -> dict[str, str]:
+def load_book_default(book_dir: Path) -> tuple[dict[str, str], dict[str, list[str]]]:
     vols: dict[str, str] = {}
+    addrs: dict[str, list[str]] = {}
     for p in sorted(book_dir.glob("*.char.json")):
         vol = p.stem.split(".")[0].zfill(2)
         d = json.loads(p.read_text(encoding="utf-8"))
-        chars = []
+        chars: list[str] = []
+        vol_addrs: list[str] = []
         for pg in d.get("pages") or []:
             for col in pg.get("columns") or []:
                 for c in col.get("cells") or []:
                     ch = c.get("c") or c.get("char") or ""
                     if ch and CJK_RE.fullmatch(ch[0]):
                         chars.append(ch[0])
+                        vol_addrs.append(f"{vol}:{c.get('a', '')}")
         vols[vol] = "".join(chars)
-    return vols
+        addrs[vol] = vol_addrs
+    return vols, addrs
+
+
+_ADDR_ROW_RE = re.compile(r"^([^:]+:\d+:\d+):(\d+)([ab]?)$")
+
+
+def detect_skipped_slot(prev_addr: str, next_addr: str) -> str:
+    """Detect whether prev_addr and next_addr sit in the same column with a skipped row slot."""
+    if not prev_addr or not next_addr:
+        return ""
+    m1 = _ADDR_ROW_RE.match(prev_addr)
+    m2 = _ADDR_ROW_RE.match(next_addr)
+    if not m1 or not m2 or m1.group(1) != m2.group(1):
+        return ""
+    r1, r2 = int(m1.group(2)), int(m2.group(2))
+    if r2 - r1 == 2:
+        return f"{m1.group(1)}:{r1 + 1}"
+    if r2 - r1 > 2:
+        return f"{m1.group(1)}:{r1 + 1}..{r2 - 1}"
+    return ""
 
 
 def load_ref_dir(ref_dir: Path, vol_keys: list[str]) -> dict[str, str]:
@@ -242,11 +266,13 @@ def jys_dist(vols: dict[str, str]) -> dict[str, int]:
 def compare_edition(
     name: str,
     def_vols: dict[str, str],
+    def_addrs: dict[str, list[str]],
     ref_vols: dict[str, str],
     adj: dict[str, set[str]],
     non_vars: set[frozenset[str]],
     ccs: list[Any],
-) -> tuple[dict[str, Any], dict[tuple[str, int], tuple[str, str, str]]]:
+    max_indel_items: int = 50,
+) -> tuple[dict[str, Any], dict[tuple[str, int], tuple[str, str, str]], dict[str, dict[tuple[str, int, int], dict[str, Any]]]]:
     cats = Counter()
     jys_pairs = Counter()
     typo_pairs = Counter()
@@ -255,10 +281,16 @@ def compare_edition(
     del_1 = ins_1 = multi_rep = del_multi = ins_multi = 0
     equal_total = def_total = ref_total = 0
     diff_map: dict[tuple[str, int], tuple[str, str, str]] = {}
+    indel_maps: dict[str, dict[tuple[str, int, int], dict[str, Any]]] = {
+        "ins_1": {},
+        "del_1": {},
+        "multi_rep": {},
+    }
 
     common = sorted(set(def_vols) & set(ref_vols), key=lambda x: int(x))
     for vk in common:
         a, b = def_vols[vk], ref_vols[vk]
+        va = def_addrs[vk]
         def_total += len(a)
         ref_total += len(b)
         sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
@@ -269,12 +301,36 @@ def compare_edition(
                 ln = i2 - i1
                 if ln == 1:
                     del_1 += 1
+                    addr = va[i1] if i1 < len(va) else ""
+                    indel_maps["del_1"][(vk, i1, i2)] = {
+                        "vol": vk,
+                        "addr": addr,
+                        "def_text": a[i1:i2],
+                        "ref_text": "",
+                        "ctx_def": f"{a[max(0, i1 - 5):i1]}[{a[i1:i2]}]{a[i2:min(len(a), i2 + 5)]}",
+                        "ctx_ref": f"{b[max(0, j1 - 5):j1]}[]{b[j2:min(len(b), j2 + 5)]}",
+                        "skipped_slot": "",
+                    }
                 else:
                     del_multi += ln
             elif tag == "insert":
                 ln = j2 - j1
                 if ln == 1:
                     ins_1 += 1
+                    prev_addr = va[i1 - 1] if i1 > 0 else ""
+                    next_addr = va[i1] if i1 < len(va) else ""
+                    skipped = detect_skipped_slot(prev_addr, next_addr)
+                    indel_maps["ins_1"][(vk, i1, i2)] = {
+                        "vol": vk,
+                        "addr": next_addr or prev_addr,
+                        "prev_addr": prev_addr,
+                        "next_addr": next_addr,
+                        "def_text": "",
+                        "ref_text": b[j1:j2],
+                        "ctx_def": f"{a[max(0, i1 - 5):i1]}|{a[i1:min(len(a), i1 + 5)]}",
+                        "ctx_ref": f"{b[max(0, j1 - 5):j1]}[{b[j1:j2]}]{b[j2:min(len(b), j2 + 5)]}",
+                        "skipped_slot": skipped,
+                    }
                 else:
                     ins_multi += ln
             elif tag == "replace":
@@ -299,6 +355,24 @@ def compare_edition(
                             diff_map[(vk, i1 + k)] = (ca, cb, a[max(0, i1 + k - 2) : min(len(a), i1 + k + 3)])
                 else:
                     multi_rep += 1
+                    addr = va[i1] if i1 < len(va) else ""
+                    indel_maps["multi_rep"][(vk, i1, i2)] = {
+                        "vol": vk,
+                        "addr": addr,
+                        "def_text": a[i1:i2],
+                        "ref_text": b[j1:j2],
+                        "ctx_def": f"{a[max(0, i1 - 4):i1]}[{a[i1:i2]}]{a[i2:min(len(a), i2 + 4)]}",
+                        "ctx_ref": f"{b[max(0, j1 - 4):j1]}[{b[j1:j2]}]{b[j2:min(len(b), j2 + 4)]}",
+                        "skipped_slot": "",
+                    }
+
+    # Prioritize skipped-slot ins_1 hits first when storing capped sample lists
+    ins_1_sorted = sorted(
+        indel_maps["ins_1"].values(),
+        key=lambda x: (0 if x["skipped_slot"] else 1, int(x["vol"]), x["addr"]),
+    )
+    del_1_sorted = list(indel_maps["del_1"].values())
+    multi_sorted = list(indel_maps["multi_rep"].values())
 
     subs = sum(cats.values())
     res = {
@@ -320,8 +394,67 @@ def compare_edition(
         "top_variant_pairs": [{"pair": k, "count": v} for k, v in var_pairs.most_common(20)],
         "top_unicode_missing": [{"pair": k, "count": v} for k, v in uni_pairs.most_common(15)],
         "top_typo_pairs": [{"pair": k, "count": v} for k, v in typo_pairs.most_common(20)],
+        "ins_1_items": ins_1_sorted[:max_indel_items],
+        "del_1_items": del_1_sorted[:max_indel_items],
+        "multi_rep_items": multi_sorted[:max_indel_items],
     }
-    return res, diff_map
+    return res, diff_map, indel_maps
+
+
+def build_indel_consensus(
+    ref_names: list[str],
+    indel_maps_list: list[dict[str, dict[tuple[str, int, int], dict[str, Any]]]],
+    max_items: int = 50,
+) -> dict[str, Any]:
+    """Find non-1-to-1 discrepancies (ins_1, del_1, multi_rep) corroborated by >=2 refs,
+    plus any single-ref ins_1 items adjacent to a skipped column slot in book-text."""
+    out: dict[str, Any] = {}
+    for kind in ("ins_1", "del_1", "multi_rep"):
+        by_key: dict[tuple[str, int, int], list[tuple[str, dict[str, Any]]]] = defaultdict(list)
+        for rname, imap in zip(ref_names, indel_maps_list):
+            for key, item in imap[kind].items():
+                by_key[key].append((rname, item))
+
+        exact_consensus: list[dict[str, Any]] = []
+        same_pos_diff_text: list[dict[str, Any]] = []
+        skipped_slot_single: list[dict[str, Any]] = []
+
+        for key, hits in by_key.items():
+            first_item = hits[0][1]
+            texts = [h[1]["ref_text"] for h in hits]
+            refs = [h[0] for h in hits]
+            entry = {
+                "vol": first_item["vol"],
+                "addr": first_item["addr"],
+                "skipped_slot": first_item.get("skipped_slot", ""),
+                "def_text": first_item["def_text"],
+                "ref_texts": dict(zip(refs, texts)),
+                "ctx_def": first_item["ctx_def"],
+                "ctx_ref": first_item["ctx_ref"],
+                "refs_count": len(hits),
+            }
+            if len(hits) >= 2:
+                if len(set(texts)) == 1:
+                    exact_consensus.append(entry)
+                else:
+                    same_pos_diff_text.append(entry)
+            elif kind == "ins_1" and first_item.get("skipped_slot"):
+                skipped_slot_single.append(entry)
+
+        exact_consensus.sort(key=lambda x: (0 if x["skipped_slot"] else 1, -x["refs_count"], int(x["vol"]), x["addr"]))
+        same_pos_diff_text.sort(key=lambda x: (0 if x["skipped_slot"] else 1, int(x["vol"]), x["addr"]))
+        skipped_slot_single.sort(key=lambda x: (int(x["vol"]), x["addr"]))
+
+        out[kind] = {
+            "exact_consensus_total": len(exact_consensus),
+            "exact_consensus_items": exact_consensus[:max_items],
+            "same_pos_diff_text_total": len(same_pos_diff_text),
+            "same_pos_diff_text_items": same_pos_diff_text[:max_items],
+        }
+        if kind == "ins_1":
+            out[kind]["skipped_slot_single_total"] = len(skipped_slot_single)
+            out[kind]["skipped_slot_single_items"] = skipped_slot_single[:max_items]
+    return out
 
 
 def ngram_consensus_check(def_vols: dict[str, str], diff_maps: list[dict[tuple[str, int], tuple[str, str, str]]]) -> dict[str, Any]:
@@ -367,11 +500,78 @@ def fmt_pct(num: int, den: int) -> str:
     return f"{num / den * 100:.2f}%" if den else "0.00%"
 
 
+def _fmt_ref_texts(ref_texts: dict[str, str]) -> str:
+    vals = set(ref_texts.values())
+    if len(vals) == 1:
+        v = next(iter(vals))
+        return f"`{v}`" if v else "（空）"
+    return " / ".join(f"{k}: `{v}`" for k, v in ref_texts.items())
+
+
+def render_indel_consensus_md(indel_cons: dict[str, Any] | None, ref_count: int) -> str:
+    if ref_count < 2 or not indel_cons:
+        return "*（参校本少于 2 份；单本 `ins_1 / del_1 / multi_rep` 明细已写入 JSON 输出 `ins_1_items / del_1_items / multi_rep_items`）*"
+
+    parts: list[str] = []
+    ins = indel_cons["ins_1"]
+    parts.append(
+        f"**参校本单字多出 / 漏字候补（`ins_1`）**：多方同字共识 **`{ins['exact_consensus_total']}` 处**，"
+        f"同位不同字 **`{ins['same_pos_diff_text_total']}` 处**，"
+        f"单本命中跳空槽位 **`{ins.get('skipped_slot_single_total', 0)}` 处**。\n"
+    )
+    ins_rows = ins["exact_consensus_items"] + ins["same_pos_diff_text_items"] + ins.get("skipped_slot_single_items", [])
+    if ins_rows:
+        lines = [
+            "| 优先级 | 册:页:列:格（后字） | 跳空槽位 | 参校多出字 | 本版上下文 | 参校上下文 | 命中数 |",
+            "|---|---|---|---|---|---|---:|",
+        ]
+        for x in ins_rows[:30]:
+            slot = f"**`{x['skipped_slot']}`**" if x["skipped_slot"] else "—"
+            prio = "高（跳空+共识）" if x["skipped_slot"] and x["refs_count"] >= 2 else ("高（跳空）" if x["skipped_slot"] else ("中（多方共识）" if x["refs_count"] >= 2 else "低"))
+            lines.append(
+                f"| {prio} | `{x['addr']}` | {slot} | {_fmt_ref_texts(x['ref_texts'])} | `{x['ctx_def']}` | `{x['ctx_ref']}` | {x['refs_count']} |"
+            )
+        parts.append("\n".join(lines))
+    else:
+        parts.append("- 未发现多方共识 `ins_1` 或跳空槽位漏字候补。")
+
+    dl = indel_cons["del_1"]
+    parts.append(
+        f"\n**本版单字多出 / 衍字候补（`del_1`）**：多方共识 **`{dl['exact_consensus_total']}` 处**。"
+    )
+    if dl["exact_consensus_items"]:
+        lines = [
+            "| 册:页:列:格 | 本版多出字 | 本版上下文 | 参校上下文 | 命中数 |",
+            "|---|---|---|---|---:|",
+        ]
+        for x in dl["exact_consensus_items"][:20]:
+            lines.append(f"| `{x['addr']}` | `{x['def_text']}` | `{x['ctx_def']}` | `{x['ctx_ref']}` | {x['refs_count']} |")
+        parts.append("\n" + "\n".join(lines))
+
+    mr = indel_cons["multi_rep"]
+    parts.append(
+        f"\n**多字不等长替换块（`multi_rep`）**：多方同文共识 **`{mr['exact_consensus_total']}` 处**，同位不同文 **`{mr['same_pos_diff_text_total']}` 处**。"
+    )
+    if mr["exact_consensus_items"]:
+        lines = [
+            "| 册:页:列:格 | 本版 → 参校 | 本版上下文 | 参校上下文 | 命中数 |",
+            "|---|---|---|---|---:|",
+        ]
+        for x in mr["exact_consensus_items"][:20]:
+            lines.append(
+                f"| `{x['addr']}` | `{x['def_text']}` → {_fmt_ref_texts(x['ref_texts'])} | `{x['ctx_def']}` | `{x['ctx_ref']}` | {x['refs_count']} |"
+            )
+        parts.append("\n" + "\n".join(lines))
+
+    return "\n".join(parts)
+
+
 def render_markdown(
     title: str,
     def_vols: dict[str, str],
     reports: list[dict[str, Any]],
     ngram: dict[str, Any] | None,
+    indel_cons: dict[str, Any] | None = None,
 ) -> str:
     tpl = (Path(__file__).resolve().parent.parent / "references" / "report-template.md").read_text(encoding="utf-8")
     total_chars = sum(len(v) for v in def_vols.values())
@@ -435,6 +635,8 @@ def render_markdown(
     else:
         ng_md = "*（未开启 `--ngram-check` 或参校本少于 2 份）*"
 
+    indel_cons_md = render_indel_consensus_md(indel_cons, len(reports))
+
     repls = {
         "{{BOOK_TITLE}}": title,
         "{{VOL_COUNT}}": str(len(def_vols)),
@@ -449,6 +651,7 @@ def render_markdown(
         "{{UNICODE_MISSING_LIST}}": f"以 **{r0['name']}** 为例：{uni_list}",
         "{{TYPO_TOP_LIST}}": typo_list,
         "{{NGRAM_SECTION}}": ng_md,
+        "{{INDEL_CONSENSUS_SECTION}}": indel_cons_md,
     }
     for k, v in repls.items():
         tpl = tpl.replace(k, v)
@@ -465,11 +668,12 @@ def main() -> int:
     ap.add_argument("--non-variant", help="禁作异体的语义字对 JSON 路径")
     ap.add_argument("--extra-variant", help="补充异体字对 JSON 路径")
     ap.add_argument("--ngram-check", action="store_true", help="对 >=2 份参校本共同差异做对称 4-gram 检验")
+    ap.add_argument("--max-indel-items", type=int, default=50, help="JSON 中每类增删/多字替换明细保留上限（默认 50）")
     ap.add_argument("--out-json", required=True, help="输出 JSON 路径")
     ap.add_argument("--out-md", required=True, help="输出 Markdown 报告路径")
     args = ap.parse_args()
 
-    def_vols = load_book_default(Path(args.book_dir))
+    def_vols, def_addrs = load_book_default(Path(args.book_dir))
     assert def_vols, f"No *.char.json found in {args.book_dir}"
     adj, non_vars = build_variant_graph(
         Path(args.unihan) if args.unihan else None,
@@ -479,21 +683,30 @@ def main() -> int:
     )
     ccs = load_opencc()
 
-    reports, diff_maps = [], []
+    reports, diff_maps, indel_maps_list, ref_names = [], [], [], []
     vol_keys = sorted(def_vols.keys(), key=lambda x: int(x))
     for spec in args.ref:
         name, path_s = spec.split("=", 1)
         p = Path(path_s)
         rvols = load_ref_dir(p, vol_keys) if p.is_dir() else load_ref_txt(p, def_vols)
-        rep, dm = compare_edition(name, def_vols, rvols, adj, non_vars, ccs)
+        rep, dm, im = compare_edition(name, def_vols, def_addrs, rvols, adj, non_vars, ccs, max_indel_items=args.max_indel_items)
         reports.append(rep)
         diff_maps.append(dm)
+        indel_maps_list.append(im)
+        ref_names.append(name)
 
     ngram = ngram_consensus_check(def_vols, diff_maps) if args.ngram_check and len(diff_maps) >= 2 else None
-    out_obj = {"book_title": args.book_title, "vols": len(def_vols), "reports": reports, "ngram_check": ngram}
+    indel_cons = build_indel_consensus(ref_names, indel_maps_list, max_items=args.max_indel_items) if len(indel_maps_list) >= 2 else None
+    out_obj = {
+        "book_title": args.book_title,
+        "vols": len(def_vols),
+        "reports": reports,
+        "ngram_check": ngram,
+        "indel_consensus": indel_cons,
+    }
     Path(args.out_json).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out_json).write_text(json.dumps(out_obj, ensure_ascii=False, indent=2), encoding="utf-8")
-    md = render_markdown(args.book_title, def_vols, reports, ngram)
+    md = render_markdown(args.book_title, def_vols, reports, ngram, indel_cons)
     Path(args.out_md).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out_md).write_text(md, encoding="utf-8")
     print(f"OK: {len(reports)} refs compared -> {args.out_md}")
