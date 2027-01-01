@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """2c 整批过关线：核「第一次进库新字（lib_missing/all_zero）残余 ≤ 本批待审 1%」，并列单册 >15、单字 >5 的。
-单册闸（guji text launch prepare --gate-only，manager ≥0.8.235）只看单册，整批比例看不到，所以要跑这个。
+单册闸（guji text launch prepare --gate-only，manager ≥0.8.238）只看单册，整批比例看不到，所以要跑这个。
 读各册闸写的 <工作区>/reports/<册>/_v01/summary.json（待审格数 n）和同目录 cells.tsv（每格原因、去向）。
 已转走的格（转 2d 形近字／转改字或 3a，收口单写了去处）用 --routed <文件> 排除，不算 2c 残余；格号每行一个或 TSV 首列。
 用法：first_entry_batch.py <工作区> [--routed 文件] [--pct 1.0] [--max-vol 15] [--max-char 5]
