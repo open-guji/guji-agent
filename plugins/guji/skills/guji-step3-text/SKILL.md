@@ -18,7 +18,7 @@ description: 古籍第三步「文意与知识」（guji text）的分步向导�
 
 ## 入口检查
 
-- 本批已过 **2d 出口判停闸**（`guji text launch prepare … --gate-only` 过，`algo == 0`、`first_entry == 0`，收口单已核），2d ★main 已标且字格身份账 `u` 已建，册配置冻结；已跑 `guji text stage-export` 导出本地暂存（`reports/<册>/_staging/`）。（已上线老册补做 3a–3c 照旧兼容 `book-text`＋线上待审口径。）
+- 本批已过 **2d 出口判停闸**（`guji text launch prepare … --gate-only` 过，`algo == 0`、`first_entry` 在 2c 过关线内，收口单已核），2d ★main 已标且字格身份账 `u` 已建，册配置冻结；已跑 `guji text stage-export` 导出本地暂存（`reports/<册>/_staging/`）。（已上线老册补做 3a–3c 照旧兼容 `book-text`＋线上待审口径。）
 - 页序正确。页序乱的册先出读序表，按读序拼正文，缺页接缝处硬断句。
 - 字符线之后若有改字：单字替换只修锚点；增删字、整句改须重标（见 3b 第 8 步）。
 

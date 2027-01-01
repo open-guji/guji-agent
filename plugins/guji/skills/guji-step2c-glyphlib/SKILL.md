@@ -9,7 +9,7 @@ description: 第二步 2c 少见字入库与字形库维护的做法：库里缺
 
 ## 出口（12-15 复盘，用户定）
 
-**新字清零才过 2d 出口**（这也是 2c 的验收）：`lib_missing` 且 `detail=all_zero:*` 的格＝0。`guji text launch prepare … --gate-only` 会数，非 0 退出 2（`--allow-first-entry` 为人定放行，收口单写明；要 manager ≥0.8.229，更早版本这个数恒为 0）。这类格**不是**「留人审」，不要带进待审单上线拖成 4a。每批新册 2a 第一轮标 main 后**当天**出一次按字归并的快审页（做法在 references）。`own_zero_borrow_has` 走 `guji glyph-db backfill`，不用人点。
+**新字压到过关线才过 2d 出口**（这也是 2c 的验收；2027-01-01 用户改，原为清零——个别认不出的字本步清不掉，压到低水平即可）：`lib_missing` 且 `detail=all_zero:*` 的格数，`guji text launch prepare … --gate-only` 会数，**单册 ≤15 格且同一字 ≤5 格过，超了退出 2**（`--first-entry-max-vol`／`--first-entry-max-char` 可调；`--first-entry-routed <文件>` 列已转走的格号——转 2d 形近字、转改字或 3a、收口单写了去处的，不算 2c 残余；`--allow-first-entry` 仍为人定放行，收口单写明；要 manager ≥0.8.235，更早版本是「非 0 就退出 2」，≤0.8.229 这个数恒为 0）。**整批还要 ≤ 本批待审的 1%**：单册闸看不到整批，跑 `python3 plugins/guji/scripts/first_entry_batch.py <工作区> [--routed <同一份转走清单>]`（读各册 `reports/<册>/_v01/` 的 summary.json 与 cells.tsv）。**每个残余格必须有去处**并写进收口单：已入库／转 2d 形近字／转改字或 3a（整理本疑错）／认不出留待审，没去处的格数为 0（闸数不了这条，收口单核）。单字超 5 格说明是系统性问题（如汉书 𮪍／騎 25 格），先定口径（形近字或码位归一），不要靠放宽线。留在待审的残余格不要带进待审单上线拖成 4a，要挂明去处。每批新册 2a 第一轮标 main 后**当天**出一次按字归并的快审页（做法在 references）。`own_zero_borrow_has` 走 `guji glyph-db backfill`，不用人点。
 
 ## 入口检查
 

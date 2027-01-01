@@ -63,7 +63,7 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 | 待审里看到 | 归 | 先做 |
 |---|---|---|
 | S01–S04、seg_defect、整页整列成片错、对位类、页内待审 ≥5 格 | 2b | `seg check`；整页整列成片的切分问题在第二步就拦下，不出 v0.1、不上站 |
-| `lib_missing`（`all_zero`）、L01／L03／L04／L05／R03、C01 stage_missing | 2c | `all_zero` 是 2c 出口，出 v0.1 前清零；`own_zero_borrow_has` 先查执行机读库 |
+| `lib_missing`（`all_zero`）、L01／L03／L04／L05／R03、C01 stage_missing | 2c | `all_zero` 是 2c 出口，出 v0.1 前压到过关线（单册 ≤15、同字 ≤5、整批 ≤1%，认不出的字可留，须写去处）；`own_zero_borrow_has` 先查执行机读库 |
 | 形近组、异体对、刻形字对、单边倒字对 | 2d（AI 看图）／补库 | 见 2d skill；单边倒字对多是库覆盖缺口，补参校字一侧 |
 | 混用字组（己已巳、日曰、千干、戍戌）、需读文意 | 3a | 不在第二步判 |
 | 夹注半格（己已巳／日曰） | 留人审 | 书级 `vis_ruling_half` 没开不放，要放须先有看图裁定 |
@@ -81,7 +81,7 @@ description: 古籍第二步「自动化流程」（guji pipeline）的分步向
 
 ## 四、2d 出口判停与导暂存
 
-1. 判停三问与**收口单自核**：剩余每类只能是「放行／留人审／算法再处理」，还有「算法再处理」（含切分残留或 2c 首次入库 `all_zero`）就不进第三步。
+1. 判停三问与**收口单自核**：剩余每类只能是「放行／留人审／算法再处理」，还有「算法再处理」（含切分残留），或 2c 首次入库 `all_zero` 超过过关线（单册 >15、同字 >5、整批 >1%），就不进第三步；线内的残余格留人审，收口单写去处。
 2. `guji text launch prepare <册> -w <工作区> --label <2d★main 包> --gate-only` 判停（退出码 2＝有一项没过；**不写 `book-text`、不发待审上网**）。查四项：算法再处理、首次入库、本册切分硬闸证据通过且量的就是这个包、生效配置挂了按对分类器。四项一起查、一起报；**要 manager ≥0.8.229**：更早的版本首次入库恒为 0（读错了字形库文件），前两项一不过还看不到后两项。越过分别用 `--force`、`--allow-first-entry`、`--allow-no-hardgate 理由`、`--allow-no-pair 理由`，写明依据并报一行。
 3. `guji text stage-export <册> -w <工作区> --label <2d★main 包>` 导出本地暂存（`reports/<册>/_staging/`），交给第三步（[guji-step3-text](../guji-step3-text/SKILL.md)）做 3a 文意判字（含仅重跑 `char_decide` 升后 3a ★main）、3b 标点、3c 专名与 **3d 出 v0.1**。
 
@@ -100,7 +100,7 @@ python3 <插件目录>/scripts/step2_accept.py <书 ws> -w <工作区> --near-st
 | 步 | 过的标准 | 数从哪来 | 不过先做什么 |
 |---|---|---|---|
 | 2b 切分 | 每册有切分硬闸证据、复核通过、量的就是现行 ★main 包 | 工作区 `seg-hardgate/`、中心库 ★main | 按 2b skill 第 5 节补量并重记；换了包只复核改过的列，再按新包重记 |
-| 2c 少见字 | 每册现行 ★main 包里第一次进库的新字（`all_zero`）0 格 | 2d 出口闸的 `reports/<册>/_v01/summary.json`（没跑闸＝没数过） | 出按字归并快审页（2c skill） |
+| 2c 少见字 | 每册现行 ★main 包里第一次进库的新字（`all_zero`）≤15 格、同字 ≤5 格，整批 ≤1%（`first_entry_batch.py`） | 2d 出口闸的 `reports/<册>/_v01/summary.json`（没跑闸＝没数过） | 出按字归并快审页（2c skill） |
 | 2d 设置 | book_prompt、l2 jys、pair_clf、stages.pair 齐 | 中心库配置（`near_groups_readiness.py`） | 按 2d skill 通用缺省补 |
 | 2d 放得准 | 自动放行 ≥99.9%、AI ≥99%、每个按图方法 ≥99%（已核 ≥30 格才评），没有「放行有错」的组；`flow_shape` 只作旁证，只报数不评 | guji-scada 形近字快照（每周算一次） | 按 guji-near-group-flow 处理该组；看看板按模型的建议门槛 |
 
