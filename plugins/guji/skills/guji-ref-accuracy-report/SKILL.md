@@ -7,26 +7,30 @@ description: 生成可对外分享的古籍准确性对照报告：把本书 boo
 
 用于快速产出**干净、无内部历史过程信息、可直接对外分享**的准确性对照报告。
 
-- **脚本**：`scripts/ref_accuracy_report.py`（全书通用，不绑死书号）
+- **正式命令（推荐）**：`guji-manager ref-accuracy`（亦支持 `guji ref-accuracy` / `guji feedback ref-accuracy` / `python -m guji_manager.ref_accuracy`，内置 `non_variant_pairs` + `variant_pairs_extra` 与真实案例回归测试集）
+- **兼容脚本**：`scripts/ref_accuracy_report.py`（未装 `guji-manager` 时的独立回退）
 - **报告模板**：`references/report-template.md`
 
 ## 一句话用法
 
 ```bash
-python3 plugins/guji/skills/guji-ref-accuracy-report/scripts/ref_accuracy_report.py \
+guji-manager ref-accuracy \
   --book-title "《欽定四庫全書總目》（武英殿刻本）" \
   --book-dir /path/to/book-text/Book/g/z/k/96mid1ogzk/default \
   --ref "迪志电子版=/path/to/wyg-cd" \
   --ref "维基文库（SKchar还原版）=/path/to/siku_daizhige.txt" \
+  --ngram-check \
   --out-json ./accuracy_report.json \
   --out-md ./accuracy_report.md
 ```
 
 可选增强参数：
+- `--vol 27,48`：仅比对指定册号（可重复或逗号分隔，抽测常用）
 - `--unihan /path/to/Unihan_Variants.txt`：接入 Unicode 官方异体表（强烈推荐）
 - `--variant-ledger /path/to/book_variants.json`：接入本书异体账
 - `--non-variant /path/to/non_variant_pairs.json`：排除语义易混字对（严禁把 `傳/傅`、`曰/日`、`入/人`、`土/士`、`末/未`、`宮/官`、`己/已/巳` 混作异体）
 - `--extra-variant /path/to/variant_pairs_extra.json`：补充刻本/兼容字异体表
+- `--no-gm-dicts`：不自动并入 `guji-manager` 内置的 `non_variant_pairs.json` 与 `variant_pairs_extra.json`
 - `--ngram-check`：当提供 ≥ 2 份参校本时，自动对多方共同差异做对称 3/4-gram 反向检验（输出「本版高度疑似错 vs 参校本同时高度疑似错」倍数）
 - `--max-indel-items N`：控制 JSON/报告中每类增删与多字替换明细上限（默认 `50`）
 
